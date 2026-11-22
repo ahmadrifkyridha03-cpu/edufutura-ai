@@ -1146,10 +1146,10 @@ Peserta didik mampu menerapkan adab islami terhadap orang tua, guru, sesama manu
           </div>
         </div>
 
-        <div className="p-6 overflow-x-auto min-h-[500px] bg-slate-50 dark:bg-slate-900">
+        <div className="p-4 sm:p-6 overflow-x-auto min-h-[500px] bg-slate-100/80 dark:bg-[#090d16]">
           {generatedDocs[activeDoc] ? (
             <div
-              className="bg-white text-slate-900 p-8 rounded-xl shadow-md border border-slate-300 max-w-5xl mx-auto font-sans leading-relaxed text-sm"
+              className="document-preview-sheet bg-white text-slate-900 p-6 sm:p-10 rounded-xl shadow-2xl border border-slate-300 max-w-6xl mx-auto font-sans leading-relaxed text-sm"
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(generatedDocs[activeDoc]) }}
             />
           ) : (

@@ -34,7 +34,7 @@ export interface KurikulumMerdekaFormData {
 
 const COMMON_CSS = `
 <style>
-  body {
+  .document-preview-sheet, body {
     font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
     color: #1e293b;
     line-height: 1.5;
@@ -48,6 +48,7 @@ const COMMON_CSS = `
     border-bottom: 3px double #0f172a;
     padding-bottom: 12px;
     margin-bottom: 20px;
+    overflow: hidden;
   }
   .kop-surat h3 {
     margin: 0;
@@ -102,8 +103,8 @@ const COMMON_CSS = `
     font-size: 10pt;
   }
   .adm-table th {
-    background-color: #1a3a5c;
-    color: #ffffff;
+    background-color: #1a3a5c !important;
+    color: #ffffff !important;
     font-weight: bold;
     text-align: center;
     padding: 8px 10px;
@@ -111,7 +112,7 @@ const COMMON_CSS = `
     vertical-align: middle;
   }
   .adm-table td {
-    border: 1px solid #cbd5e1;
+    border: 1px solid #334155;
     padding: 6px 10px;
     vertical-align: top;
     color: #1e293b;
@@ -121,12 +122,13 @@ const COMMON_CSS = `
   }
   .ttd-table {
     width: 100%;
-    border: none;
+    border: none !important;
     margin-top: 35px;
     page-break-inside: avoid;
   }
   .ttd-table td {
-    border: none;
+    border: none !important;
+    background-color: transparent !important;
     text-align: center;
     width: 50%;
     vertical-align: top;
@@ -144,13 +146,24 @@ const COMMON_CSS = `
 `;
 
 function renderKop(d: KurikulumMerdekaFormData): string {
-  const school = d.school || d.schoolName || "SMA Negeri 1 Jambi";
+  const school = d.school || d.schoolName || "SMP Islam Athirah Baruga";
+  const isAthirah = /athirah/i.test(school);
+  const yayasanOrPemda = d.pemerintah
+    ? d.pemerintah
+    : isAthirah
+    ? "YAYASAN PENDIDIKAN ISLAM ATHIRAH"
+    : "PEMERINTAH DAERAH / DINAS PENDIDIKAN DAN KEBUDAYAAN";
+  const address = d.schoolAddress
+    ? d.schoolAddress
+    : isAthirah
+    ? "Jl. Kajenjeng Raya Bukit Baruga Antang, Kota Makassar — Sulawesi Selatan"
+    : "Jalan Pendidikan Terpadu No. 01 — Akreditasi A | Email: info@sekolah.sch.id";
+
   return `
-  <div class="kop-surat">
-    <h3>PEMERINTAH DAERAH PROVINSI</h3>
-    <h3>DINAS PENDIDIKAN DAN KEBUDAYAAN</h3>
-    <h2>${school.toUpperCase()}</h2>
-    <p>Jalan Pendidikan Terpadu No. 01 — Akreditasi A | Email: info@sekolah.sch.id</p>
+  <div class="kop-surat" style="text-align:center; border-bottom:3px double #0f172a; padding-bottom:12px; margin-bottom:20px; overflow:hidden;">
+    <h3 style="margin:0; font-size:11.5pt; font-weight:bold; text-transform:uppercase; color:#334155;">${yayasanOrPemda}</h3>
+    <h2 style="margin:4px 0; font-size:14pt; font-weight:bold; text-transform:uppercase; color:#1a3a5c;">${school.toUpperCase()}</h2>
+    <p style="margin:2px 0 0; font-size:9.5pt; color:#475569;">${address}</p>
   </div>`;
 }
 
@@ -687,120 +700,266 @@ ${ttd}
   }
 
   if (docType === "prosem") {
+    const jpPerMingguNum = Math.max(1, parseInt(String(d.jpPerMinggu || "3").match(/\d+/)?.[0] || "3", 10) || 3);
+    const pekanGanjil = Number(d.rme?.summary?.pekanGanjil) || 19;
+    const pekanGenap = Number(d.rme?.summary?.pekanGenap) || 17;
+    const jpGanjilTotal = Number(d.rme?.summary?.jpGanjil) || pekanGanjil * jpPerMingguNum;
+    const jpGenapTotal = Number(d.rme?.summary?.jpGenap) || pekanGenap * jpPerMingguNum;
+    const totalJpAll = jpGanjilTotal + jpGenapTotal;
+
+    const half = Math.max(1, Math.ceil(parsedElemenList.length / 2));
+    const sem1List = parsedElemenList.slice(0, half);
+    const sem2List = parsedElemenList.slice(half).length > 0 ? parsedElemenList.slice(half) : parsedElemenList.slice(-1);
+
+    const distributeJp = (total: number, count: number): number[] => {
+      const base = Math.floor(total / count);
+      const rem = total - base * count;
+      return Array.from({ length: count }, (_, i) => base + (i < rem ? 1 : 0));
+    };
+
+    const sem1JpList = distributeJp(jpGanjilTotal, sem1List.length);
+    const sem2JpList = distributeJp(jpGenapTotal, sem2List.length);
+
+    // Semester 1 has 26 calendar weeks: Juli(4), Agu(5), Sep(4), Okt(5), Nov(4), Des(4)
+    // Non-effective slots in Sem 1: idx 0,1 (Juli M1-M2 MPLS), idx 12 (Sep M4 STS), idx 22,23,24,25 (Des M1-M4 SAS/Rapor/Libur)
+    const sem1NonEffSet = new Set([0, 1, 12, 22, 23, 24, 25]);
+    const sem1ActiveSlots: number[] = [];
+    for (let w = 0; w < 26; w++) {
+      if (!sem1NonEffSet.has(w)) sem1ActiveSlots.push(w);
+    }
+
+    let sem1SlotCursor = 0;
+    const sem1RowsHtml = sem1List
+      .map((item, idx) => {
+        const babNum = idx + 1;
+        const jpBab = sem1JpList[idx];
+        const weeksNeeded = Math.max(1, Math.round(jpBab / jpPerMingguNum));
+        const activeForRow = new Set<number>();
+        for (let k = 0; k < weeksNeeded && sem1SlotCursor < sem1ActiveSlots.length; k++) {
+          activeForRow.add(sem1ActiveSlots[sem1SlotCursor++]);
+        }
+        // Pastikan bab terakhir menghabiskan sisa pekan efektif semester 1
+        if (idx === sem1List.length - 1) {
+          while (sem1SlotCursor < sem1ActiveSlots.length) {
+            activeForRow.add(sem1ActiveSlots[sem1SlotCursor++]);
+          }
+        }
+
+        const cells = Array.from({ length: 26 }, (_, wIdx) => {
+          if (idx === 0 && (wIdx === 0 || wIdx === 1)) {
+            return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">MPLS</td>`;
+          }
+          if (activeForRow.has(wIdx)) {
+            return `<td style="background-color:#d0e4f7; color:#0369a1; font-weight:bold; text-align:center;">${jpPerMingguNum}</td>`;
+          }
+          return `<td></td>`;
+        }).join("");
+
+        return `
+        <tr>
+          <td style="text-align:center;">${babNum}</td>
+          <td style="text-align:center; font-weight:bold;">TP.${d.singkatanMapel}.1.${babNum}</td>
+          <td style="text-align:left;"><strong>Bab ${babNum}: ${item.name}</strong> — ${item.desc}</td>
+          <td style="text-align:center; font-weight:bold;">${jpBab}</td>
+          ${cells}
+        </tr>`;
+      })
+      .join("");
+
+    const stsGanjilCells = Array.from({ length: 26 }, (_, wIdx) =>
+      wIdx === 12
+        ? `<td style="background-color:#fff3cd; color:#856404; font-weight:bold; text-align:center;">STS</td>`
+        : `<td></td>`
+    ).join("");
+
+    const sasGanjilCells = Array.from({ length: 26 }, (_, wIdx) => {
+      if (wIdx === 22) return `<td style="background-color:#d4edda; color:#155724; font-weight:bold; text-align:center;">SAS</td>`;
+      if (wIdx === 23) return `<td style="background-color:#d4edda; color:#155724; font-weight:bold; text-align:center;">RAP</td>`;
+      if (wIdx === 24 || wIdx === 25) return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">LIB</td>`;
+      return `<td></td>`;
+    }).join("");
+
+    // Semester 2 has 26 calendar weeks: Jan(4), Feb(4), Mar(5), Apr(4), Mei(5), Jun(4)
+    // Non-effective slots in Sem 2: idx 5 (Feb M2 Ramadhan), idx 8 (Mar M1 STS Genap), idx 9,10 (Mar M2-M3 Idul Fitri), idx 15 (Apr M3 US), idx 21 (Mei M5 SAT), idx 23,24,25 (Jun M2-M4 Rapor & Libur)
+    const sem2NonEffSet = new Set([5, 8, 9, 10, 15, 21, 23, 24, 25]);
+    const sem2ActiveSlots: number[] = [];
+    for (let w = 0; w < 26; w++) {
+      if (!sem2NonEffSet.has(w)) sem2ActiveSlots.push(w);
+    }
+
+    let sem2SlotCursor = 0;
+    const sem2RowsHtml = sem2List
+      .map((item, idx) => {
+        const babNum = sem1List.length + idx + 1;
+        const jpBab = sem2JpList[idx];
+        const weeksNeeded = Math.max(1, Math.round(jpBab / jpPerMingguNum));
+        const activeForRow = new Set<number>();
+        for (let k = 0; k < weeksNeeded && sem2SlotCursor < sem2ActiveSlots.length; k++) {
+          activeForRow.add(sem2ActiveSlots[sem2SlotCursor++]);
+        }
+        if (idx === sem2List.length - 1) {
+          while (sem2SlotCursor < sem2ActiveSlots.length) {
+            activeForRow.add(sem2ActiveSlots[sem2SlotCursor++]);
+          }
+        }
+
+        const cells = Array.from({ length: 26 }, (_, wIdx) => {
+          if (idx === 0 && wIdx === 5) {
+            return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">RMD</td>`;
+          }
+          if (activeForRow.has(wIdx)) {
+            return `<td style="background-color:#d0e4f7; color:#0369a1; font-weight:bold; text-align:center;">${jpPerMingguNum}</td>`;
+          }
+          return `<td></td>`;
+        }).join("");
+
+        return `
+        <tr>
+          <td style="text-align:center;">${idx + 1}</td>
+          <td style="text-align:center; font-weight:bold;">TP.${d.singkatanMapel}.2.${idx + 1}</td>
+          <td style="text-align:left;"><strong>Bab ${babNum}: ${item.name}</strong> — ${item.desc}</td>
+          <td style="text-align:center; font-weight:bold;">${jpBab}</td>
+          ${cells}
+        </tr>`;
+      })
+      .join("");
+
+    const stsGenapCells = Array.from({ length: 26 }, (_, wIdx) => {
+      if (wIdx === 8) return `<td style="background-color:#fff3cd; color:#856404; font-weight:bold; text-align:center;">STS</td>`;
+      if (wIdx === 9 || wIdx === 10) return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">IDF</td>`;
+      if (wIdx === 15) return `<td style="background-color:#fff3cd; color:#856404; font-weight:bold; text-align:center;">US</td>`;
+      return `<td></td>`;
+    }).join("");
+
+    const satGenapCells = Array.from({ length: 26 }, (_, wIdx) => {
+      if (wIdx === 21) return `<td style="background-color:#d4edda; color:#155724; font-weight:bold; text-align:center;">SAT</td>`;
+      if (wIdx === 23) return `<td style="background-color:#d4edda; color:#155724; font-weight:bold; text-align:center;">RAP</td>`;
+      if (wIdx === 24 || wIdx === 25) return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">LIB</td>`;
+      return `<td></td>`;
+    }).join("");
+
     return `
 ${COMMON_CSS}
 ${kop}
-<div class="doc-title">PROGRAM SEMESTER (PROSEM)</div>
-<div class="doc-subtitle">Matriks Distribusi Alokasi Jam Pembelajaran Per Pekan | Semester 1 (Ganjil) TP ${d.year}</div>
+<div class="doc-title">PROGRAM SEMESTER (PROSEM) — SEMESTER 1 (GANJIL) &amp; SEMESTER 2 (GENAP)</div>
+<div class="doc-subtitle">Matriks Distribusi Alokasi Jam Pembelajaran Per Pekan (2 Semester Lengkap) | Tahun Pelajaran ${d.year}</div>
 
 <div class="section-title">A. IDENTITAS PROGRAM SEMESTER</div>
 <table class="adm-table">
-  <tr><td style="width:25%; font-weight:bold; background-color:#f1f5f9;">Satuan Pendidikan</td><td>${d.school}</td></tr>
-  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td><td>${d.subject} (${d.singkatanMapel})</td></tr>
-  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td><td>${d.level}</td></tr>
-  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Beban Tatap Muka</td><td>${d.jpPerMinggu} (Total 60 JP Semester 1)</td></tr>
+  <tr>
+    <td style="width:22%; font-weight:bold; background-color:#f1f5f9;">Satuan Pendidikan</td>
+    <td style="width:28%;">${d.school}</td>
+    <td style="width:22%; font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td>
+    <td style="width:28%;">${d.subject} (${d.singkatanMapel})</td>
+  </tr>
+  <tr>
+    <td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td>
+    <td>${d.level}</td>
+    <td style="font-weight:bold; background-color:#f1f5f9;">Tahun Pelajaran</td>
+    <td>${d.year} (Semester 1 &amp; Semester 2)</td>
+  </tr>
+  <tr>
+    <td style="font-weight:bold; background-color:#f1f5f9;">Beban Tatap Muka</td>
+    <td>${d.jpPerMinggu}</td>
+    <td style="font-weight:bold; background-color:#f1f5f9;">Total Alokasi 2 Semester</td>
+    <td><strong>${totalJpAll} JP / Tahun</strong> (Sem 1: ${jpGanjilTotal} JP / ${pekanGanjil} Pekan &bull; Sem 2: ${jpGenapTotal} JP / ${pekanGenap} Pekan)</td>
+  </tr>
 </table>
 
 <div style="margin-bottom:12px; font-size:9.5pt; display:flex; gap:12px; flex-wrap:wrap;">
-  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#d0e4f7; color:#0369a1; font-weight:bold;">Biru: Jam Belajar Aktif (JP)</span>
-  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#fff3cd; color:#856404; font-weight:bold;">Kuning: STS / PTS</span>
-  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#d4edda; color:#155724; font-weight:bold;">Hijau: SAS Ganjil</span>
-  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#ffd6d6; color:#721c24; font-weight:bold;">Merah: Libur / MPLS</span>
+  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#d0e4f7; color:#0369a1; font-weight:bold;">Biru: Jam Belajar Aktif (${jpPerMingguNum} JP/Pekan)</span>
+  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#fff3cd; color:#856404; font-weight:bold;">Kuning: STS / ASTS / US</span>
+  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#d4edda; color:#155724; font-weight:bold;">Hijau: SAS / SAT &amp; Rapor</span>
+  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#ffd6d6; color:#721c24; font-weight:bold;">Merah: MPLS / Ramadhan / Idul Fitri / Libur Semester</span>
 </div>
 
-<div class="section-title">B. MATRIKS DISTRIBUSI BULANAN & PEKAN EFEKTIF (JULI - DESEMBER)</div>
+<div class="section-title">B. MATRIKS PROGRAM SEMESTER 1 (GANJIL: JULI – DESEMBER)</div>
 <div style="overflow-x:auto;">
-<table class="adm-table" style="font-size:9pt; text-align:center;">
+<table class="adm-table" style="font-size:8.5pt; text-align:center;">
   <thead>
     <tr>
-      <th rowspan="2" style="width:4%;">No</th>
-      <th rowspan="2" style="width:12%;">Kode TP</th>
-      <th rowspan="2" style="width:26%; text-align:left;">Tujuan Pembelajaran & Pokok Bahasan</th>
-      <th rowspan="2" style="width:5%;">JP</th>
-      <th colspan="4">Juli</th>
-      <th colspan="5">Agustus</th>
-      <th colspan="4">September</th>
-      <th colspan="5">Oktober</th>
-      <th colspan="4">November</th>
-      <th colspan="4">Desember</th>
+      <th rowspan="2" style="width:3.5%; background-color:#1a3a5c; color:#ffffff;">No</th>
+      <th rowspan="2" style="width:10%; background-color:#1a3a5c; color:#ffffff;">Kode TP</th>
+      <th rowspan="2" style="width:26%; text-align:left; background-color:#1a3a5c; color:#ffffff;">Tujuan Pembelajaran &amp; Pokok Bahasan Semester 1</th>
+      <th rowspan="2" style="width:5%; background-color:#1a3a5c; color:#ffffff;">JP</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Juli</th>
+      <th colspan="5" style="background-color:#1a3a5c; color:#ffffff;">Agustus</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">September</th>
+      <th colspan="5" style="background-color:#1a3a5c; color:#ffffff;">Oktober</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">November</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Desember</th>
     </tr>
     <tr>
-      <th>1</th><th>2</th><th>3</th><th>4</th>
-      <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
-      <th>1</th><th>2</th><th>3</th><th>4</th>
-      <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
-      <th>1</th><th>2</th><th>3</th><th>4</th>
-      <th>1</th><th>2</th><th>3</th><th>4</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th><th style="background-color:#1a3a5c; color:#ffffff;">5</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th><th style="background-color:#1a3a5c; color:#ffffff;">5</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
     </tr>
   </thead>
   <tbody>
-    <tr>
-      <td>1</td>
-      <td>TP.01.01</td>
-      <td style="text-align:left;">Konsep Dasar & Struktur Fundamental</td>
-      <td><strong>15</strong></td>
-      <td style="background-color:#ffd6d6;">M</td><td style="background-color:#ffd6d6;">M</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td>
-      <td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-    </tr>
-    <tr>
-      <td>2</td>
-      <td>TP.01.02</td>
-      <td style="text-align:left;">Analisis Kasus Nyata & Penyelidikan Masalah</td>
-      <td><strong>15</strong></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td>
-      <td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-    </tr>
+    ${sem1RowsHtml}
     <tr style="background-color:#fff3cd; font-weight:bold;">
-      <td colspan="3" style="text-align:left;">Sumatif Tengah Semester (STS) Ganjil</td>
-      <td>-</td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td style="background-color:#fff3cd;">STS</td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-    </tr>
-    <tr>
-      <td>3</td>
-      <td>TP.02.01</td>
-      <td style="text-align:left;">Evaluasi Argumen & Pembuktian Solusi</td>
-      <td><strong>15</strong></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-    </tr>
-    <tr>
-      <td>4</td>
-      <td>TP.02.02</td>
-      <td style="text-align:left;">Gelar Portofolio Proyek & Asesmen Sumatif</td>
-      <td><strong>15</strong></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td>
-      <td style="background-color:#d0e4f7;">3</td><td></td><td></td><td></td>
+      <td colspan="3" style="text-align:left;">Asesmen Sumatif Tengah Semester (STS / ASTS) Ganjil</td>
+      <td style="text-align:center;">-</td>
+      ${stsGanjilCells}
     </tr>
     <tr style="background-color:#d4edda; font-weight:bold;">
-      <td colspan="3" style="text-align:left;">Sumatif Akhir Semester (SAS), Pengolahan Nilai & Rapor</td>
-      <td>-</td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td style="background-color:#d4edda;">SAS</td><td style="background-color:#d4edda;">RAP</td><td style="background-color:#ffd6d6;">LIB</td>
+      <td colspan="3" style="text-align:left;">Sumatif Akhir Semester (SAS / ASAS) Ganjil, Pengolahan Rapor &amp; Libur Semester 1</td>
+      <td style="text-align:center;">-</td>
+      ${sasGanjilCells}
+    </tr>
+    <tr style="background-color:#f1f5f9; font-weight:bold;">
+      <td colspan="3" style="text-align:right;">TOTAL ALOKASI WAKTU SEMESTER 1 (GANJIL):</td>
+      <td style="text-align:center; color:#1a3a5c;">${jpGanjilTotal} JP</td>
+      <td colspan="26" style="text-align:left;">${pekanGanjil} Pekan Efektif &times; ${jpPerMingguNum} JP/Minggu = ${jpGanjilTotal} Jam Pelajaran (100% Intrakurikuler)</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="section-title">C. MATRIKS PROGRAM SEMESTER 2 (GENAP: JANUARI – JUNI)</div>
+<div style="overflow-x:auto;">
+<table class="adm-table" style="font-size:8.5pt; text-align:center;">
+  <thead>
+    <tr>
+      <th rowspan="2" style="width:3.5%; background-color:#1a3a5c; color:#ffffff;">No</th>
+      <th rowspan="2" style="width:10%; background-color:#1a3a5c; color:#ffffff;">Kode TP</th>
+      <th rowspan="2" style="width:26%; text-align:left; background-color:#1a3a5c; color:#ffffff;">Tujuan Pembelajaran &amp; Pokok Bahasan Semester 2</th>
+      <th rowspan="2" style="width:5%; background-color:#1a3a5c; color:#ffffff;">JP</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Januari</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Februari</th>
+      <th colspan="5" style="background-color:#1a3a5c; color:#ffffff;">Maret</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">April</th>
+      <th colspan="5" style="background-color:#1a3a5c; color:#ffffff;">Mei</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Juni</th>
+    </tr>
+    <tr>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th><th style="background-color:#1a3a5c; color:#ffffff;">5</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th><th style="background-color:#1a3a5c; color:#ffffff;">5</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${sem2RowsHtml}
+    <tr style="background-color:#fff3cd; font-weight:bold;">
+      <td colspan="3" style="text-align:left;">Sumatif Tengah Semester (STS / ASTS) Genap, Libur Idul Fitri &amp; Ujian Sekolah</td>
+      <td style="text-align:center;">-</td>
+      ${stsGenapCells}
+    </tr>
+    <tr style="background-color:#d4edda; font-weight:bold;">
+      <td colspan="3" style="text-align:left;">Sumatif Akhir Tahun (SAT / ASAT) Genap, Pembagian Rapor &amp; Libur Kenaikan Kelas</td>
+      <td style="text-align:center;">-</td>
+      ${satGenapCells}
+    </tr>
+    <tr style="background-color:#f1f5f9; font-weight:bold;">
+      <td colspan="3" style="text-align:right;">TOTAL ALOKASI WAKTU SEMESTER 2 (GENAP):</td>
+      <td style="text-align:center; color:#1a3a5c;">${jpGenapTotal} JP</td>
+      <td colspan="26" style="text-align:left;">${pekanGenap} Pekan Efektif &times; ${jpPerMingguNum} JP/Minggu = ${jpGenapTotal} Jam Pelajaran (100% Intrakurikuler)</td>
     </tr>
   </tbody>
 </table>

@@ -121,6 +121,10 @@ var MEETING_SUB_FOCUS_POOL = [
   "Analisis Studi Kasus Kritis Lanjutan & Penyusunan Rekomendasi Solutif",
   "Praktik Terapan Mandiri, Kolaborasi Tutor Sebaya & Klinik Konsep",
   "Gelar Karya Argumentatif, Pemaparan Publik & Evaluasi Kinerja Lisan",
+  "Eksperimen Pemodelan Lanjutan, Evaluasi Strategi & Diskusi Kritis",
+  "Studi Komparasi Kasus Nyata, Interpretasi Data & Komunikasi Ilmiah",
+  "Pemecahan Tantangan Terpadu, Review Sejawat & Penguatan Argumentasi",
+  "Konsolidasi Konsep Bab, Simulasi Asesmen & Presentasi Eksekutif",
   "Sintesis Menyeluruh Akhir Bab, Asesmen Sumatif & Refleksi Metakognitif"
 ];
 function getMeetingSubFocus(p, totalPertemuan) {
@@ -190,35 +194,38 @@ function buildDetailedMeetingPlan(p, totalPertemuan, ctx) {
   const syntax = getModelSyntaxInfo(model);
   const isFirst = p === 1;
   const isLast = p === totalPertemuan;
+  const cleanTopik = topik.replace(/\(\s*\d+\s*JP[^)]*\)/gi, "").replace(/^Bab\s*\d+\s*[:.\-]\s*/i, "").trim() || topik;
+  const topikPertemuanLabel = `${cleanTopik} \u2014 ${subFokus}`;
   const pembukaPoints = [
-    `<strong>Orientasi, Doa &amp; Pengondisian Kelas (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru membuka pembelajaran dengan salam hangat, memimpin doa bersama agar ilmu yang dipelajari membawa keberkahan, memeriksa kehadiran serta kerapian lingkungan kelas, dan mengajak peserta didik melakukan jeda fokus singkat sambil mentadabburi nilai spiritualisasi yang berkaitan dengan materi <em>${topik}</em>.`,
-    isFirst ? `<strong>Asesmen Awal &amp; Pemetaan Kesiapan Belajar (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru mengajukan 2\u20133 pertanyaan diagnostik lisan maupun kuis cepat mengenai pengetahuan prasyarat mata pelajaran ${mapel} untuk memetakan kesiapan awal, minat, dan kebutuhan belajar peserta didik (${karakteristik}) sebagai dasar pendampingan berdiferensiasi.` : `<strong>Reviu Pertemuan Sebelumnya &amp; Penguatan Prasyarat (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru mengajak peserta didik mengingat kembali konsep kunci dan temuan penting dari Pertemuan Ke-${p - 1} melalui tanya jawab cepat, meluruskan hal yang masih keliru, lalu menghubungkannya sebagai jembatan menuju sub-fokus Pertemuan Ke-${p}.`,
-    `<strong>Apersepsi Kontekstual &amp; Pertanyaan Pemantik (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru menampilkan fenomena nyata, cuplikan kasus sehari-hari, atau ilustrasi visual yang relevan dengan <em>${subFokus.toLowerCase()}</em> pada bab <strong>${topik}</strong>, kemudian mengajukan pertanyaan pemantik terbuka untuk membangkitkan rasa ingin tahu dan nalar kritis peserta didik.`,
-    `<strong>Penyampaian Tujuan, Skenario &amp; Target ${programKhas} (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru menjelaskan tujuan pembelajaran Pertemuan Ke-${p} (<em>${tujuanPertemuan}</em>), memaparkan alur kegiatan berbasis model <em>${model}</em>, membagikan <strong>LKPD Pertemuan Ke-${p}</strong>, serta menyampaikan kriteria penilaian dan tantangan unjuk kerja <strong>${programKhas}</strong>.`
+    `Guru mengucapkan salam yang hangat dan memimpin doa bersama untuk mengawali kegiatan pembelajaran, serta membimbing peserta didik mentadabburi nilai spiritualisasi terkait materi <em>'${cleanTopik}'</em>. <span style="color:#0070C0; font-weight:bold;">[PM: Mindful]</span>`,
+    `Guru mengecek kehadiran siswa dan menanyakan kabar serta kondisi emosional mereka (misal: dengan emoticon atau kartu ekspresi perasaan) untuk menciptakan suasana kelas yang nyaman dan positif. <span style="color:#ED7D31; font-weight:bold;">[PM: Joyful]</span>`,
+    `Guru menyampaikan Tujuan Pembelajaran (TP) Pertemuan Ke-${p} (<em>${tujuanPertemuan}</em>) dan alur kegiatan yang akan dilakukan melalui model <em>${model}</em> pada <strong>LKPD Pertemuan Ke-${p}</strong> serta target unjuk kerja <strong>${programKhas}</strong>.`,
+    `<strong>Motivasi:</strong> Guru memaparkan kegunaan praktis dan manfaat nyata mempelajari <em>'${topikPertemuanLabel}'</em> di dunia nyata serta kaitannya dengan kehidupan sehari-hari. <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`,
+    isFirst ? `<strong>Apersepsi:</strong> Guru menggali pengetahuan prasyarat siswa pada mata pelajaran ${mapel} dan mengaitkan pengalaman awal mereka dengan topik <em>'${topikPertemuanLabel}'</em> melalui pertanyaan pemantik.` : `<strong>Apersepsi:</strong> Guru mengaitkan materi pertemuan sebelumnya (Pertemuan Ke-${p - 1}) dengan topik <em>'${topikPertemuanLabel}'</em> yang akan dipelajari pada hari ini.`
   ];
   const intiMemahamiPoints = [
-    `<strong>${syntax.tahapMemahami} (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru menyajikan bahan stimulus utama (tayangan interaktif, bacaan kontekstual, atau studi kasus) terkait <em>${subFokus}</em> pada topik <strong>${topik}</strong>. Peserta didik mengamati secara saksama, mencatat kata kunci penting, dan menandai informasi pokok yang ditemukan.`,
-    `<strong>Eksplorasi Konsep pada LKPD Pertemuan Ke-${p} \u2014 Aktivitas 1 (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Peserta didik membaca panduan eksplorasi dan mengerjakan Aktivitas 1 pada <strong>LKPD Pertemuan Ke-${p}</strong> untuk menguraikan pengertian, prinsip dasar, serta keterkaitan antar-konsep <em>${topik}</em> dengan kehidupan nyata secara mandiri terlebih dahulu.`,
-    `<strong>Perumusan Pertanyaan Kritis &amp; Diskusi Terbimbing (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Peserta didik merumuskan minimal satu pertanyaan investigatif berdasarkan pengamatan awal, lalu guru memfasilitasi tanya jawab sokratik untuk memperdalam pemahaman konseptual sekaligus meluruskan potensi miskonsepsi sejak awal.`,
-    `<strong>Diferensiasi Konten &amp; Scaffolding Awal (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru menyediakan dukungan belajar berjenjang sesuai hasil pemetaan awal\u2014berupa panduan langkah visual/contoh konkret bagi peserta didik yang membutuhkan bimbingan tambahan serta bahan bacaan analitis bagi peserta didik berkemampuan mahir agar semua siap melangkah ke tahap aplikasi.`
+    `<strong>${syntax.tahapMemahami}:</strong> Guru menyajikan bahan stimulus utama (tayangan interaktif, bacaan kontekstual, atau studi kasus) terkait <em>'${topikPertemuanLabel}'</em>. Peserta didik mengamati secara saksama, mencatat kata kunci penting, dan menandai informasi pokok yang ditemukan. <span style="color:#0070C0; font-weight:bold;">[PM: Mindful]</span>`,
+    `<strong>Eksplorasi Konsep pada LKPD Pertemuan Ke-${p} (Aktivitas 1):</strong> Peserta didik membaca panduan eksplorasi dan mengerjakan Aktivitas 1 pada <strong>LKPD Pertemuan Ke-${p}</strong> untuk menguraikan pengertian, prinsip dasar, serta keterkaitan konsep <em>'${cleanTopik}'</em> dengan masalah nyata secara mandiri. <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`,
+    `<strong>Perumusan Pertanyaan Kritis &amp; Diskusi Terbimbing:</strong> Peserta didik merumuskan pertanyaan investigatif berdasarkan pengamatan awal, lalu guru memfasilitasi tanya jawab sokratik untuk memperdalam pemahaman konseptual dan meluruskan potensi miskonsepsi. <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`,
+    `<strong>Diferensiasi Konten &amp; Scaffolding Awal:</strong> Guru menyediakan dukungan belajar berjenjang sesuai kesiapan belajar siswa (${karakteristik})\u2014berupa panduan visual/contoh konkret bagi siswa yang membutuhkan bimbingan serta tantangan analitis bagi siswa berkemampuan mahir. <span style="color:#ED7D31; font-weight:bold;">[PM: Joyful]</span>`
   ];
   const intiMengaplikasiPoints = [
-    `<strong>${syntax.tahapOrganisasi} (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru mengelompokkan peserta didik secara heterogen (3\u20135 orang per kelompok) untuk menjalankan sintaks <em>${model}</em>. Setiap anggota membagi peran secara adil (ketua diskusi, analis data/konsep, pencatat temuan, dan juru bicara presentasi) agar seluruh siswa berkontribusi aktif.`,
-    `<strong>${syntax.tahapInvestigasi} (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Secara kolaboratif, peserta didik mengerjakan studi kasus dan tantangan pemecahan masalah pada <strong>LKPD Pertemuan Ke-${p} (Aktivitas 2)</strong> dengan mengumpulkan data/bukti dari buku sumber maupun media digital, menganalisis hubungan sebab-akibat, dan menyusun penyelesaian secara sistematis.`,
-    `<strong>Pendampingan Berdiferensiasi &amp; Observasi Proses (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru berkeliling memantau dinamika setiap kelompok, memberikan pertanyaan pemandu (<em>scaffolding</em>) saat kelompok mengalami kebuntuan berpikir, mendorong partisipasi anggota yang pasif, serta mencatat perkembangan penalaran kritis dan kerja sama pada lembar observasi formatif.`,
-    `<strong>Verifikasi Solusi &amp; Penyusunan Kerangka Bicara (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Setiap kelompok memeriksa ulang ketepatan langkah analisis dan keabsahan bukti pada <strong>LKPD Pertemuan Ke-${p}</strong>, merumuskan simpulan solusi, lalu menyusun kerangka presentasi lisan (<em>speech outline</em>: pembuka menarik, isi argumen terstruktur, dan penutup bernilai hikmah) pada Aktivitas 3.`,
-    `<strong>${syntax.tahapPenyajian} \u2014 Integrasi Program Khas ${programKhas} (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Perwakilan kelompok tampil di depan kelas menyampaikan hasil analisis <strong>LKPD Pertemuan Ke-${p}</strong> selama 2\u20133 menit menggunakan teknik <strong>${programKhas}</strong> (artikulasi jelas, intonasi teratur, kontak mata merata, dan bahasa tubuh percaya diri), dilanjutkan sesi tanya jawab serta tanggapan konstruktif antar-kelompok secara santun.`
+    `<strong>${syntax.tahapOrganisasi}:</strong> Guru mengelompokkan peserta didik secara heterogen (3\u20135 orang per kelompok) untuk menjalankan sintaks <em>${model}</em>. Setiap anggota membagi peran secara adil (ketua diskusi, analis data/konsep, pencatat temuan, dan juru bicara presentasi) agar seluruh siswa berkontribusi aktif. <span style="color:#ED7D31; font-weight:bold;">[PM: Joyful]</span>`,
+    `<strong>${syntax.tahapInvestigasi}:</strong> Secara kolaboratif, peserta didik mengerjakan studi kasus dan tantangan pemecahan masalah <em>'${topikPertemuanLabel}'</em> pada <strong>LKPD Pertemuan Ke-${p} (Aktivitas 2)</strong> dengan mengumpulkan data/bukti, menganalisis hubungan konsep, dan menyusun penyelesaian secara sistematis. <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`,
+    `<strong>Pendampingan Berdiferensiasi &amp; Observasi Proses:</strong> Guru berkeliling memantau dinamika setiap kelompok, memberikan pertanyaan pemandu (<em>scaffolding</em>) saat kelompok mengalami kendala, mendorong partisipasi anggota yang pasif, serta mencatat perkembangan penalaran kritis dan kolaborasi pada lembar observasi formatif. <span style="color:#0070C0; font-weight:bold;">[PM: Mindful]</span>`,
+    `<strong>Verifikasi Solusi &amp; Penyusunan Kerangka Bicara:</strong> Setiap kelompok memeriksa ulang ketepatan langkah analisis pada <strong>LKPD Pertemuan Ke-${p}</strong>, merumuskan simpulan solusi, lalu menyusun kerangka presentasi lisan (<em>speech outline</em>: pembuka, isi argumen, dan penutup) pada Aktivitas 3. <span style="color:#0070C0; font-weight:bold;">[PM: Mindful]</span>`,
+    `<strong>${syntax.tahapPenyajian} \u2014 Integrasi Program Khas ${programKhas}:</strong> Perwakilan kelompok tampil di depan kelas menyampaikan hasil analisis <strong>LKPD Pertemuan Ke-${p}</strong> menggunakan teknik <strong>${programKhas}</strong> (artikulasi jelas, intonasi teratur, kontak mata merata, dan bahasa tubuh percaya diri), dilanjutkan sesi tanya jawab serta tanggapan konstruktif antar-kelompok secara santun. <span style="color:#ED7D31; font-weight:bold;">[PM: Joyful]</span>`
   ];
   const intiMerefleksiPoints = [
-    `<strong>${syntax.tahapEvaluasi} (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru bersama peserta didik meninjau kembali paparan seluruh kelompok, mengonfirmasi kebenaran konsep <em>${topik}</em> pada sub-fokus Pertemuan Ke-${p}, serta menyelaraskan variasi strategi pemecahan masalah yang muncul di kelas.`,
-    `<strong>Apresiasi &amp; Umpan Balik Terarah ${programKhas} (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru dan rekan sejawat memberikan apresiasi atas keberanian tampil serta umpan balik spesifik terhadap empat indikator <strong>${programKhas}</strong> (vokal/artikulasi, penguasaan materi, kepercayaan diri, dan adab menjawab pertanyaan) agar performa komunikasi terus meningkat pada pertemuan selanjutnya.`,
-    isLast ? `<strong>Asesmen Pemahaman Akhir Bab &amp; Integrasi Spiritualisasi (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Peserta didik mengerjakan evaluasi individu pada <strong>LKPD Pertemuan Ke-${p} (Bagian E)</strong> dan soal sumatif lingkup materi <em>${topik}</em> (Formulir 017), kemudian memaknai nilai spiritualisasi dan hikmah keislaman yang tertanam sepanjang pembelajaran bab ini.` : `<strong>Uji Pemahaman Mandiri &amp; Pemaknaan Spiritualisasi (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Peserta didik menjawab soal latihan mandiri singkat pada <strong>LKPD Pertemuan Ke-${p} (Bagian E)</strong> untuk mengecek ketercapaian kompetensi individu, lalu mengaitkan pelajaran hari ini dengan nilai spiritualisasi dan karakter positif dalam kehidupan sehari-hari.`
+    `<strong>${syntax.tahapEvaluasi}:</strong> Guru bersama peserta didik meninjau kembali paparan seluruh kelompok, mengonfirmasi kebenaran konsep <em>'${topikPertemuanLabel}'</em> pada Pertemuan Ke-${p}, serta menyelaraskan variasi strategi pemecahan masalah yang muncul di kelas. <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`,
+    `<strong>Apresiasi &amp; Umpan Balik Terarah ${programKhas}:</strong> Guru dan rekan sejawat memberikan apresiasi atas keberanian tampil serta umpan balik spesifik terhadap empat indikator <strong>${programKhas}</strong> (vokal/artikulasi, penguasaan materi, kepercayaan diri, dan adab menjawab pertanyaan). <span style="color:#ED7D31; font-weight:bold;">[PM: Joyful]</span>`,
+    isLast ? `<strong>Asesmen Pemahaman Akhir Bab &amp; Integrasi Spiritualisasi:</strong> Peserta didik mengerjakan evaluasi individu pada <strong>LKPD Pertemuan Ke-${p} (Bagian E)</strong> dan soal sumatif lingkup materi <em>'${cleanTopik}'</em> (Formulir 017), kemudian memaknai nilai spiritualisasi yang tertanam sepanjang pembelajaran bab ini. <span style="color:#0070C0; font-weight:bold;">[PM: Mindful]</span>` : `<strong>Uji Pemahaman Mandiri &amp; Pemaknaan Spiritualisasi:</strong> Peserta didik menjawab soal latihan mandiri singkat pada <strong>LKPD Pertemuan Ke-${p} (Bagian E)</strong> untuk mengecek ketercapaian kompetensi individu, lalu mengaitkan pelajaran hari ini dengan nilai spiritualisasi dan karakter positif. <span style="color:#0070C0; font-weight:bold;">[PM: Mindful]</span>`
   ];
   const penutupPoints = [
-    `<strong>Penyimpulan Pembelajaran secara Mandiri &amp; Otonom (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru memandu 2\u20133 peserta didik untuk menyampaikan rangkuman konsep inti Pertemuan Ke-${p} dengan bahasa sendiri sebagai bentuk penguatan pemahaman yang utuh dan bertanggung jawab.`,
-    `<strong>Refleksi Metakognitif Siswa &amp; Guru (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Peserta didik melengkapi catatan refleksi pada LKPD mengenai hal paling bermakna yang dipahami hari ini, bagian materi yang masih memerlukan penguatan, serta evaluasi kepercayaan diri saat praktik <strong>${programKhas}</strong>; guru mencatat hasil refleksi sebagai dasar penyesuaian pembelajaran berikutnya.`,
-    isLast ? `<strong>Tindak Lanjut Remedial/Pengayaan &amp; Persiapan Bab Berikutnya (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru menyampaikan rencana tindak lanjut berupa bimbingan remedial terfokus bagi peserta didik yang belum mencapai KKTP dan tantangan pengayaan bagi peserta didik yang telah mahir, sekaligus memberikan pengantar singkat mengenai bab pembelajaran berikutnya.` : `<strong>Tindak Lanjut &amp; Informasi Pertemuan Ke-${p + 1} (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru menyampaikan umpan balik umum ketercapaian LKPD Pertemuan Ke-${p}, memberikan arahan bacaan/persiapan ringan untuk <strong>Pertemuan Ke-${p + 1}</strong> (fokus: <em>${getMeetingSubFocus(p + 1, totalPertemuan)}</em>), serta menginformasikan jadwal pendampingan bagi siswa yang memerlukan bantuan tambahan.`,
-    `<strong>Penguatan Motivasi, Doa &amp; Salam Penutup (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru memberikan motivasi positif atas usaha dan kolaborasi seluruh kelas, mengajak peserta didik merapikan alat belajar, lalu menutup pertemuan secara khidmat dengan doa kafaratul majelis/hamdalah dan salam penutup.`
+    `<strong>Penyimpulan Pembelajaran secara Mandiri:</strong> Guru memandu 2\u20133 peserta didik untuk menyampaikan rangkuman konsep inti <em>'${topikPertemuanLabel}'</em> pada Pertemuan Ke-${p} dengan bahasa sendiri sebagai penguatan pemahaman yang utuh. <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`,
+    `<strong>Refleksi Metakognitif Siswa &amp; Guru:</strong> Peserta didik melengkapi jurnal refleksi pada LKPD mengenai hal paling bermakna yang dipahami hari ini, bagian materi yang masih memerlukan penguatan, serta evaluasi kepercayaan diri saat praktik <strong>${programKhas}</strong>. <span style="color:#0070C0; font-weight:bold;">[PM: Mindful]</span>`,
+    isLast ? `<strong>Tindak Lanjut Remedial/Pengayaan &amp; Informasi Bab Berikutnya:</strong> Guru menyampaikan rencana tindak lanjut berupa bimbingan remedial terfokus bagi siswa yang belum mencapai KKTP dan tantangan pengayaan bagi siswa yang telah mahir, sekaligus memberikan pengantar singkat mengenai bab pembelajaran berikutnya. <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>` : `<strong>Tindak Lanjut &amp; Informasi Pertemuan Ke-${p + 1}:</strong> Guru menyampaikan umpan balik ketercapaian LKPD Pertemuan Ke-${p} serta memberikan arahan persiapan untuk <strong>Pertemuan Ke-${p + 1}</strong> (topik: <em>'${cleanTopik} \u2014 ${getMeetingSubFocus(p + 1, totalPertemuan)}'</em>). <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`,
+    `<strong>Penguatan Motivasi, Doa &amp; Salam Penutup:</strong> Guru memberikan apresiasi positif atas usaha dan kolaborasi seluruh kelas, mengajak peserta didik merapikan ruang belajar, lalu menutup pertemuan dengan doa kafaratul majelis/hamdalah dan salam penutup. <span style="color:#ED7D31; font-weight:bold;">[PM: Joyful]</span>`
   ];
   return {
     pertemuan: p,
@@ -232,7 +239,10 @@ function buildDetailedMeetingPlan(p, totalPertemuan, ctx) {
   };
 }
 function renderBulletList(items) {
-  return `<ul style="margin: 3px 0 6px 18px; padding: 0;">${items.map((item) => `<li style="margin-bottom: 3px; text-align: justify;">${item}</li>`).join("")}</ul>`;
+  return `<div style="margin: 3px 0 6px 4px; padding: 0;">${items.map((item, idx) => {
+    const cleaned = item.replace(/^\d+[\.\)]\s*/, "");
+    return `<div style="margin-bottom: 4px; text-align: justify; line-height: 1.4;"><strong>${idx + 1}.</strong> ${cleaned}</div>`;
+  }).join("")}</div>`;
 }
 function buildPerMeetingLkpdHtml(formData, optionsOrMeeting, standaloneArg) {
   const options = typeof optionsOrMeeting === "number" ? { selectedMeeting: optionsOrMeeting, standalone: standaloneArg } : optionsOrMeeting || { standalone: standaloneArg };
@@ -244,7 +254,7 @@ function buildPerMeetingLkpdHtml(formData, optionsOrMeeting, standaloneArg) {
   const namaGuru = formData.namaGuru || "Guru Mata Pelajaran";
   const programKhas = formData.programKhas?.trim() || "Public Speaking";
   const waktu = formData.waktu || "4 x 45 JP";
-  const totalPertemuan = Math.min(12, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const totalPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
   const timing = parseMeetingTiming(waktu, totalPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const isAthirah = formData.formatOutput === "sekolah_format1_iso" || formData.formatOutput === "sekolah_format2_iso" || formData.templateCategory === "sekolah";
   const cellStyle = "border: 1px solid #000000; padding: 6px 8px; font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000000; vertical-align: top; line-height: 1.35;";
@@ -412,7 +422,7 @@ function buildExactAthirahModulHtml(formData) {
   const mapel = formData.mataPelajaran || "Matematika";
   const topik = formData.topik || "Materi Pokok Pembelajaran";
   const waktu = formData.waktu || "4 x 45 JP";
-  const jumlahPertemuan = Math.min(12, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const jumlahPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
   const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const karakteristik = formData.karakteristik || "Peserta didik reguler dengan keberagaman kesiapan belajar serta gaya belajar visual, auditori, dan kinestetik.";
@@ -995,7 +1005,7 @@ function buildExactAthirahFormat2Html(formData) {
   const topik = formData.topik || "Materi Pokok Pembelajaran";
   const waktu = formData.waktu || "4 x 45 JP";
   const jumlahPertemuan = Math.min(
-    12,
+    16,
     Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2)
   );
   const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
@@ -1208,7 +1218,7 @@ function buildCompleteModulAjarHtml(formData) {
   const fase = formData.fase || "Fase D";
   const topik = formData.topik || "Materi Pokok";
   const waktu = formData.waktu || "4 x 45 JP";
-  const jumlahPertemuan = Math.min(12, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const jumlahPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
   const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const programKhas = formData.programKhas?.trim() || "Public Speaking";
@@ -2055,22 +2065,22 @@ ${ttd}
 ${COMMON_CSS}
 <style>@media print { @page { size: A4 landscape; margin: 1.0cm; } }</style>
 ${kop}
-<div class="doc-title">PROGRAM SEMESTER (PROSEM) KURIKULUM BERBASIS CINTA</div>
-<div class="doc-subtitle">Matriks Jadwal Mingguan Pembelajaran Semester Ganjil | Tahun Pelajaran ${d.year}</div>
+<div class="doc-title">PROGRAM SEMESTER (PROSEM) KURIKULUM BERBASIS CINTA \u2014 SEMESTER 1 &amp; SEMESTER 2</div>
+<div class="doc-subtitle">Matriks Jadwal Mingguan Pembelajaran 2 Semester Lengkap (Ganjil &amp; Genap) | Tahun Pelajaran ${d.year}</div>
 
 <div class="section-title">A. IDENTITAS PROGRAM SEMESTER</div>
 <table class="kbc-table">
   <tr><td style="width:20%; font-weight:bold; background-color:#f1f5f9;">Satuan Pendidikan</td><td>${d.schoolName}</td><td style="width:20%; font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td><td>${d.subject} (${d.singkatanMapel})</td></tr>
-  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td><td>${d.level}</td><td style="font-weight:bold; background-color:#f1f5f9;">Semester</td><td>Ganjil (Tahun ${d.year})</td></tr>
+  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td><td>${d.level}</td><td style="font-weight:bold; background-color:#f1f5f9;">Semester</td><td>Semester 1 (Ganjil) &amp; Semester 2 (Genap) \u2014 TP ${d.year}</td></tr>
 </table>
 
-<div class="section-title">B. MATRIKS DISTRIBUSI BULAN DAN MINGGU EFEKTIF</div>
-<table class="kbc-table" style="font-size:9.5pt;">
+<div class="section-title">B. MATRIKS DISTRIBUSI SEMESTER 1 (GANJIL: JULI \u2013 DESEMBER)</div>
+<table class="kbc-table" style="font-size:9pt;">
   <thead>
     <tr>
       <th rowspan="2" style="width:4%;">No</th>
       <th rowspan="2" style="width:10%;">Kode TP</th>
-      <th rowspan="2">Tujuan Pembelajaran / Lingkup Materi</th>
+      <th rowspan="2">Tujuan Pembelajaran / Lingkup Materi Semester Ganjil</th>
       <th rowspan="2" style="width:6%;">JP</th>
       <th colspan="5">Juli</th>
       <th colspan="5">Agustus</th>
@@ -2092,9 +2102,9 @@ ${kop}
     <tr>
       <td style="text-align:center;">1</td>
       <td>${d.kodeTp}</td>
-      <td>Konsep Tauhid, Asmaul Husna & Internalisasi Kasih Sayang</td>
+      <td>Konsep Tauhid, Asmaul Husna &amp; Internalisasi Kasih Sayang</td>
       <td style="text-align:center;">6</td>
-      <td></td><td></td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td>
+      <td style="text-align:center; background-color:#fee2e2;">M</td><td style="text-align:center; background-color:#fee2e2;">M</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td>
       <td></td><td></td><td></td><td></td><td></td>
       <td></td><td></td><td></td><td></td><td></td>
       <td></td><td></td><td></td><td></td><td></td>
@@ -2103,11 +2113,11 @@ ${kop}
     </tr>
     <tr>
       <td style="text-align:center;">2</td>
-      <td>TP.${d.singkatanMapel}.02</td>
-      <td>Keteraturan Kosmos & Dalil Keagungan Illahi</td>
-      <td style="text-align:center;">6</td>
+      <td>TP.${d.singkatanMapel}.1.02</td>
+      <td>Keteraturan Kosmos &amp; Dalil Keagungan Illahi</td>
+      <td style="text-align:center;">10</td>
       <td></td><td></td><td></td><td></td><td></td>
-      <td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td></td><td></td>
+      <td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td>
       <td></td><td></td><td></td><td></td><td></td>
       <td></td><td></td><td></td><td></td><td></td>
       <td></td><td></td><td></td><td></td><td></td>
@@ -2115,33 +2125,103 @@ ${kop}
     </tr>
     <tr>
       <td style="text-align:center;">3</td>
-      <td>TP.${d.singkatanMapel}.03</td>
-      <td>Adab Pergaulan Islami & Sikap Tas\u0101muh</td>
-      <td style="text-align:center;">6</td>
+      <td>TP.${d.singkatanMapel}.1.03</td>
+      <td>Adab Pergaulan Islami &amp; Sikap Tas\u0101muh</td>
+      <td style="text-align:center;">10</td>
       <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td>
+      <td></td><td></td><td></td><td></td><td></td>
+      <td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#fef08a;">STS</td><td style="text-align:center; background-color:#bfdbfe;">2</td>
       <td style="text-align:center; background-color:#bfdbfe;">2</td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
       <td></td><td></td><td></td><td></td><td></td>
       <td></td><td></td><td></td><td></td><td></td>
     </tr>
     <tr>
       <td style="text-align:center;">4</td>
-      <td>TP.${d.singkatanMapel}.04</td>
-      <td>Ekoteologi & Pelestarian Alam (${d.topikLokal})</td>
-      <td style="text-align:center;">6</td>
+      <td>TP.${d.singkatanMapel}.1.04</td>
+      <td>Moderasi Beragama, Sy\u016Br\u0101 &amp; Kepedulian Sosial</td>
+      <td style="text-align:center;">10</td>
+      <td></td><td></td><td></td><td></td><td></td>
       <td></td><td></td><td></td><td></td><td></td>
       <td></td><td></td><td></td><td></td><td></td>
       <td></td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td></td>
+      <td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td></td><td></td><td></td>
+      <td></td><td></td><td></td><td></td><td></td>
+    </tr>
+    <tr style="background-color:#fee2e2;">
+      <td colspan="3" style="text-align:center; font-weight:bold;">Penilaian Sumatif Akhir Semester (SAS) Ganjil &amp; Pembagian Rapor</td>
+      <td style="text-align:center;">-</td>
+      <td colspan="25"></td>
+      <td style="text-align:center; background-color:#fca5a5;">SAS</td><td style="text-align:center; background-color:#bbf7d0;">RAP</td><td colspan="3" style="text-align:center; background-color:#fee2e2;">LIBUR</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="section-title">C. MATRIKS DISTRIBUSI SEMESTER 2 (GENAP: JANUARI \u2013 JUNI)</div>
+<table class="kbc-table" style="font-size:9pt;">
+  <thead>
+    <tr>
+      <th rowspan="2" style="width:4%;">No</th>
+      <th rowspan="2" style="width:10%;">Kode TP</th>
+      <th rowspan="2">Tujuan Pembelajaran / Lingkup Materi Semester Genap</th>
+      <th rowspan="2" style="width:6%;">JP</th>
+      <th colspan="5">Januari</th>
+      <th colspan="5">Februari</th>
+      <th colspan="5">Maret</th>
+      <th colspan="5">April</th>
+      <th colspan="5">Mei</th>
+      <th colspan="5">Juni</th>
+    </tr>
+    <tr>
+      <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
+      <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
+      <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
+      <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
+      <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
+      <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align:center;">1</td>
+      <td>TP.${d.singkatanMapel}.2.01</td>
+      <td>Ekoteologi Islam &amp; Pelestarian Alam (${d.topikLokal})</td>
+      <td style="text-align:center;">12</td>
+      <td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td></td>
+      <td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#fee2e2;">RMD</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td></td><td></td>
+      <td></td><td></td><td></td><td></td><td></td>
       <td></td><td></td><td></td><td></td><td></td>
       <td></td><td></td><td></td><td></td><td></td>
       <td></td><td></td><td></td><td></td><td></td>
     </tr>
+    <tr>
+      <td style="text-align:center;">2</td>
+      <td>TP.${d.singkatanMapel}.2.02</td>
+      <td>Integritas Diri, I'tid\u0101l (Keadilan) &amp; Cinta Tanah Air (Muwa\u1E6Danah)</td>
+      <td style="text-align:center;">12</td>
+      <td></td><td></td><td></td><td></td><td></td>
+      <td></td><td></td><td></td><td style="text-align:center; background-color:#bfdbfe;">2</td><td></td>
+      <td style="text-align:center; background-color:#fef08a;">STS</td><td style="text-align:center; background-color:#fee2e2;">IDF</td><td style="text-align:center; background-color:#fee2e2;">IDF</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td>
+      <td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#fef08a;">US</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td></td>
+      <td></td><td></td><td></td><td></td><td></td>
+      <td></td><td></td><td></td><td></td><td></td>
+    </tr>
+    <tr>
+      <td style="text-align:center;">3</td>
+      <td>TP.${d.singkatanMapel}.2.03</td>
+      <td>Aksi Nyata Proyek KBC, Gelar Karya &amp; Evaluasi Akhir Tahun</td>
+      <td style="text-align:center;">10</td>
+      <td></td><td></td><td></td><td></td><td></td>
+      <td></td><td></td><td></td><td></td><td></td>
+      <td></td><td></td><td></td><td></td><td></td>
+      <td></td><td></td><td></td><td></td><td></td>
+      <td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td><td style="text-align:center; background-color:#bfdbfe;">2</td>
+      <td></td><td></td><td></td><td></td><td></td>
+    </tr>
     <tr style="background-color:#fee2e2;">
-      <td colspan="3" style="text-align:center; font-weight:bold;">Penilaian Sumatif Akhir Semester (SAS) & Rapor KBC</td>
-      <td style="text-align:center;">4</td>
+      <td colspan="3" style="text-align:center; font-weight:bold;">Sumatif Akhir Tahun (SAT / PAT), Pembagian Rapor &amp; Libur Kenaikan Kelas</td>
+      <td style="text-align:center;">-</td>
       <td colspan="25"></td>
-      <td style="text-align:center; background-color:#fca5a5;">2</td><td style="text-align:center; background-color:#fca5a5;">2</td><td colspan="3"></td>
+      <td style="text-align:center; background-color:#fca5a5;">SAT</td><td style="text-align:center; background-color:#bbf7d0;">RAP</td><td colspan="3" style="text-align:center; background-color:#fee2e2;">LIBUR</td>
     </tr>
   </tbody>
 </table>
@@ -2413,22 +2493,24 @@ ${ttd}
     </thead>
     <tbody>
       <tr>
-        <td><strong>1. Kegiatan Pembuka (${menitPembuka} Menit)</strong><br><span class="highlight-badge">Mindful Learning</span></td>
+        <td><strong>1. Kegiatan Pembuka (${menitPembuka} Menit)</strong><br><span class="highlight-badge">Mindful &amp; Joyful</span></td>
         <td>
-          <ol style="margin:0 0 0 16px; padding:0;">
-            <li style="margin-bottom:4px;">Membuka kelas dengan salam santun, doa bersama, tadarus/tadabbur singkat, serta memeriksa kehadiran dan kesiapan ruang belajar agar suasana hati murid tenang dan siap fokus.</li>
-            <li style="margin-bottom:4px;">${i === 1 ? "Melakukan asesmen diagnostik awal melalui pertanyaan pemantik lisan untuk memetakan pengetahuan prasyarat dan profil kesiapan belajar murid." : `Melakukan reviu terarah atas temuan kunci Pertemuan Ke-${i - 1} serta mengaitkannya dengan materi lanjutan pada Pertemuan Ke-${i}.`}</li>
-            <li style="margin-bottom:4px;">Menyajikan apersepsi kontekstual berupa fenomena nyata terkait <em>${d.topikLokal}</em> untuk menumbuhkan rasa ingin tahu dan nalar kritis.</li>
-            <li>Menyampaikan tujuan pembelajaran Pertemuan Ke-${i}, alur sintaks <em>${d.learningModel}</em>, pembagian LKPD, serta kriteria penilaian unjuk kerja <strong>Public Speaking</strong>.</li>
-          </ol>
+          <div style="margin:0; padding:0;">
+            <div style="margin-bottom:4px;"><strong>1.</strong> Guru mengucapkan salam yang hangat dan memimpin doa bersama untuk mengawali kegiatan pembelajaran. <strong>[PM: Mindful]</strong></div>
+            <div style="margin-bottom:4px;"><strong>2.</strong> Guru mengecek kehadiran siswa dan menanyakan kondisi emosional mereka (misal: dengan emoticon atau kartu ekspresi). <strong>[PM: Joyful]</strong></div>
+            <div style="margin-bottom:4px;"><strong>3.</strong> Guru menyampaikan Tujuan Pembelajaran (TP) Pertemuan Ke-${i} dan alur kegiatan <em>${d.learningModel}</em> serta target unjuk kerja <strong>Public Speaking</strong>.</div>
+            <div style="margin-bottom:4px;"><strong>4. Motivasi:</strong> Guru memaparkan kegunaan praktis mempelajari <em>'${d.topikLokal} \u2014 ${subFokus}'</em> di dunia nyata. <strong>[PM: Meaningful]</strong></div>
+            <div><strong>5. Apersepsi:</strong> ${i === 1 ? `Guru menggali pengalaman awal siswa dan mengaitkannya dengan topik <em>'${d.topikLokal} \u2014 ${subFokus}'</em>.` : `Guru mengaitkan materi pertemuan sebelumnya (Pertemuan Ke-${i - 1}) dengan topik <em>'${d.topikLokal} \u2014 ${subFokus}'</em>.`}</div>
+          </div>
         </td>
         <td>
-          <ol style="margin:0 0 0 16px; padding:0;">
-            <li style="margin-bottom:4px;">Menjawab salam dengan santun, berdoa khusyuk, merapikan alat tulis, dan menyiapkan kondisi diri secara penuh kesadaran.</li>
-            <li style="margin-bottom:4px;">${i === 1 ? "Menjawab pertanyaan diagnostik awal secara jujur sesuai pengalaman belajar yang telah dimiliki sebelumnya." : `Menyampaikan kembali intisari materi Pertemuan Ke-${i - 1} dan mengajukan klarifikasi apabila masih terdapat kendala pemahaman.`}</li>
-            <li style="margin-bottom:4px;">Mengamati fenomena apersepsi yang ditampilkan guru serta merespons pertanyaan pemantik dengan pendapat awal yang logis.</li>
-            <li>Mencermati tujuan pembelajaran, langkah kerja kelompok pada LKPD Pertemuan Ke-${i}, dan target penampilan lisan yang akan dicapai.</li>
-          </ol>
+          <div style="margin:0; padding:0;">
+            <div style="margin-bottom:4px;"><strong>1.</strong> Menjawab salam dengan santun dan berdoa secara khusyuk untuk mengawali kegiatan. <strong>[PM: Mindful]</strong></div>
+            <div style="margin-bottom:4px;"><strong>2.</strong> Merespons presensi guru dan menunjukkan ekspresi kesiapan belajar dengan antusias. <strong>[PM: Joyful]</strong></div>
+            <div style="margin-bottom:4px;"><strong>3.</strong> Mencermati Tujuan Pembelajaran (TP) dan alur kegiatan yang akan dilaksanakan.</div>
+            <div style="margin-bottom:4px;"><strong>4.</strong> Menyimak penjelasan motivasi mengenai manfaat praktis materi <em>'${d.topikLokal}'</em> dalam kehidupan sehari-hari. <strong>[PM: Meaningful]</strong></div>
+            <div><strong>5.</strong> Mengemukakan pendapat awal saat sesi apersepsi dan menghubungkan materi sebelumnya dengan topik hari ini.</div>
+          </div>
         </td>
       </tr>
       <tr>
@@ -2600,7 +2682,7 @@ function buildAthirahIso015FallbackDocument(d = {}) {
 // src/utils/kurikulumMerdekaBuilder.ts
 var COMMON_CSS2 = `
 <style>
-  body {
+  .document-preview-sheet, body {
     font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
     color: #1e293b;
     line-height: 1.5;
@@ -2614,6 +2696,7 @@ var COMMON_CSS2 = `
     border-bottom: 3px double #0f172a;
     padding-bottom: 12px;
     margin-bottom: 20px;
+    overflow: hidden;
   }
   .kop-surat h3 {
     margin: 0;
@@ -2668,8 +2751,8 @@ var COMMON_CSS2 = `
     font-size: 10pt;
   }
   .adm-table th {
-    background-color: #1a3a5c;
-    color: #ffffff;
+    background-color: #1a3a5c !important;
+    color: #ffffff !important;
     font-weight: bold;
     text-align: center;
     padding: 8px 10px;
@@ -2677,7 +2760,7 @@ var COMMON_CSS2 = `
     vertical-align: middle;
   }
   .adm-table td {
-    border: 1px solid #cbd5e1;
+    border: 1px solid #334155;
     padding: 6px 10px;
     vertical-align: top;
     color: #1e293b;
@@ -2687,12 +2770,13 @@ var COMMON_CSS2 = `
   }
   .ttd-table {
     width: 100%;
-    border: none;
+    border: none !important;
     margin-top: 35px;
     page-break-inside: avoid;
   }
   .ttd-table td {
-    border: none;
+    border: none !important;
+    background-color: transparent !important;
     text-align: center;
     width: 50%;
     vertical-align: top;
@@ -2709,13 +2793,15 @@ var COMMON_CSS2 = `
 </style>
 `;
 function renderKop2(d) {
-  const school = d.school || d.schoolName || "SMA Negeri 1 Jambi";
+  const school = d.school || d.schoolName || "SMP Islam Athirah Baruga";
+  const isAthirah = /athirah/i.test(school);
+  const yayasanOrPemda = d.pemerintah ? d.pemerintah : isAthirah ? "YAYASAN PENDIDIKAN ISLAM ATHIRAH" : "PEMERINTAH DAERAH / DINAS PENDIDIKAN DAN KEBUDAYAAN";
+  const address = d.schoolAddress ? d.schoolAddress : isAthirah ? "Jl. Kajenjeng Raya Bukit Baruga Antang, Kota Makassar \u2014 Sulawesi Selatan" : "Jalan Pendidikan Terpadu No. 01 \u2014 Akreditasi A | Email: info@sekolah.sch.id";
   return `
-  <div class="kop-surat">
-    <h3>PEMERINTAH DAERAH PROVINSI</h3>
-    <h3>DINAS PENDIDIKAN DAN KEBUDAYAAN</h3>
-    <h2>${school.toUpperCase()}</h2>
-    <p>Jalan Pendidikan Terpadu No. 01 \u2014 Akreditasi A | Email: info@sekolah.sch.id</p>
+  <div class="kop-surat" style="text-align:center; border-bottom:3px double #0f172a; padding-bottom:12px; margin-bottom:20px; overflow:hidden;">
+    <h3 style="margin:0; font-size:11.5pt; font-weight:bold; text-transform:uppercase; color:#334155;">${yayasanOrPemda}</h3>
+    <h2 style="margin:4px 0; font-size:14pt; font-weight:bold; text-transform:uppercase; color:#1a3a5c;">${school.toUpperCase()}</h2>
+    <p style="margin:2px 0 0; font-size:9.5pt; color:#475569;">${address}</p>
   </div>`;
 }
 function renderSignatures2(d) {
@@ -3211,120 +3297,240 @@ ${ttd}
 `;
   }
   if (docType === "prosem") {
+    const jpPerMingguNum = Math.max(1, parseInt(String(d.jpPerMinggu || "3").match(/\d+/)?.[0] || "3", 10) || 3);
+    const pekanGanjil = Number(d.rme?.summary?.pekanGanjil) || 19;
+    const pekanGenap = Number(d.rme?.summary?.pekanGenap) || 17;
+    const jpGanjilTotal = Number(d.rme?.summary?.jpGanjil) || pekanGanjil * jpPerMingguNum;
+    const jpGenapTotal = Number(d.rme?.summary?.jpGenap) || pekanGenap * jpPerMingguNum;
+    const totalJpAll = jpGanjilTotal + jpGenapTotal;
+    const half = Math.max(1, Math.ceil(parsedElemenList.length / 2));
+    const sem1List = parsedElemenList.slice(0, half);
+    const sem2List = parsedElemenList.slice(half).length > 0 ? parsedElemenList.slice(half) : parsedElemenList.slice(-1);
+    const distributeJp = (total, count) => {
+      const base = Math.floor(total / count);
+      const rem = total - base * count;
+      return Array.from({ length: count }, (_, i) => base + (i < rem ? 1 : 0));
+    };
+    const sem1JpList = distributeJp(jpGanjilTotal, sem1List.length);
+    const sem2JpList = distributeJp(jpGenapTotal, sem2List.length);
+    const sem1NonEffSet = /* @__PURE__ */ new Set([0, 1, 12, 22, 23, 24, 25]);
+    const sem1ActiveSlots = [];
+    for (let w = 0; w < 26; w++) {
+      if (!sem1NonEffSet.has(w)) sem1ActiveSlots.push(w);
+    }
+    let sem1SlotCursor = 0;
+    const sem1RowsHtml = sem1List.map((item, idx) => {
+      const babNum = idx + 1;
+      const jpBab = sem1JpList[idx];
+      const weeksNeeded = Math.max(1, Math.round(jpBab / jpPerMingguNum));
+      const activeForRow = /* @__PURE__ */ new Set();
+      for (let k = 0; k < weeksNeeded && sem1SlotCursor < sem1ActiveSlots.length; k++) {
+        activeForRow.add(sem1ActiveSlots[sem1SlotCursor++]);
+      }
+      if (idx === sem1List.length - 1) {
+        while (sem1SlotCursor < sem1ActiveSlots.length) {
+          activeForRow.add(sem1ActiveSlots[sem1SlotCursor++]);
+        }
+      }
+      const cells = Array.from({ length: 26 }, (_, wIdx) => {
+        if (idx === 0 && (wIdx === 0 || wIdx === 1)) {
+          return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">MPLS</td>`;
+        }
+        if (activeForRow.has(wIdx)) {
+          return `<td style="background-color:#d0e4f7; color:#0369a1; font-weight:bold; text-align:center;">${jpPerMingguNum}</td>`;
+        }
+        return `<td></td>`;
+      }).join("");
+      return `
+        <tr>
+          <td style="text-align:center;">${babNum}</td>
+          <td style="text-align:center; font-weight:bold;">TP.${d.singkatanMapel}.1.${babNum}</td>
+          <td style="text-align:left;"><strong>Bab ${babNum}: ${item.name}</strong> \u2014 ${item.desc}</td>
+          <td style="text-align:center; font-weight:bold;">${jpBab}</td>
+          ${cells}
+        </tr>`;
+    }).join("");
+    const stsGanjilCells = Array.from(
+      { length: 26 },
+      (_, wIdx) => wIdx === 12 ? `<td style="background-color:#fff3cd; color:#856404; font-weight:bold; text-align:center;">STS</td>` : `<td></td>`
+    ).join("");
+    const sasGanjilCells = Array.from({ length: 26 }, (_, wIdx) => {
+      if (wIdx === 22) return `<td style="background-color:#d4edda; color:#155724; font-weight:bold; text-align:center;">SAS</td>`;
+      if (wIdx === 23) return `<td style="background-color:#d4edda; color:#155724; font-weight:bold; text-align:center;">RAP</td>`;
+      if (wIdx === 24 || wIdx === 25) return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">LIB</td>`;
+      return `<td></td>`;
+    }).join("");
+    const sem2NonEffSet = /* @__PURE__ */ new Set([5, 8, 9, 10, 15, 21, 23, 24, 25]);
+    const sem2ActiveSlots = [];
+    for (let w = 0; w < 26; w++) {
+      if (!sem2NonEffSet.has(w)) sem2ActiveSlots.push(w);
+    }
+    let sem2SlotCursor = 0;
+    const sem2RowsHtml = sem2List.map((item, idx) => {
+      const babNum = sem1List.length + idx + 1;
+      const jpBab = sem2JpList[idx];
+      const weeksNeeded = Math.max(1, Math.round(jpBab / jpPerMingguNum));
+      const activeForRow = /* @__PURE__ */ new Set();
+      for (let k = 0; k < weeksNeeded && sem2SlotCursor < sem2ActiveSlots.length; k++) {
+        activeForRow.add(sem2ActiveSlots[sem2SlotCursor++]);
+      }
+      if (idx === sem2List.length - 1) {
+        while (sem2SlotCursor < sem2ActiveSlots.length) {
+          activeForRow.add(sem2ActiveSlots[sem2SlotCursor++]);
+        }
+      }
+      const cells = Array.from({ length: 26 }, (_, wIdx) => {
+        if (idx === 0 && wIdx === 5) {
+          return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">RMD</td>`;
+        }
+        if (activeForRow.has(wIdx)) {
+          return `<td style="background-color:#d0e4f7; color:#0369a1; font-weight:bold; text-align:center;">${jpPerMingguNum}</td>`;
+        }
+        return `<td></td>`;
+      }).join("");
+      return `
+        <tr>
+          <td style="text-align:center;">${idx + 1}</td>
+          <td style="text-align:center; font-weight:bold;">TP.${d.singkatanMapel}.2.${idx + 1}</td>
+          <td style="text-align:left;"><strong>Bab ${babNum}: ${item.name}</strong> \u2014 ${item.desc}</td>
+          <td style="text-align:center; font-weight:bold;">${jpBab}</td>
+          ${cells}
+        </tr>`;
+    }).join("");
+    const stsGenapCells = Array.from({ length: 26 }, (_, wIdx) => {
+      if (wIdx === 8) return `<td style="background-color:#fff3cd; color:#856404; font-weight:bold; text-align:center;">STS</td>`;
+      if (wIdx === 9 || wIdx === 10) return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">IDF</td>`;
+      if (wIdx === 15) return `<td style="background-color:#fff3cd; color:#856404; font-weight:bold; text-align:center;">US</td>`;
+      return `<td></td>`;
+    }).join("");
+    const satGenapCells = Array.from({ length: 26 }, (_, wIdx) => {
+      if (wIdx === 21) return `<td style="background-color:#d4edda; color:#155724; font-weight:bold; text-align:center;">SAT</td>`;
+      if (wIdx === 23) return `<td style="background-color:#d4edda; color:#155724; font-weight:bold; text-align:center;">RAP</td>`;
+      if (wIdx === 24 || wIdx === 25) return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">LIB</td>`;
+      return `<td></td>`;
+    }).join("");
     return `
 ${COMMON_CSS2}
 ${kop}
-<div class="doc-title">PROGRAM SEMESTER (PROSEM)</div>
-<div class="doc-subtitle">Matriks Distribusi Alokasi Jam Pembelajaran Per Pekan | Semester 1 (Ganjil) TP ${d.year}</div>
+<div class="doc-title">PROGRAM SEMESTER (PROSEM) \u2014 SEMESTER 1 (GANJIL) &amp; SEMESTER 2 (GENAP)</div>
+<div class="doc-subtitle">Matriks Distribusi Alokasi Jam Pembelajaran Per Pekan (2 Semester Lengkap) | Tahun Pelajaran ${d.year}</div>
 
 <div class="section-title">A. IDENTITAS PROGRAM SEMESTER</div>
 <table class="adm-table">
-  <tr><td style="width:25%; font-weight:bold; background-color:#f1f5f9;">Satuan Pendidikan</td><td>${d.school}</td></tr>
-  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td><td>${d.subject} (${d.singkatanMapel})</td></tr>
-  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td><td>${d.level}</td></tr>
-  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Beban Tatap Muka</td><td>${d.jpPerMinggu} (Total 60 JP Semester 1)</td></tr>
+  <tr>
+    <td style="width:22%; font-weight:bold; background-color:#f1f5f9;">Satuan Pendidikan</td>
+    <td style="width:28%;">${d.school}</td>
+    <td style="width:22%; font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td>
+    <td style="width:28%;">${d.subject} (${d.singkatanMapel})</td>
+  </tr>
+  <tr>
+    <td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td>
+    <td>${d.level}</td>
+    <td style="font-weight:bold; background-color:#f1f5f9;">Tahun Pelajaran</td>
+    <td>${d.year} (Semester 1 &amp; Semester 2)</td>
+  </tr>
+  <tr>
+    <td style="font-weight:bold; background-color:#f1f5f9;">Beban Tatap Muka</td>
+    <td>${d.jpPerMinggu}</td>
+    <td style="font-weight:bold; background-color:#f1f5f9;">Total Alokasi 2 Semester</td>
+    <td><strong>${totalJpAll} JP / Tahun</strong> (Sem 1: ${jpGanjilTotal} JP / ${pekanGanjil} Pekan &bull; Sem 2: ${jpGenapTotal} JP / ${pekanGenap} Pekan)</td>
+  </tr>
 </table>
 
 <div style="margin-bottom:12px; font-size:9.5pt; display:flex; gap:12px; flex-wrap:wrap;">
-  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#d0e4f7; color:#0369a1; font-weight:bold;">Biru: Jam Belajar Aktif (JP)</span>
-  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#fff3cd; color:#856404; font-weight:bold;">Kuning: STS / PTS</span>
-  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#d4edda; color:#155724; font-weight:bold;">Hijau: SAS Ganjil</span>
-  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#ffd6d6; color:#721c24; font-weight:bold;">Merah: Libur / MPLS</span>
+  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#d0e4f7; color:#0369a1; font-weight:bold;">Biru: Jam Belajar Aktif (${jpPerMingguNum} JP/Pekan)</span>
+  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#fff3cd; color:#856404; font-weight:bold;">Kuning: STS / ASTS / US</span>
+  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#d4edda; color:#155724; font-weight:bold;">Hijau: SAS / SAT &amp; Rapor</span>
+  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#ffd6d6; color:#721c24; font-weight:bold;">Merah: MPLS / Ramadhan / Idul Fitri / Libur Semester</span>
 </div>
 
-<div class="section-title">B. MATRIKS DISTRIBUSI BULANAN & PEKAN EFEKTIF (JULI - DESEMBER)</div>
+<div class="section-title">B. MATRIKS PROGRAM SEMESTER 1 (GANJIL: JULI \u2013 DESEMBER)</div>
 <div style="overflow-x:auto;">
-<table class="adm-table" style="font-size:9pt; text-align:center;">
+<table class="adm-table" style="font-size:8.5pt; text-align:center;">
   <thead>
     <tr>
-      <th rowspan="2" style="width:4%;">No</th>
-      <th rowspan="2" style="width:12%;">Kode TP</th>
-      <th rowspan="2" style="width:26%; text-align:left;">Tujuan Pembelajaran & Pokok Bahasan</th>
-      <th rowspan="2" style="width:5%;">JP</th>
-      <th colspan="4">Juli</th>
-      <th colspan="5">Agustus</th>
-      <th colspan="4">September</th>
-      <th colspan="5">Oktober</th>
-      <th colspan="4">November</th>
-      <th colspan="4">Desember</th>
+      <th rowspan="2" style="width:3.5%; background-color:#1a3a5c; color:#ffffff;">No</th>
+      <th rowspan="2" style="width:10%; background-color:#1a3a5c; color:#ffffff;">Kode TP</th>
+      <th rowspan="2" style="width:26%; text-align:left; background-color:#1a3a5c; color:#ffffff;">Tujuan Pembelajaran &amp; Pokok Bahasan Semester 1</th>
+      <th rowspan="2" style="width:5%; background-color:#1a3a5c; color:#ffffff;">JP</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Juli</th>
+      <th colspan="5" style="background-color:#1a3a5c; color:#ffffff;">Agustus</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">September</th>
+      <th colspan="5" style="background-color:#1a3a5c; color:#ffffff;">Oktober</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">November</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Desember</th>
     </tr>
     <tr>
-      <th>1</th><th>2</th><th>3</th><th>4</th>
-      <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
-      <th>1</th><th>2</th><th>3</th><th>4</th>
-      <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
-      <th>1</th><th>2</th><th>3</th><th>4</th>
-      <th>1</th><th>2</th><th>3</th><th>4</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th><th style="background-color:#1a3a5c; color:#ffffff;">5</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th><th style="background-color:#1a3a5c; color:#ffffff;">5</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
     </tr>
   </thead>
   <tbody>
-    <tr>
-      <td>1</td>
-      <td>TP.01.01</td>
-      <td style="text-align:left;">Konsep Dasar & Struktur Fundamental</td>
-      <td><strong>15</strong></td>
-      <td style="background-color:#ffd6d6;">M</td><td style="background-color:#ffd6d6;">M</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td>
-      <td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-    </tr>
-    <tr>
-      <td>2</td>
-      <td>TP.01.02</td>
-      <td style="text-align:left;">Analisis Kasus Nyata & Penyelidikan Masalah</td>
-      <td><strong>15</strong></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td>
-      <td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-    </tr>
+    ${sem1RowsHtml}
     <tr style="background-color:#fff3cd; font-weight:bold;">
-      <td colspan="3" style="text-align:left;">Sumatif Tengah Semester (STS) Ganjil</td>
-      <td>-</td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td style="background-color:#fff3cd;">STS</td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-    </tr>
-    <tr>
-      <td>3</td>
-      <td>TP.02.01</td>
-      <td style="text-align:left;">Evaluasi Argumen & Pembuktian Solusi</td>
-      <td><strong>15</strong></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-    </tr>
-    <tr>
-      <td>4</td>
-      <td>TP.02.02</td>
-      <td style="text-align:left;">Gelar Portofolio Proyek & Asesmen Sumatif</td>
-      <td><strong>15</strong></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td><td style="background-color:#d0e4f7;">3</td>
-      <td style="background-color:#d0e4f7;">3</td><td></td><td></td><td></td>
+      <td colspan="3" style="text-align:left;">Asesmen Sumatif Tengah Semester (STS / ASTS) Ganjil</td>
+      <td style="text-align:center;">-</td>
+      ${stsGanjilCells}
     </tr>
     <tr style="background-color:#d4edda; font-weight:bold;">
-      <td colspan="3" style="text-align:left;">Sumatif Akhir Semester (SAS), Pengolahan Nilai & Rapor</td>
-      <td>-</td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td><td></td>
-      <td></td><td></td><td></td><td></td>
-      <td></td><td style="background-color:#d4edda;">SAS</td><td style="background-color:#d4edda;">RAP</td><td style="background-color:#ffd6d6;">LIB</td>
+      <td colspan="3" style="text-align:left;">Sumatif Akhir Semester (SAS / ASAS) Ganjil, Pengolahan Rapor &amp; Libur Semester 1</td>
+      <td style="text-align:center;">-</td>
+      ${sasGanjilCells}
+    </tr>
+    <tr style="background-color:#f1f5f9; font-weight:bold;">
+      <td colspan="3" style="text-align:right;">TOTAL ALOKASI WAKTU SEMESTER 1 (GANJIL):</td>
+      <td style="text-align:center; color:#1a3a5c;">${jpGanjilTotal} JP</td>
+      <td colspan="26" style="text-align:left;">${pekanGanjil} Pekan Efektif &times; ${jpPerMingguNum} JP/Minggu = ${jpGanjilTotal} Jam Pelajaran (100% Intrakurikuler)</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="section-title">C. MATRIKS PROGRAM SEMESTER 2 (GENAP: JANUARI \u2013 JUNI)</div>
+<div style="overflow-x:auto;">
+<table class="adm-table" style="font-size:8.5pt; text-align:center;">
+  <thead>
+    <tr>
+      <th rowspan="2" style="width:3.5%; background-color:#1a3a5c; color:#ffffff;">No</th>
+      <th rowspan="2" style="width:10%; background-color:#1a3a5c; color:#ffffff;">Kode TP</th>
+      <th rowspan="2" style="width:26%; text-align:left; background-color:#1a3a5c; color:#ffffff;">Tujuan Pembelajaran &amp; Pokok Bahasan Semester 2</th>
+      <th rowspan="2" style="width:5%; background-color:#1a3a5c; color:#ffffff;">JP</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Januari</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Februari</th>
+      <th colspan="5" style="background-color:#1a3a5c; color:#ffffff;">Maret</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">April</th>
+      <th colspan="5" style="background-color:#1a3a5c; color:#ffffff;">Mei</th>
+      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Juni</th>
+    </tr>
+    <tr>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th><th style="background-color:#1a3a5c; color:#ffffff;">5</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th><th style="background-color:#1a3a5c; color:#ffffff;">5</th>
+      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${sem2RowsHtml}
+    <tr style="background-color:#fff3cd; font-weight:bold;">
+      <td colspan="3" style="text-align:left;">Sumatif Tengah Semester (STS / ASTS) Genap, Libur Idul Fitri &amp; Ujian Sekolah</td>
+      <td style="text-align:center;">-</td>
+      ${stsGenapCells}
+    </tr>
+    <tr style="background-color:#d4edda; font-weight:bold;">
+      <td colspan="3" style="text-align:left;">Sumatif Akhir Tahun (SAT / ASAT) Genap, Pembagian Rapor &amp; Libur Kenaikan Kelas</td>
+      <td style="text-align:center;">-</td>
+      ${satGenapCells}
+    </tr>
+    <tr style="background-color:#f1f5f9; font-weight:bold;">
+      <td colspan="3" style="text-align:right;">TOTAL ALOKASI WAKTU SEMESTER 2 (GENAP):</td>
+      <td style="text-align:center; color:#1a3a5c;">${jpGenapTotal} JP</td>
+      <td colspan="26" style="text-align:left;">${pekanGenap} Pekan Efektif &times; ${jpPerMingguNum} JP/Minggu = ${jpGenapTotal} Jam Pelajaran (100% Intrakurikuler)</td>
     </tr>
   </tbody>
 </table>
@@ -3637,10 +3843,15 @@ ATURAN FORMAT DOKUMEN HTML:
 2. TAMPILAN TABEL: Setiap elemen <th> WAJIB memiliki styling inline: style="background-color:#1a3a5c; color:#ffffff; font-weight:bold; text-align:center; padding:8px 10px; border:1px solid #1a3a5c;"
 3. TAMPILAN CELL: Setiap elemen <td> WAJIB memiliki styling inline: style="border:1px solid #cbd5e1; padding:6px 10px; font-size:11pt; color:#1e293b;"
 4. DILARANG KERAS MENAMBAHKAN TEKS WATERMARK ATAU HAK CIPTA SEPERTI "Hak Cipta EdAdmin Pro" DI AKHIR DOKUMEN.
-5. DILARANG KERAS MENYINGKAT PENJELASAN ATAU MENULIS SATU KALIMAT SAJA PADA KEGIATAN PEMBELAJARAN. Pada SETIAP PERTEMUAN (Pertemuan 1 s.d. ${formData.jumlahPertemuan || "2"}), WAJIB jabarkan secara LENGKAP, OPERASIONAL, dan BERBEDA SUB-FOKUS ANTAR PERTEMUAN dalam 3 bagian terpisah:
-   a) Kegiatan Pembuka / Pendahuluan: minimal 4 poin penjelasan lengkap (masing-masing 2\u20133 kalimat operasional meliputi salam/doa/pengondisian mindful, asesmen awal/reviu pertemuan sebelumnya, apersepsi kontekstual & pertanyaan pemantik, serta penyampaian tujuan/alur/target Public Speaking).
-   b) Kegiatan Inti: minimal 6 poin penjelasan lengkap (masing-masing 2\u20133 kalimat operasional mengikuti sintaks model pembelajaran ${formData.model || "PBL"}, fase Memahami\u2013Mengaplikasi\u2013Merefleksi, diferensiasi belajar, pengerjaan LKPD Pertemuan Ke-p, serta integrasi Program Khas ${formData.programKhas || "Public Speaking"}).
-   c) Kegiatan Penutup: minimal 4 poin penjelasan lengkap (masing-masing 2\u20133 kalimat operasional meliputi penyimpulan mandiri, refleksi metakognitif guru & siswa, tindak lanjut/informasi pertemuan berikutnya, serta doa & salam penutup).
+5. DILARANG KERAS MENYINGKAT PENJELASAN ATAU MENULIS SATU KALIMAT SAJA PADA KEGIATAN PEMBELAJARAN. Pada SETIAP PERTEMUAN (Pertemuan 1 s.d. ${formData.jumlahPertemuan || "2"}), WAJIB jabarkan secara LENGKAP, OPERASIONAL, DIBERI NOMOR URUT (1., 2., 3., dst. pada setiap butir kegiatan), dan BERBEDA SUB-FOKUS ANTAR PERTEMUAN dalam 3 bagian terpisah:
+   a) Kegiatan Pembuka / Pendahuluan: WAJIB memuat 5 poin bernomor (1. s.d. 5.) dengan struktur persis seperti berikut:
+      1. Guru mengucapkan salam yang hangat dan memimpin doa bersama untuk mengawali kegiatan. [PM: Mindful]
+      2. Guru mengecek kehadiran siswa dan menanyakan kondisi emosional mereka (misal: dengan emoticon). [PM: Joyful]
+      3. Guru menyampaikan Tujuan Pembelajaran (TP) dan alur kegiatan yang akan dilakukan.
+      4. Motivasi: Guru memaparkan kegunaan praktis mempelajari '${formData.topik || "Materi Pokok"}' di dunia nyata. [PM: Meaningful]
+      5. Apersepsi: Guru mengaitkan materi pertemuan sebelumnya (atau pengetahuan awal siswa) dengan topik '${formData.topik || "Materi Pokok"}'.
+   b) Kegiatan Inti: WAJIB diberi nomor urut (1., 2., 3., 4., 5., 6., dst.), minimal 6 poin penjelasan lengkap mengikuti sintaks model pembelajaran ${formData.model || "PBL"}, fase Memahami\u2013Mengaplikasi\u2013Merefleksi [PM: Mindful / Meaningful / Joyful], diferensiasi belajar, pengerjaan LKPD Pertemuan Ke-p, serta integrasi Program Khas ${formData.programKhas || "Public Speaking"}.
+   c) Kegiatan Penutup: WAJIB diberi nomor urut (1., 2., 3., 4.), minimal 4 poin penjelasan lengkap meliputi penyimpulan mandiri [PM: Meaningful], refleksi metakognitif guru & siswa [PM: Mindful], tindak lanjut/informasi pertemuan berikutnya [PM: Meaningful], serta doa & salam penutup [PM: Joyful].
 6. DILARANG MENCANTUMKAN KEGIATAN P5 (Projek Penguatan Profil Pelajar Pancasila). Fokuskan penuh pada pembelajaran intrakurikuler, 8 Dimensi Profil Lulusan (Keimanan & Ketakwaan, Kewargaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Kesehatan, Komunikasi), dan Program Khas ${formData.programKhas || "Public Speaking"}.
 7. ${sertakanKop ? `Sertakan Kop Satuan Pendidikan Resmi di bagian atas:
 <div style="text-align:center; border-bottom:3px double #000000; padding-bottom:10px; margin-bottom:20px;">
@@ -4654,14 +4865,19 @@ ${generalRules}
 ${customInstructionBlock}
 ${rmeContext}
 
-STRUKTUR DOKUMEN HTML WAJIB:
-1. Kop Sekolah (TANPA LOGO) & Nomor Dokumen: No. Dok: ADM-PROSEM-${singkatanMapel}-${level.replace(/\s+/g, "")}-S1 / Rev: 00 / Tgl: ${year.slice(0, 4)}
-2. Header Identitas & Legenda Warna Sel Matriks (Biru #d0e4f7 = JP Aktif, Merah #ffd6d6 = Libur, Kuning #fff3cd = PTS, Hijau #d4edda = PAS/PAT)
-3. TABEL MATRIKS DISTRIBUSI PEMBELAJARAN PER MINGGU (Kolom: No | Kode TP | Tujuan & Materi Pokok | JP | Kolom-kolom Minggu M1..M5 per Bulan | Keterangan Model Pembelajaran).
-   PENTING: Kolom-kolom minggu setiap bulan (Juli\u2013Desember untuk Sem 1, Januari\u2013Juni untuk Sem 2) harus merefleksikan pekan efektif dan agenda tidak efektif (seperti MPLS di Juli M1-M2, PTS di September, SAS di Desember) dari data RME guru di atas!
+STRUKTUR DOKUMEN HTML WAJIB (WAJIB LANGSUNG 2 SEMESTER LENGKAP: SEMESTER 1 GANJIL & SEMESTER 2 GENAP):
+1. Kop Sekolah (TANPA LOGO) & Nomor Dokumen: No. Dok: ADM-PROSEM-${singkatanMapel}-${level.replace(/\s+/g, "")}-S1S2 / Rev: 00 / Tgl: ${year.slice(0, 4)}
+2. BAGIAN A \u2014 IDENTITAS PROGRAM SEMESTER (2 Semester: Ganjil & Genap) & Legenda Warna Sel Matriks (Biru #d0e4f7 = JP Aktif, Merah #ffd6d6 = Libur/MPLS/Ramadhan/Idul Fitri, Kuning #fff3cd = STS/PTS/US, Hijau #d4edda = SAS/SAT/Rapor)
+3. BAGIAN B \u2014 TABEL MATRIKS PROGRAM SEMESTER 1 (GANJIL: JULI \u2013 DESEMBER):
+   Kolom: No | Kode TP | Tujuan Pembelajaran & Materi Pokok Semester 1 | JP | Kolom Minggu M1..M5 per Bulan (Juli, Agustus, September, Oktober, November, Desember).
+   Sertakan baris STS Ganjil, SAS Ganjil, dan Total Alokasi Semester 1.
+4. BAGIAN C \u2014 TABEL MATRIKS PROGRAM SEMESTER 2 (GENAP: JANUARI \u2013 JUNI):
+   Kolom: No | Kode TP | Tujuan Pembelajaran & Materi Pokok Semester 2 | JP | Kolom Minggu M1..M5 per Bulan (Januari, Februari, Maret, April, Mei, Juni).
+   Sertakan baris Libur Awal Ramadhan, STS Genap, Libur Idul Fitri, Sumatif Akhir Tahun (SAT/ASAT), dan Total Alokasi Semester 2.
+   PENTING: JANGAN HANYA MEMBUAT 1 SEMESTER SAJA! WAJIB BUAT KEDUA TABEL (SEMESTER 1 DAN SEMESTER 2) SECARA LENGKAP!
    PENTING: SEMUA KEPALA KOLOM TABEL (TH) HARUS DIBERI STYLING INLINE: style="background-color:#1a3a5c; color:#ffffff; font-weight:bold; text-align:center;" AGAR TERLIHAT KONTRAST DI WORD DAN BROWSER!
-4. Catatan Keterangan Bulan Tidak Efektif & Asesmen
-5. BAGIAN PENUTUP \u2014 TANDA TANGAN SEJAJAR KEPSEK & GURU DENGAN TABEL TAK TERLIHAT (BORDER 0).
+5. Catatan Keterangan Bulan Tidak Efektif & Asesmen
+6. BAGIAN PENUTUP \u2014 TANDA TANGAN SEJAJAR KEPSEK & GURU DENGAN TABEL TAK TERLIHAT (BORDER 0).
 
 KETENTUAN LAYOUT HTML:
 - Hasilkan MURNI KODE HTML tanpa markdown fence.
@@ -4925,13 +5141,14 @@ TUGAS: Buatkan dokumen "PROGRAM SEMESTER (PROSEM) KURIKULUM BERBASIS CINTA" \u20
 - Nama Guru: ${teacher} (NIP: ${nipTeacher})
 - Kepala Sekolah: ${principal} (NIP: ${nipPrincipal})
 
-STRUKTUR DOKUMEN WAJIB:
+STRUKTUR DOKUMEN WAJIB (WAJIB LANGSUNG 2 SEMESTER: SEMESTER 1 GANJIL & SEMESTER 2 GENAP):
 KOP DOKUMEN KEMENTERIAN AGAMA & MADRASAH
-Judul: PROGRAM SEMESTER (PROSEM) | Kurikulum Berbasis Cinta | ${subject} | ${level}
+Judul: PROGRAM SEMESTER (PROSEM) \u2014 SEMESTER 1 & SEMESTER 2 | Kurikulum Berbasis Cinta | ${subject} | ${level}
 
-BLOK INFORMASI HEADER & Legenda Warna: [\u25A0 biru] JP Aktif Pembelajaran, [\u25A0 abu] Libur, [\u25A0 kuning] PTS, [\u25A0 merah] PAS.
-TABEL DISTRIBUSI PEMBELAJARAN (Grid mingguan: No | Kode TP | Tujuan Pembelajaran & Materi Pokok | JP | Integrasi Nilai (KBC & PPRA) | Kolom M1..M5 per bulan Juli-Desember & Januari-Juni).
-KETERANGAN: Catatan minggu tidak efektif per bulan & Catatan Semester.
+A. BLOK INFORMASI HEADER & Legenda Warna: [\u25A0 biru] JP Aktif Pembelajaran, [\u25A0 abu/merah] Libur, [\u25A0 kuning] PTS/STS, [\u25A0 hijau] PAS/PAT.
+B. TABEL MATRIKS DISTRIBUSI PEMBELAJARAN SEMESTER 1 (GANJIL: JULI \u2013 DESEMBER): (Grid mingguan: No | Kode TP | Tujuan Pembelajaran & Materi Pokok Sem 1 | JP | Integrasi Nilai (KBC & PPRA) | Kolom M1..M5 per bulan Juli-Desember).
+C. TABEL MATRIKS DISTRIBUSI PEMBELAJARAN SEMESTER 2 (GENAP: JANUARI \u2013 JUNI): (Grid mingguan: No | Kode TP | Tujuan Pembelajaran & Materi Pokok Sem 2 | JP | Integrasi Nilai (KBC & PPRA) | Kolom M1..M5 per bulan Januari-Juni).
+KETERANGAN: Catatan minggu tidak efektif per bulan & Catatan Semester 1 & 2.
 PENUTUP / PENGESAHAN (${cityDate}).
 Layout: A4 Landscape (@media print { @page { size: A4 landscape; margin: 1.0cm; } }).
 `;

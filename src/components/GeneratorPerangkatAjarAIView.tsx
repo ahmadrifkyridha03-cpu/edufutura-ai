@@ -358,32 +358,40 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
       </tr>
     `).join("");
 
-    const logoHtml = config.Logo_Kiri || config.Logo_Kanan 
-      ? `<img src="${config.Logo_Kiri || config.Logo_Kanan}" alt="Logo" class="logo-sekolah" style="max-height:70px; width:auto; float:left; margin-right:15px; object-fit:contain;" />`
-      : "";
+    const isAthirah = /athirah/i.test(formData.school || "");
+    const isSameAsConfigSchool =
+      Boolean(config.Nama_Sekolah) &&
+      (formData.school || "").trim().toLowerCase() === (config.Nama_Sekolah || "").trim().toLowerCase();
+    const headerOrg = isAthirah
+      ? "YAYASAN PENDIDIKAN ISLAM ATHIRAH"
+      : isSameAsConfigSchool && config.Pemerintah
+      ? config.Pemerintah
+      : "PEMERINTAH DAERAH / DINAS PENDIDIKAN DAN KEBUDAYAAN";
+    const headerAddress = isAthirah
+      ? "Jl. Kajenjeng Raya Bukit Baruga Antang, Kota Makassar — Sulawesi Selatan"
+      : isSameAsConfigSchool && config.Alamat_Sekolah
+      ? config.Alamat_Sekolah
+      : "Jalan Pendidikan Terpadu No. 01 — Akreditasi A | Email: info@sekolah.sch.id";
 
     return `
-      <div style="font-family: Arial, Helvetica, sans-serif; color: #1e293b; line-height: 1.5; font-size: 11pt;">
-        <div style="text-align:center; border-bottom:3px double #0f172a; padding-bottom:12px; margin-bottom:20px; overflow:hidden;">
-          ${logoHtml}
-          <div style="display:inline-block; vertical-align:middle;">
-            <h3 style="margin:0; font-size:12pt; font-weight:bold; text-transform:uppercase; color:#334155;">${config.Pemerintah || 'DINAS PENDIDIKAN DAN KEBUDAYAAN'}</h3>
-            <h2 style="margin:4px 0; font-size:14pt; font-weight:bold; text-transform:uppercase; color:#1a3a5c;">${formData.school}</h2>
-            <p style="margin:2px 0 0; font-size:9.5pt; color:#475569;">${config.Alamat_Sekolah || 'Jl. Raya Pendidikan No. 01'}</p>
-          </div>
+      <div style="font-family: 'Segoe UI', Arial, Helvetica, sans-serif; color: #1e293b; line-height: 1.5; font-size: 11pt;">
+        <div class="kop-surat" style="text-align:center; border-bottom:3px double #0f172a; padding-bottom:12px; margin-bottom:20px; overflow:hidden;">
+          <h3 style="margin:0; font-size:11.5pt; font-weight:bold; text-transform:uppercase; color:#334155;">${headerOrg}</h3>
+          <h2 style="margin:4px 0; font-size:14pt; font-weight:bold; text-transform:uppercase; color:#1a3a5c;">${formData.school.toUpperCase()}</h2>
+          <p style="margin:2px 0 0; font-size:9.5pt; color:#475569;">${headerAddress}</p>
         </div>
 
-        <div style="text-align:center; font-size:14pt; font-weight:bold; color:#1a3a5c; margin-bottom:4px; text-transform:uppercase;">
-          RENCANA MINGGU EFEKTIF (RME / RPE) & KALENDER PENDIDIKAN
+        <div class="doc-title" style="text-align:center; font-size:14pt; font-weight:bold; color:#1a3a5c; margin-bottom:4px; text-transform:uppercase;">
+          RENCANA MINGGU EFEKTIF (RME / RPE) &amp; KALENDER PENDIDIKAN
         </div>
-        <div style="text-align:center; font-size:10pt; color:#64748b; margin-bottom:20px;">
-          Analisis Pekan Efektif & Distribusi Jam Pelajaran (JP) | Tahun Pelajaran ${formData.year}
+        <div class="doc-subtitle" style="text-align:center; font-size:10pt; color:#64748b; margin-bottom:20px;">
+          Analisis Pekan Efektif &amp; Distribusi Jam Pelajaran (JP) | Tahun Pelajaran ${formData.year}
         </div>
 
-        <div style="font-size:11.5pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:4px; margin-top:20px; margin-bottom:10px;">
-          A. IDENTITAS PROGRAM & SATUAN PENDIDIKAN
+        <div class="section-title" style="font-size:11.5pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:4px; margin-top:20px; margin-bottom:10px;">
+          A. IDENTITAS PROGRAM &amp; SATUAN PENDIDIKAN
         </div>
-        <table style="width:100%; border-collapse:collapse; margin-bottom:16px; font-size:10.5pt;">
+        <table class="adm-table" style="width:100%; border-collapse:collapse; margin-bottom:16px; font-size:10.5pt;">
           <tr>
             <td style="width:25%; font-weight:bold; background-color:#f1f5f9; border:1px solid #333; padding:6px 8px;">Satuan Pendidikan</td>
             <td style="border:1px solid #333; padding:6px 8px;">${formData.school}</td>
@@ -557,8 +565,25 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
   }, []);
 
   const getPayloadFormData = () => {
+    const isAthirah = /athirah/i.test(formData.school || "");
+    const isSameAsConfigSchool =
+      Boolean(config.Nama_Sekolah) &&
+      (formData.school || "").trim().toLowerCase() === (config.Nama_Sekolah || "").trim().toLowerCase();
+    const pemerintah = isAthirah
+      ? "YAYASAN PENDIDIKAN ISLAM ATHIRAH"
+      : isSameAsConfigSchool && config.Pemerintah
+      ? config.Pemerintah
+      : "PEMERINTAH DAERAH / DINAS PENDIDIKAN DAN KEBUDAYAAN";
+    const schoolAddress = isAthirah
+      ? "Jl. Kajenjeng Raya Bukit Baruga Antang, Kota Makassar — Sulawesi Selatan"
+      : isSameAsConfigSchool && config.Alamat_Sekolah
+      ? config.Alamat_Sekolah
+      : "Jalan Pendidikan Terpadu No. 01 — Akreditasi A | Email: info@sekolah.sch.id";
+
     return {
       ...formData,
+      pemerintah,
+      schoolAddress,
       rme: {
         ganjil: rmeGanjil,
         genap: rmeGenap,
@@ -578,11 +603,17 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
     };
   };
 
-  // Real-time synchronization whenever subject, level, cpElemen, customInstructions, or RME/JP allocation changes
+  // Real-time preview & synchronization whenever formData or RME/Kalender changes
   React.useEffect(() => {
+    const freshRmeHtml = sanitizeHtmlForOutput(buildInstantRmeHtml());
+    setGeneratedDocs((prev) => ({
+      ...prev,
+      rme: freshRmeHtml
+    }));
+
     try {
       const payload = getPayloadFormData();
-      savePerangkatSyncData(extractSyncDataFromPerangkat(payload, generatedDocs));
+      savePerangkatSyncData(extractSyncDataFromPerangkat(payload, { ...generatedDocs, rme: freshRmeHtml }));
     } catch (err) {
       console.warn("Auto-sync update notice:", err);
     }
@@ -592,10 +623,20 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
     formData.level,
     formData.year,
     formData.school,
+    formData.teacher,
+    formData.nipTeacher,
+    formData.cityDate,
+    formData.principal,
+    formData.nipPrincipal,
+    formData.cpRasional,
     formData.cpElemen,
     formData.customInstructions,
     formData.jpPerMinggu,
     formData.totalJp,
+    rmeGanjil,
+    rmeGenap,
+    agendaSekolah,
+    catatanKalender,
     totGanjilEff,
     totGenapEff
   ]);
@@ -783,37 +824,100 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
               margin: 1.2cm;
             }
             body {
-              font-family: Arial, Helvetica, sans-serif;
-              color: #000;
+              font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+              color: #1e293b;
               background: #fff;
+              line-height: 1.5;
+              font-size: 10.5pt;
               margin: 0;
               padding: 0;
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
+            .kop-surat {
+              text-align: center;
+              border-bottom: 3px double #0f172a;
+              padding-bottom: 12px;
+              margin-bottom: 20px;
+              overflow: hidden;
+            }
+            .kop-surat h3 {
+              margin: 0;
+              font-size: 11.5pt;
+              font-weight: bold;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+              color: #334155;
+            }
+            .kop-surat h2 {
+              margin: 4px 0;
+              font-size: 14pt;
+              font-weight: bold;
+              text-transform: uppercase;
+              letter-spacing: 0.8px;
+              color: #1a3a5c;
+            }
+            .kop-surat p {
+              margin: 2px 0 0;
+              font-size: 9.5pt;
+              color: #475569;
+            }
+            .doc-title {
+              text-align: center;
+              font-size: 14pt;
+              font-weight: bold;
+              color: #1a3a5c;
+              margin-bottom: 4px;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+            }
+            .doc-subtitle {
+              text-align: center;
+              font-size: 10pt;
+              color: #64748b;
+              margin-top: 0;
+              margin-bottom: 20px;
+            }
+            .section-title {
+              font-size: 11.5pt;
+              font-weight: bold;
+              color: #1a3a5c;
+              border-bottom: 1.5px solid #1a3a5c;
+              padding-bottom: 4px;
+              margin-top: 20px;
+              margin-bottom: 10px;
+            }
             table {
               width: 100%;
               border-collapse: collapse;
-              margin-bottom: 12px;
+              margin-bottom: 16px;
             }
             th, td {
-              border: 1px solid #333;
+              border: 1px solid #334155;
               padding: 6px 8px;
               font-size: 10pt;
+              vertical-align: top;
             }
             th {
               background-color: #1a3a5c !important;
               color: #ffffff !important;
+              font-weight: bold;
+              text-align: center;
+              vertical-align: middle;
             }
-            tr:nth-child(even) {
+            tr:nth-child(even) td {
               background-color: #f8fafc;
             }
             /* Borderless signature and header tables */
-            table[style*="border:none"], table[style*="border: 0"], table.ttd-table, table.signature-table {
+            table[style*="border:none"], table[style*="border: none"], table[style*="border: 0"], table.ttd-table, table.signature-table {
               border: none !important;
+              margin-top: 30px;
             }
-            table[style*="border:none"] td, table[style*="border: 0"] td, table.ttd-table td, table.signature-table td {
+            table[style*="border:none"] td, table[style*="border: none"] td, table[style*="border: 0"] td, table.ttd-table td, table.signature-table td {
               border: none !important;
+              background-color: transparent !important;
+              text-align: center;
+              width: 50%;
             }
             img, .logo-sekolah, .kop-logo {
               display: inline-block !important;
@@ -888,8 +992,59 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
               page: WordSection1;
             }
             body {
-              font-family: 'Calibri', 'Arial', sans-serif;
-              font-size: 11pt;
+              font-family: 'Segoe UI', 'Calibri', 'Arial', sans-serif;
+              font-size: 10.5pt;
+              color: #1e293b;
+              line-height: 1.5;
+            }
+            .kop-surat {
+              text-align: center;
+              border-bottom: 3px double #0f172a;
+              padding-bottom: 12px;
+              margin-bottom: 20px;
+            }
+            .kop-surat h3 {
+              margin: 0;
+              font-size: 11.5pt;
+              font-weight: bold;
+              text-transform: uppercase;
+              color: #334155;
+            }
+            .kop-surat h2 {
+              margin: 4px 0;
+              font-size: 14pt;
+              font-weight: bold;
+              text-transform: uppercase;
+              color: #1a3a5c;
+            }
+            .kop-surat p {
+              margin: 2px 0 0;
+              font-size: 9.5pt;
+              color: #475569;
+            }
+            .doc-title {
+              text-align: center;
+              font-size: 14pt;
+              font-weight: bold;
+              color: #1a3a5c;
+              margin-bottom: 4px;
+              text-transform: uppercase;
+            }
+            .doc-subtitle {
+              text-align: center;
+              font-size: 10pt;
+              color: #64748b;
+              margin-top: 0;
+              margin-bottom: 20px;
+            }
+            .section-title {
+              font-size: 11.5pt;
+              font-weight: bold;
+              color: #1a3a5c;
+              border-bottom: 1.5px solid #1a3a5c;
+              padding-bottom: 4px;
+              margin-top: 20px;
+              margin-bottom: 10px;
             }
             table {
               border-collapse: collapse;
@@ -897,7 +1052,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
               margin-bottom: 15px;
             }
             td, th {
-              border: 1px solid #1a3a5c;
+              border: 1px solid #334155;
               padding: 6px 8px;
               vertical-align: top;
             }
@@ -911,16 +1066,14 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
               mso-pattern: fill #1a3a5c;
             }
             /* Invisible signature table styling for MS Word */
-            table[style*="border:none"], table[style*="border: 0"], table[style*="border:none !important"], table.ttd-table, table.signature-table {
+            table[style*="border:none"], table[style*="border: none"], table[style*="border: 0"], table[style*="border:none !important"], table.ttd-table, table.signature-table {
               border: none !important;
               mso-border-alt: none !important;
             }
-            table[style*="border:none"] td, table[style*="border: 0"] td, table[style*="border:none !important"] td, table.ttd-table td, table.signature-table td {
+            table[style*="border:none"] td, table[style*="border: none"] td, table[style*="border: 0"] td, table[style*="border:none !important"] td, table.ttd-table td, table.signature-table td {
               border: none !important;
               mso-border-alt: none !important;
-            }
-            img {
-              display: none !important;
+              background-color: transparent !important;
             }
           </style>
         </head>
@@ -2045,10 +2198,14 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
           </div>
         </div>
 
-        <div className="p-6 overflow-x-auto min-h-[500px] bg-slate-100/50 dark:bg-slate-950/70">
+        <div className="p-4 sm:p-6 overflow-x-auto min-h-[500px] bg-slate-100/80 dark:bg-[#090d16]">
           {generatedDocs[activeDoc] ? (
             <div
-              className="bg-white text-slate-900 p-8 rounded-xl shadow-xl border border-slate-300 max-w-5xl mx-auto font-sans leading-relaxed text-sm"
+              className={`document-preview-sheet bg-white text-slate-900 p-6 sm:p-10 rounded-xl shadow-2xl border border-slate-300 mx-auto font-sans leading-relaxed text-sm transition-all ${
+                activeDoc === "atp" || activeDoc === "prosem" || activeDoc === "kktp"
+                  ? "max-w-6xl"
+                  : "max-w-4xl"
+              }`}
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(generatedDocs[activeDoc]) }}
             />
           ) : (

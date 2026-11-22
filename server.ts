@@ -277,10 +277,15 @@ ATURAN FORMAT DOKUMEN HTML:
 2. TAMPILAN TABEL: Setiap elemen <th> WAJIB memiliki styling inline: style="background-color:#1a3a5c; color:#ffffff; font-weight:bold; text-align:center; padding:8px 10px; border:1px solid #1a3a5c;"
 3. TAMPILAN CELL: Setiap elemen <td> WAJIB memiliki styling inline: style="border:1px solid #cbd5e1; padding:6px 10px; font-size:11pt; color:#1e293b;"
 4. DILARANG KERAS MENAMBAHKAN TEKS WATERMARK ATAU HAK CIPTA SEPERTI "Hak Cipta EdAdmin Pro" DI AKHIR DOKUMEN.
-5. DILARANG KERAS MENYINGKAT PENJELASAN ATAU MENULIS SATU KALIMAT SAJA PADA KEGIATAN PEMBELAJARAN. Pada SETIAP PERTEMUAN (Pertemuan 1 s.d. ${formData.jumlahPertemuan || '2'}), WAJIB jabarkan secara LENGKAP, OPERASIONAL, dan BERBEDA SUB-FOKUS ANTAR PERTEMUAN dalam 3 bagian terpisah:
-   a) Kegiatan Pembuka / Pendahuluan: minimal 4 poin penjelasan lengkap (masing-masing 2–3 kalimat operasional meliputi salam/doa/pengondisian mindful, asesmen awal/reviu pertemuan sebelumnya, apersepsi kontekstual & pertanyaan pemantik, serta penyampaian tujuan/alur/target Public Speaking).
-   b) Kegiatan Inti: minimal 6 poin penjelasan lengkap (masing-masing 2–3 kalimat operasional mengikuti sintaks model pembelajaran ${formData.model || 'PBL'}, fase Memahami–Mengaplikasi–Merefleksi, diferensiasi belajar, pengerjaan LKPD Pertemuan Ke-p, serta integrasi Program Khas ${formData.programKhas || 'Public Speaking'}).
-   c) Kegiatan Penutup: minimal 4 poin penjelasan lengkap (masing-masing 2–3 kalimat operasional meliputi penyimpulan mandiri, refleksi metakognitif guru & siswa, tindak lanjut/informasi pertemuan berikutnya, serta doa & salam penutup).
+5. DILARANG KERAS MENYINGKAT PENJELASAN ATAU MENULIS SATU KALIMAT SAJA PADA KEGIATAN PEMBELAJARAN. Pada SETIAP PERTEMUAN (Pertemuan 1 s.d. ${formData.jumlahPertemuan || '2'}), WAJIB jabarkan secara LENGKAP, OPERASIONAL, DIBERI NOMOR URUT (1., 2., 3., dst. pada setiap butir kegiatan), dan BERBEDA SUB-FOKUS ANTAR PERTEMUAN dalam 3 bagian terpisah:
+   a) Kegiatan Pembuka / Pendahuluan: WAJIB memuat 5 poin bernomor (1. s.d. 5.) dengan struktur persis seperti berikut:
+      1. Guru mengucapkan salam yang hangat dan memimpin doa bersama untuk mengawali kegiatan. [PM: Mindful]
+      2. Guru mengecek kehadiran siswa dan menanyakan kondisi emosional mereka (misal: dengan emoticon). [PM: Joyful]
+      3. Guru menyampaikan Tujuan Pembelajaran (TP) dan alur kegiatan yang akan dilakukan.
+      4. Motivasi: Guru memaparkan kegunaan praktis mempelajari '${formData.topik || 'Materi Pokok'}' di dunia nyata. [PM: Meaningful]
+      5. Apersepsi: Guru mengaitkan materi pertemuan sebelumnya (atau pengetahuan awal siswa) dengan topik '${formData.topik || 'Materi Pokok'}'.
+   b) Kegiatan Inti: WAJIB diberi nomor urut (1., 2., 3., 4., 5., 6., dst.), minimal 6 poin penjelasan lengkap mengikuti sintaks model pembelajaran ${formData.model || 'PBL'}, fase Memahami–Mengaplikasi–Merefleksi [PM: Mindful / Meaningful / Joyful], diferensiasi belajar, pengerjaan LKPD Pertemuan Ke-p, serta integrasi Program Khas ${formData.programKhas || 'Public Speaking'}.
+   c) Kegiatan Penutup: WAJIB diberi nomor urut (1., 2., 3., 4.), minimal 4 poin penjelasan lengkap meliputi penyimpulan mandiri [PM: Meaningful], refleksi metakognitif guru & siswa [PM: Mindful], tindak lanjut/informasi pertemuan berikutnya [PM: Meaningful], serta doa & salam penutup [PM: Joyful].
 6. DILARANG MENCANTUMKAN KEGIATAN P5 (Projek Penguatan Profil Pelajar Pancasila). Fokuskan penuh pada pembelajaran intrakurikuler, 8 Dimensi Profil Lulusan (Keimanan & Ketakwaan, Kewargaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Kesehatan, Komunikasi), dan Program Khas ${formData.programKhas || 'Public Speaking'}.
 7. ${sertakanKop ? `Sertakan Kop Satuan Pendidikan Resmi di bagian atas:
 <div style="text-align:center; border-bottom:3px double #000000; padding-bottom:10px; margin-bottom:20px;">
@@ -1366,14 +1371,19 @@ ${generalRules}
 ${customInstructionBlock}
 ${rmeContext}
 
-STRUKTUR DOKUMEN HTML WAJIB:
-1. Kop Sekolah (TANPA LOGO) & Nomor Dokumen: No. Dok: ADM-PROSEM-${singkatanMapel}-${level.replace(/\s+/g, '')}-S1 / Rev: 00 / Tgl: ${year.slice(0, 4)}
-2. Header Identitas & Legenda Warna Sel Matriks (Biru #d0e4f7 = JP Aktif, Merah #ffd6d6 = Libur, Kuning #fff3cd = PTS, Hijau #d4edda = PAS/PAT)
-3. TABEL MATRIKS DISTRIBUSI PEMBELAJARAN PER MINGGU (Kolom: No | Kode TP | Tujuan & Materi Pokok | JP | Kolom-kolom Minggu M1..M5 per Bulan | Keterangan Model Pembelajaran).
-   PENTING: Kolom-kolom minggu setiap bulan (Juli–Desember untuk Sem 1, Januari–Juni untuk Sem 2) harus merefleksikan pekan efektif dan agenda tidak efektif (seperti MPLS di Juli M1-M2, PTS di September, SAS di Desember) dari data RME guru di atas!
+STRUKTUR DOKUMEN HTML WAJIB (WAJIB LANGSUNG 2 SEMESTER LENGKAP: SEMESTER 1 GANJIL & SEMESTER 2 GENAP):
+1. Kop Sekolah (TANPA LOGO) & Nomor Dokumen: No. Dok: ADM-PROSEM-${singkatanMapel}-${level.replace(/\s+/g, '')}-S1S2 / Rev: 00 / Tgl: ${year.slice(0, 4)}
+2. BAGIAN A — IDENTITAS PROGRAM SEMESTER (2 Semester: Ganjil & Genap) & Legenda Warna Sel Matriks (Biru #d0e4f7 = JP Aktif, Merah #ffd6d6 = Libur/MPLS/Ramadhan/Idul Fitri, Kuning #fff3cd = STS/PTS/US, Hijau #d4edda = SAS/SAT/Rapor)
+3. BAGIAN B — TABEL MATRIKS PROGRAM SEMESTER 1 (GANJIL: JULI – DESEMBER):
+   Kolom: No | Kode TP | Tujuan Pembelajaran & Materi Pokok Semester 1 | JP | Kolom Minggu M1..M5 per Bulan (Juli, Agustus, September, Oktober, November, Desember).
+   Sertakan baris STS Ganjil, SAS Ganjil, dan Total Alokasi Semester 1.
+4. BAGIAN C — TABEL MATRIKS PROGRAM SEMESTER 2 (GENAP: JANUARI – JUNI):
+   Kolom: No | Kode TP | Tujuan Pembelajaran & Materi Pokok Semester 2 | JP | Kolom Minggu M1..M5 per Bulan (Januari, Februari, Maret, April, Mei, Juni).
+   Sertakan baris Libur Awal Ramadhan, STS Genap, Libur Idul Fitri, Sumatif Akhir Tahun (SAT/ASAT), dan Total Alokasi Semester 2.
+   PENTING: JANGAN HANYA MEMBUAT 1 SEMESTER SAJA! WAJIB BUAT KEDUA TABEL (SEMESTER 1 DAN SEMESTER 2) SECARA LENGKAP!
    PENTING: SEMUA KEPALA KOLOM TABEL (TH) HARUS DIBERI STYLING INLINE: style="background-color:#1a3a5c; color:#ffffff; font-weight:bold; text-align:center;" AGAR TERLIHAT KONTRAST DI WORD DAN BROWSER!
-4. Catatan Keterangan Bulan Tidak Efektif & Asesmen
-5. BAGIAN PENUTUP — TANDA TANGAN SEJAJAR KEPSEK & GURU DENGAN TABEL TAK TERLIHAT (BORDER 0).
+5. Catatan Keterangan Bulan Tidak Efektif & Asesmen
+6. BAGIAN PENUTUP — TANDA TANGAN SEJAJAR KEPSEK & GURU DENGAN TABEL TAK TERLIHAT (BORDER 0).
 
 KETENTUAN LAYOUT HTML:
 - Hasilkan MURNI KODE HTML tanpa markdown fence.
@@ -1649,13 +1659,14 @@ TUGAS: Buatkan dokumen "PROGRAM SEMESTER (PROSEM) KURIKULUM BERBASIS CINTA" — 
 - Nama Guru: ${teacher} (NIP: ${nipTeacher})
 - Kepala Sekolah: ${principal} (NIP: ${nipPrincipal})
 
-STRUKTUR DOKUMEN WAJIB:
+STRUKTUR DOKUMEN WAJIB (WAJIB LANGSUNG 2 SEMESTER: SEMESTER 1 GANJIL & SEMESTER 2 GENAP):
 KOP DOKUMEN KEMENTERIAN AGAMA & MADRASAH
-Judul: PROGRAM SEMESTER (PROSEM) | Kurikulum Berbasis Cinta | ${subject} | ${level}
+Judul: PROGRAM SEMESTER (PROSEM) — SEMESTER 1 & SEMESTER 2 | Kurikulum Berbasis Cinta | ${subject} | ${level}
 
-BLOK INFORMASI HEADER & Legenda Warna: [■ biru] JP Aktif Pembelajaran, [■ abu] Libur, [■ kuning] PTS, [■ merah] PAS.
-TABEL DISTRIBUSI PEMBELAJARAN (Grid mingguan: No | Kode TP | Tujuan Pembelajaran & Materi Pokok | JP | Integrasi Nilai (KBC & PPRA) | Kolom M1..M5 per bulan Juli-Desember & Januari-Juni).
-KETERANGAN: Catatan minggu tidak efektif per bulan & Catatan Semester.
+A. BLOK INFORMASI HEADER & Legenda Warna: [■ biru] JP Aktif Pembelajaran, [■ abu/merah] Libur, [■ kuning] PTS/STS, [■ hijau] PAS/PAT.
+B. TABEL MATRIKS DISTRIBUSI PEMBELAJARAN SEMESTER 1 (GANJIL: JULI – DESEMBER): (Grid mingguan: No | Kode TP | Tujuan Pembelajaran & Materi Pokok Sem 1 | JP | Integrasi Nilai (KBC & PPRA) | Kolom M1..M5 per bulan Juli-Desember).
+C. TABEL MATRIKS DISTRIBUSI PEMBELAJARAN SEMESTER 2 (GENAP: JANUARI – JUNI): (Grid mingguan: No | Kode TP | Tujuan Pembelajaran & Materi Pokok Sem 2 | JP | Integrasi Nilai (KBC & PPRA) | Kolom M1..M5 per bulan Januari-Juni).
+KETERANGAN: Catatan minggu tidak efektif per bulan & Catatan Semester 1 & 2.
 PENUTUP / PENGESAHAN (${cityDate}).
 Layout: A4 Landscape (@media print { @page { size: A4 landscape; margin: 1.0cm; } }).
 `;

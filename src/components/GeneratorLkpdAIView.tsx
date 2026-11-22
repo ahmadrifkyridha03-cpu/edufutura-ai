@@ -593,7 +593,7 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
           {/* Document Sheet */}
           <div className="flex-1 overflow-y-auto p-6 bg-slate-100/60 dark:bg-slate-950/70 custom-scrollbar max-h-[800px]">
             <div
-              className="max-w-4xl mx-auto bg-white text-black p-6 sm:p-10 shadow-2xl rounded-xl border border-slate-300 text-[11pt] leading-snug"
+              className="document-preview-sheet max-w-4xl mx-auto bg-white text-black p-6 sm:p-10 shadow-2xl rounded-xl border border-slate-300 text-[11pt] leading-snug"
               style={{ fontFamily: "'Times New Roman', Times, serif" }}
             >
               <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(generatedHtml) }} />

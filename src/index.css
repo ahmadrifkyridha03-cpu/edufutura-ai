@@ -1,7 +1,9 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
+    color-scheme: light;
     --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
     --font-display: 'Space Grotesk', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
@@ -19,16 +21,17 @@
   }
 
   .dark {
+    color-scheme: dark;
     /* Dealt Dark Neutral Palette: blue-black-slate + teal accent */
-    --bg: #0a0d14;
-    --surface: #131824;
-    --surface-alt: #1b2232;
-    --ink: #e9edf3;
+    --bg: #0b0f19;
+    --surface: #131a2a;
+    --surface-alt: #1b2438;
+    --ink: #f1f5f9;
     --muted: #94a3b8;
     --accent: #14b8a6;
     --accent-hover: #2dd4bf;
     --accent-soft: rgba(20, 184, 166, 0.14);
-    --line: rgba(255, 255, 255, 0.09);
+    --line: rgba(148, 163, 184, 0.16);
   }
 
   body {
@@ -52,6 +55,23 @@
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+
+  /* Ensure form controls remain high-contrast and legible in Dark Mode */
+  .dark input:not([type="checkbox"]):not([type="radio"]),
+  .dark textarea,
+  .dark select {
+    color: #f1f5f9;
+  }
+
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: #64748b;
+  }
+
+  .dark select option {
+    background-color: #131a2a;
+    color: #f1f5f9;
   }
 }
 
@@ -131,7 +151,7 @@
   .dark .glass-card {
     background-color: var(--surface);
     border: 1px solid var(--line);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   }
 
   /* Quiet micro-interaction: linked card lifts 2px, crisp border shift */
@@ -201,6 +221,150 @@
 .animate-pulse-laser,
 .animate-float-slow {
   animation: none;
+}
+
+/* ==============================================================================
+   A4 DOCUMENT PREVIEW SHEET PARITY (100% IDENTICAL TO PRINT PDF & WORD OUTPUT)
+   Ensures all Perangkat Ajar, KBC, Modul Ajar, and LKPD previews match output
+   and stay crisp white paper with dark ink even when Dark Mode is active.
+   ============================================================================== */
+.document-preview-sheet {
+  color-scheme: light !important;
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+  font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.5;
+}
+
+.document-preview-sheet .kop-surat {
+  text-align: center;
+  border-bottom: 3px double #0f172a;
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.document-preview-sheet .kop-surat h3 {
+  margin: 0;
+  font-size: 11.5pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #334155 !important;
+}
+
+.document-preview-sheet .kop-surat h2 {
+  margin: 4px 0;
+  font-size: 14pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #1a3a5c !important;
+}
+
+.document-preview-sheet .kop-surat p {
+  margin: 2px 0 0;
+  font-size: 9.5pt;
+  color: #475569 !important;
+}
+
+.document-preview-sheet .doc-title {
+  text-align: center;
+  font-size: 14pt;
+  font-weight: 700;
+  color: #1a3a5c !important;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.document-preview-sheet .doc-subtitle {
+  text-align: center;
+  font-size: 10pt;
+  color: #64748b !important;
+  margin-top: 0;
+  margin-bottom: 20px;
+}
+
+.document-preview-sheet .section-title {
+  font-size: 11.5pt;
+  font-weight: 700;
+  color: #1a3a5c !important;
+  border-bottom: 1.5px solid #1a3a5c;
+  padding-bottom: 4px;
+  margin-top: 20px;
+  margin-bottom: 10px;
+}
+
+.document-preview-sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 16px;
+  font-size: 10pt;
+}
+
+.document-preview-sheet th {
+  background-color: #1a3a5c !important;
+  color: #ffffff !important;
+  font-weight: 700;
+  text-align: center;
+  padding: 7px 9px;
+  border: 1px solid #1a3a5c;
+  vertical-align: middle;
+}
+
+.document-preview-sheet td {
+  border: 1px solid #334155;
+  padding: 6px 9px;
+  vertical-align: top;
+  color: #1e293b;
+}
+
+.document-preview-sheet .adm-table tr:nth-child(even) td,
+.document-preview-sheet .kbc-table tr:nth-child(even) td {
+  background-color: #f8fafc;
+}
+
+.document-preview-sheet .ttd-table,
+.document-preview-sheet .signature-table,
+.document-preview-sheet table[style*="border:none"],
+.document-preview-sheet table[style*="border: none"],
+.document-preview-sheet table[style*="border: 0"] {
+  width: 100%;
+  border: none !important;
+  margin-top: 30px;
+  page-break-inside: avoid;
+}
+
+.document-preview-sheet .ttd-table td,
+.document-preview-sheet .signature-table td,
+.document-preview-sheet table[style*="border:none"] td,
+.document-preview-sheet table[style*="border: none"] td,
+.document-preview-sheet table[style*="border: 0"] td {
+  border: none !important;
+  background-color: transparent !important;
+  text-align: center;
+  width: 50%;
+  vertical-align: top;
+  font-size: 10.5pt;
+  color: #0f172a !important;
+}
+
+.document-preview-sheet ol {
+  list-style-type: decimal !important;
+  margin: 4px 0 6px 20px;
+  padding: 0;
+}
+
+.document-preview-sheet ul {
+  list-style-type: disc !important;
+  margin: 4px 0 6px 20px;
+  padding: 0;
+}
+
+.document-preview-sheet li {
+  margin-bottom: 3px;
 }
 
 /* Specific Mobile Layout Fixes (@media max-width: 768px) */
@@ -417,5 +581,3 @@ button, [role="button"], select, input[type="checkbox"], input[type="radio"] {
     scroll-behavior: auto !important;
   }
 }
-
-

@@ -210,6 +210,10 @@ const MEETING_SUB_FOCUS_POOL = [
   "Analisis Studi Kasus Kritis Lanjutan & Penyusunan Rekomendasi Solutif",
   "Praktik Terapan Mandiri, Kolaborasi Tutor Sebaya & Klinik Konsep",
   "Gelar Karya Argumentatif, Pemaparan Publik & Evaluasi Kinerja Lisan",
+  "Eksperimen Pemodelan Lanjutan, Evaluasi Strategi & Diskusi Kritis",
+  "Studi Komparasi Kasus Nyata, Interpretasi Data & Komunikasi Ilmiah",
+  "Pemecahan Tantangan Terpadu, Review Sejawat & Penguatan Argumentasi",
+  "Konsolidasi Konsep Bab, Simulasi Asesmen & Presentasi Eksekutif",
   "Sintesis Menyeluruh Akhir Bab, Asesmen Sumatif & Refleksi Metakognitif",
 ];
 
@@ -316,45 +320,54 @@ function buildDetailedMeetingPlan(
   const isFirst = p === 1;
   const isLast = p === totalPertemuan;
 
+  // Bersihkan label alokasi waktu di ujung topik (jika ada) agar kutipan topik terbaca alami
+  const cleanTopik =
+    topik
+      .replace(/\(\s*\d+\s*JP[^)]*\)/gi, "")
+      .replace(/^Bab\s*\d+\s*[:.\-]\s*/i, "")
+      .trim() || topik;
+  const topikPertemuanLabel = `${cleanTopik} — ${subFokus}`;
+
   const pembukaPoints = [
-    `<strong>Orientasi, Doa &amp; Pengondisian Kelas (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru membuka pembelajaran dengan salam hangat, memimpin doa bersama agar ilmu yang dipelajari membawa keberkahan, memeriksa kehadiran serta kerapian lingkungan kelas, dan mengajak peserta didik melakukan jeda fokus singkat sambil mentadabburi nilai spiritualisasi yang berkaitan dengan materi <em>${topik}</em>.`,
+    `Guru mengucapkan salam yang hangat dan memimpin doa bersama untuk mengawali kegiatan pembelajaran, serta membimbing peserta didik mentadabburi nilai spiritualisasi terkait materi <em>'${cleanTopik}'</em>. <span style="color:#0070C0; font-weight:bold;">[PM: Mindful]</span>`,
+    `Guru mengecek kehadiran siswa dan menanyakan kabar serta kondisi emosional mereka (misal: dengan emoticon atau kartu ekspresi perasaan) untuk menciptakan suasana kelas yang nyaman dan positif. <span style="color:#ED7D31; font-weight:bold;">[PM: Joyful]</span>`,
+    `Guru menyampaikan Tujuan Pembelajaran (TP) Pertemuan Ke-${p} (<em>${tujuanPertemuan}</em>) dan alur kegiatan yang akan dilakukan melalui model <em>${model}</em> pada <strong>LKPD Pertemuan Ke-${p}</strong> serta target unjuk kerja <strong>${programKhas}</strong>.`,
+    `<strong>Motivasi:</strong> Guru memaparkan kegunaan praktis dan manfaat nyata mempelajari <em>'${topikPertemuanLabel}'</em> di dunia nyata serta kaitannya dengan kehidupan sehari-hari. <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`,
     isFirst
-      ? `<strong>Asesmen Awal &amp; Pemetaan Kesiapan Belajar (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru mengajukan 2–3 pertanyaan diagnostik lisan maupun kuis cepat mengenai pengetahuan prasyarat mata pelajaran ${mapel} untuk memetakan kesiapan awal, minat, dan kebutuhan belajar peserta didik (${karakteristik}) sebagai dasar pendampingan berdiferensiasi.`
-      : `<strong>Reviu Pertemuan Sebelumnya &amp; Penguatan Prasyarat (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru mengajak peserta didik mengingat kembali konsep kunci dan temuan penting dari Pertemuan Ke-${p - 1} melalui tanya jawab cepat, meluruskan hal yang masih keliru, lalu menghubungkannya sebagai jembatan menuju sub-fokus Pertemuan Ke-${p}.`,
-    `<strong>Apersepsi Kontekstual &amp; Pertanyaan Pemantik (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru menampilkan fenomena nyata, cuplikan kasus sehari-hari, atau ilustrasi visual yang relevan dengan <em>${subFokus.toLowerCase()}</em> pada bab <strong>${topik}</strong>, kemudian mengajukan pertanyaan pemantik terbuka untuk membangkitkan rasa ingin tahu dan nalar kritis peserta didik.`,
-    `<strong>Penyampaian Tujuan, Skenario &amp; Target ${programKhas} (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru menjelaskan tujuan pembelajaran Pertemuan Ke-${p} (<em>${tujuanPertemuan}</em>), memaparkan alur kegiatan berbasis model <em>${model}</em>, membagikan <strong>LKPD Pertemuan Ke-${p}</strong>, serta menyampaikan kriteria penilaian dan tantangan unjuk kerja <strong>${programKhas}</strong>.`,
+      ? `<strong>Apersepsi:</strong> Guru menggali pengetahuan prasyarat siswa pada mata pelajaran ${mapel} dan mengaitkan pengalaman awal mereka dengan topik <em>'${topikPertemuanLabel}'</em> melalui pertanyaan pemantik.`
+      : `<strong>Apersepsi:</strong> Guru mengaitkan materi pertemuan sebelumnya (Pertemuan Ke-${p - 1}) dengan topik <em>'${topikPertemuanLabel}'</em> yang akan dipelajari pada hari ini.`,
   ];
 
   const intiMemahamiPoints = [
-    `<strong>${syntax.tahapMemahami} (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru menyajikan bahan stimulus utama (tayangan interaktif, bacaan kontekstual, atau studi kasus) terkait <em>${subFokus}</em> pada topik <strong>${topik}</strong>. Peserta didik mengamati secara saksama, mencatat kata kunci penting, dan menandai informasi pokok yang ditemukan.`,
-    `<strong>Eksplorasi Konsep pada LKPD Pertemuan Ke-${p} — Aktivitas 1 (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Peserta didik membaca panduan eksplorasi dan mengerjakan Aktivitas 1 pada <strong>LKPD Pertemuan Ke-${p}</strong> untuk menguraikan pengertian, prinsip dasar, serta keterkaitan antar-konsep <em>${topik}</em> dengan kehidupan nyata secara mandiri terlebih dahulu.`,
-    `<strong>Perumusan Pertanyaan Kritis &amp; Diskusi Terbimbing (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Peserta didik merumuskan minimal satu pertanyaan investigatif berdasarkan pengamatan awal, lalu guru memfasilitasi tanya jawab sokratik untuk memperdalam pemahaman konseptual sekaligus meluruskan potensi miskonsepsi sejak awal.`,
-    `<strong>Diferensiasi Konten &amp; Scaffolding Awal (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru menyediakan dukungan belajar berjenjang sesuai hasil pemetaan awal—berupa panduan langkah visual/contoh konkret bagi peserta didik yang membutuhkan bimbingan tambahan serta bahan bacaan analitis bagi peserta didik berkemampuan mahir agar semua siap melangkah ke tahap aplikasi.`,
+    `<strong>${syntax.tahapMemahami}:</strong> Guru menyajikan bahan stimulus utama (tayangan interaktif, bacaan kontekstual, atau studi kasus) terkait <em>'${topikPertemuanLabel}'</em>. Peserta didik mengamati secara saksama, mencatat kata kunci penting, dan menandai informasi pokok yang ditemukan. <span style="color:#0070C0; font-weight:bold;">[PM: Mindful]</span>`,
+    `<strong>Eksplorasi Konsep pada LKPD Pertemuan Ke-${p} (Aktivitas 1):</strong> Peserta didik membaca panduan eksplorasi dan mengerjakan Aktivitas 1 pada <strong>LKPD Pertemuan Ke-${p}</strong> untuk menguraikan pengertian, prinsip dasar, serta keterkaitan konsep <em>'${cleanTopik}'</em> dengan masalah nyata secara mandiri. <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`,
+    `<strong>Perumusan Pertanyaan Kritis &amp; Diskusi Terbimbing:</strong> Peserta didik merumuskan pertanyaan investigatif berdasarkan pengamatan awal, lalu guru memfasilitasi tanya jawab sokratik untuk memperdalam pemahaman konseptual dan meluruskan potensi miskonsepsi. <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`,
+    `<strong>Diferensiasi Konten &amp; Scaffolding Awal:</strong> Guru menyediakan dukungan belajar berjenjang sesuai kesiapan belajar siswa (${karakteristik})—berupa panduan visual/contoh konkret bagi siswa yang membutuhkan bimbingan serta tantangan analitis bagi siswa berkemampuan mahir. <span style="color:#ED7D31; font-weight:bold;">[PM: Joyful]</span>`,
   ];
 
   const intiMengaplikasiPoints = [
-    `<strong>${syntax.tahapOrganisasi} (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru mengelompokkan peserta didik secara heterogen (3–5 orang per kelompok) untuk menjalankan sintaks <em>${model}</em>. Setiap anggota membagi peran secara adil (ketua diskusi, analis data/konsep, pencatat temuan, dan juru bicara presentasi) agar seluruh siswa berkontribusi aktif.`,
-    `<strong>${syntax.tahapInvestigasi} (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Secara kolaboratif, peserta didik mengerjakan studi kasus dan tantangan pemecahan masalah pada <strong>LKPD Pertemuan Ke-${p} (Aktivitas 2)</strong> dengan mengumpulkan data/bukti dari buku sumber maupun media digital, menganalisis hubungan sebab-akibat, dan menyusun penyelesaian secara sistematis.`,
-    `<strong>Pendampingan Berdiferensiasi &amp; Observasi Proses (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru berkeliling memantau dinamika setiap kelompok, memberikan pertanyaan pemandu (<em>scaffolding</em>) saat kelompok mengalami kebuntuan berpikir, mendorong partisipasi anggota yang pasif, serta mencatat perkembangan penalaran kritis dan kerja sama pada lembar observasi formatif.`,
-    `<strong>Verifikasi Solusi &amp; Penyusunan Kerangka Bicara (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Setiap kelompok memeriksa ulang ketepatan langkah analisis dan keabsahan bukti pada <strong>LKPD Pertemuan Ke-${p}</strong>, merumuskan simpulan solusi, lalu menyusun kerangka presentasi lisan (<em>speech outline</em>: pembuka menarik, isi argumen terstruktur, dan penutup bernilai hikmah) pada Aktivitas 3.`,
-    `<strong>${syntax.tahapPenyajian} — Integrasi Program Khas ${programKhas} (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Perwakilan kelompok tampil di depan kelas menyampaikan hasil analisis <strong>LKPD Pertemuan Ke-${p}</strong> selama 2–3 menit menggunakan teknik <strong>${programKhas}</strong> (artikulasi jelas, intonasi teratur, kontak mata merata, dan bahasa tubuh percaya diri), dilanjutkan sesi tanya jawab serta tanggapan konstruktif antar-kelompok secara santun.`,
+    `<strong>${syntax.tahapOrganisasi}:</strong> Guru mengelompokkan peserta didik secara heterogen (3–5 orang per kelompok) untuk menjalankan sintaks <em>${model}</em>. Setiap anggota membagi peran secara adil (ketua diskusi, analis data/konsep, pencatat temuan, dan juru bicara presentasi) agar seluruh siswa berkontribusi aktif. <span style="color:#ED7D31; font-weight:bold;">[PM: Joyful]</span>`,
+    `<strong>${syntax.tahapInvestigasi}:</strong> Secara kolaboratif, peserta didik mengerjakan studi kasus dan tantangan pemecahan masalah <em>'${topikPertemuanLabel}'</em> pada <strong>LKPD Pertemuan Ke-${p} (Aktivitas 2)</strong> dengan mengumpulkan data/bukti, menganalisis hubungan konsep, dan menyusun penyelesaian secara sistematis. <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`,
+    `<strong>Pendampingan Berdiferensiasi &amp; Observasi Proses:</strong> Guru berkeliling memantau dinamika setiap kelompok, memberikan pertanyaan pemandu (<em>scaffolding</em>) saat kelompok mengalami kendala, mendorong partisipasi anggota yang pasif, serta mencatat perkembangan penalaran kritis dan kolaborasi pada lembar observasi formatif. <span style="color:#0070C0; font-weight:bold;">[PM: Mindful]</span>`,
+    `<strong>Verifikasi Solusi &amp; Penyusunan Kerangka Bicara:</strong> Setiap kelompok memeriksa ulang ketepatan langkah analisis pada <strong>LKPD Pertemuan Ke-${p}</strong>, merumuskan simpulan solusi, lalu menyusun kerangka presentasi lisan (<em>speech outline</em>: pembuka, isi argumen, dan penutup) pada Aktivitas 3. <span style="color:#0070C0; font-weight:bold;">[PM: Mindful]</span>`,
+    `<strong>${syntax.tahapPenyajian} — Integrasi Program Khas ${programKhas}:</strong> Perwakilan kelompok tampil di depan kelas menyampaikan hasil analisis <strong>LKPD Pertemuan Ke-${p}</strong> menggunakan teknik <strong>${programKhas}</strong> (artikulasi jelas, intonasi teratur, kontak mata merata, dan bahasa tubuh percaya diri), dilanjutkan sesi tanya jawab serta tanggapan konstruktif antar-kelompok secara santun. <span style="color:#ED7D31; font-weight:bold;">[PM: Joyful]</span>`,
   ];
 
   const intiMerefleksiPoints = [
-    `<strong>${syntax.tahapEvaluasi} (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru bersama peserta didik meninjau kembali paparan seluruh kelompok, mengonfirmasi kebenaran konsep <em>${topik}</em> pada sub-fokus Pertemuan Ke-${p}, serta menyelaraskan variasi strategi pemecahan masalah yang muncul di kelas.`,
-    `<strong>Apresiasi &amp; Umpan Balik Terarah ${programKhas} (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru dan rekan sejawat memberikan apresiasi atas keberanian tampil serta umpan balik spesifik terhadap empat indikator <strong>${programKhas}</strong> (vokal/artikulasi, penguasaan materi, kepercayaan diri, dan adab menjawab pertanyaan) agar performa komunikasi terus meningkat pada pertemuan selanjutnya.`,
+    `<strong>${syntax.tahapEvaluasi}:</strong> Guru bersama peserta didik meninjau kembali paparan seluruh kelompok, mengonfirmasi kebenaran konsep <em>'${topikPertemuanLabel}'</em> pada Pertemuan Ke-${p}, serta menyelaraskan variasi strategi pemecahan masalah yang muncul di kelas. <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`,
+    `<strong>Apresiasi &amp; Umpan Balik Terarah ${programKhas}:</strong> Guru dan rekan sejawat memberikan apresiasi atas keberanian tampil serta umpan balik spesifik terhadap empat indikator <strong>${programKhas}</strong> (vokal/artikulasi, penguasaan materi, kepercayaan diri, dan adab menjawab pertanyaan). <span style="color:#ED7D31; font-weight:bold;">[PM: Joyful]</span>`,
     isLast
-      ? `<strong>Asesmen Pemahaman Akhir Bab &amp; Integrasi Spiritualisasi (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Peserta didik mengerjakan evaluasi individu pada <strong>LKPD Pertemuan Ke-${p} (Bagian E)</strong> dan soal sumatif lingkup materi <em>${topik}</em> (Formulir 017), kemudian memaknai nilai spiritualisasi dan hikmah keislaman yang tertanam sepanjang pembelajaran bab ini.`
-      : `<strong>Uji Pemahaman Mandiri &amp; Pemaknaan Spiritualisasi (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Peserta didik menjawab soal latihan mandiri singkat pada <strong>LKPD Pertemuan Ke-${p} (Bagian E)</strong> untuk mengecek ketercapaian kompetensi individu, lalu mengaitkan pelajaran hari ini dengan nilai spiritualisasi dan karakter positif dalam kehidupan sehari-hari.`,
+      ? `<strong>Asesmen Pemahaman Akhir Bab &amp; Integrasi Spiritualisasi:</strong> Peserta didik mengerjakan evaluasi individu pada <strong>LKPD Pertemuan Ke-${p} (Bagian E)</strong> dan soal sumatif lingkup materi <em>'${cleanTopik}'</em> (Formulir 017), kemudian memaknai nilai spiritualisasi yang tertanam sepanjang pembelajaran bab ini. <span style="color:#0070C0; font-weight:bold;">[PM: Mindful]</span>`
+      : `<strong>Uji Pemahaman Mandiri &amp; Pemaknaan Spiritualisasi:</strong> Peserta didik menjawab soal latihan mandiri singkat pada <strong>LKPD Pertemuan Ke-${p} (Bagian E)</strong> untuk mengecek ketercapaian kompetensi individu, lalu mengaitkan pelajaran hari ini dengan nilai spiritualisasi dan karakter positif. <span style="color:#0070C0; font-weight:bold;">[PM: Mindful]</span>`,
   ];
 
   const penutupPoints = [
-    `<strong>Penyimpulan Pembelajaran secara Mandiri &amp; Otonom (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru memandu 2–3 peserta didik untuk menyampaikan rangkuman konsep inti Pertemuan Ke-${p} dengan bahasa sendiri sebagai bentuk penguatan pemahaman yang utuh dan bertanggung jawab.`,
-    `<strong>Refleksi Metakognitif Siswa &amp; Guru (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Peserta didik melengkapi catatan refleksi pada LKPD mengenai hal paling bermakna yang dipahami hari ini, bagian materi yang masih memerlukan penguatan, serta evaluasi kepercayaan diri saat praktik <strong>${programKhas}</strong>; guru mencatat hasil refleksi sebagai dasar penyesuaian pembelajaran berikutnya.`,
+    `<strong>Penyimpulan Pembelajaran secara Mandiri:</strong> Guru memandu 2–3 peserta didik untuk menyampaikan rangkuman konsep inti <em>'${topikPertemuanLabel}'</em> pada Pertemuan Ke-${p} dengan bahasa sendiri sebagai penguatan pemahaman yang utuh. <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`,
+    `<strong>Refleksi Metakognitif Siswa &amp; Guru:</strong> Peserta didik melengkapi jurnal refleksi pada LKPD mengenai hal paling bermakna yang dipahami hari ini, bagian materi yang masih memerlukan penguatan, serta evaluasi kepercayaan diri saat praktik <strong>${programKhas}</strong>. <span style="color:#0070C0; font-weight:bold;">[PM: Mindful]</span>`,
     isLast
-      ? `<strong>Tindak Lanjut Remedial/Pengayaan &amp; Persiapan Bab Berikutnya (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru menyampaikan rencana tindak lanjut berupa bimbingan remedial terfokus bagi peserta didik yang belum mencapai KKTP dan tantangan pengayaan bagi peserta didik yang telah mahir, sekaligus memberikan pengantar singkat mengenai bab pembelajaran berikutnya.`
-      : `<strong>Tindak Lanjut &amp; Informasi Pertemuan Ke-${p + 1} (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru menyampaikan umpan balik umum ketercapaian LKPD Pertemuan Ke-${p}, memberikan arahan bacaan/persiapan ringan untuk <strong>Pertemuan Ke-${p + 1}</strong> (fokus: <em>${getMeetingSubFocus(p + 1, totalPertemuan)}</em>), serta menginformasikan jadwal pendampingan bagi siswa yang memerlukan bantuan tambahan.`,
-    `<strong>Penguatan Motivasi, Doa &amp; Salam Penutup (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru memberikan motivasi positif atas usaha dan kolaborasi seluruh kelas, mengajak peserta didik merapikan alat belajar, lalu menutup pertemuan secara khidmat dengan doa kafaratul majelis/hamdalah dan salam penutup.`,
+      ? `<strong>Tindak Lanjut Remedial/Pengayaan &amp; Informasi Bab Berikutnya:</strong> Guru menyampaikan rencana tindak lanjut berupa bimbingan remedial terfokus bagi siswa yang belum mencapai KKTP dan tantangan pengayaan bagi siswa yang telah mahir, sekaligus memberikan pengantar singkat mengenai bab pembelajaran berikutnya. <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`
+      : `<strong>Tindak Lanjut &amp; Informasi Pertemuan Ke-${p + 1}:</strong> Guru menyampaikan umpan balik ketercapaian LKPD Pertemuan Ke-${p} serta memberikan arahan persiapan untuk <strong>Pertemuan Ke-${p + 1}</strong> (topik: <em>'${cleanTopik} — ${getMeetingSubFocus(p + 1, totalPertemuan)}'</em>). <span style="color:#00B050; font-weight:bold;">[PM: Meaningful]</span>`,
+    `<strong>Penguatan Motivasi, Doa &amp; Salam Penutup:</strong> Guru memberikan apresiasi positif atas usaha dan kolaborasi seluruh kelas, mengajak peserta didik merapikan ruang belajar, lalu menutup pertemuan dengan doa kafaratul majelis/hamdalah dan salam penutup. <span style="color:#ED7D31; font-weight:bold;">[PM: Joyful]</span>`,
   ];
 
   return {
@@ -370,9 +383,12 @@ function buildDetailedMeetingPlan(
 }
 
 function renderBulletList(items: string[]): string {
-  return `<ul style="margin: 3px 0 6px 18px; padding: 0;">${items
-    .map((item) => `<li style="margin-bottom: 3px; text-align: justify;">${item}</li>`)
-    .join("")}</ul>`;
+  return `<div style="margin: 3px 0 6px 4px; padding: 0;">${items
+    .map((item, idx) => {
+      const cleaned = item.replace(/^\d+[\.\)]\s*/, "");
+      return `<div style="margin-bottom: 4px; text-align: justify; line-height: 1.4;"><strong>${idx + 1}.</strong> ${cleaned}</div>`;
+    })
+    .join("")}</div>`;
 }
 
 /**
@@ -396,7 +412,7 @@ export function buildPerMeetingLkpdHtml(
   const namaGuru = formData.namaGuru || "Guru Mata Pelajaran";
   const programKhas = formData.programKhas?.trim() || "Public Speaking";
   const waktu = formData.waktu || "4 x 45 JP";
-  const totalPertemuan = Math.min(12, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const totalPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
   const timing = parseMeetingTiming(waktu, totalPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const isAthirah =
     formData.formatOutput === "sekolah_format1_iso" ||
@@ -586,7 +602,7 @@ export function buildExactAthirahModulHtml(formData: AthirahModulInput): string 
   const mapel = formData.mataPelajaran || "Matematika";
   const topik = formData.topik || "Materi Pokok Pembelajaran";
   const waktu = formData.waktu || "4 x 45 JP";
-  const jumlahPertemuan = Math.min(12, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const jumlahPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
   const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const karakteristik =
@@ -1230,7 +1246,7 @@ export function buildExactAthirahFormat2Html(formData: AthirahModulInput): strin
   const topik = formData.topik || "Materi Pokok Pembelajaran";
   const waktu = formData.waktu || "4 x 45 JP";
   const jumlahPertemuan = Math.min(
-    12,
+    16,
     Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2)
   );
   const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
@@ -1485,7 +1501,7 @@ export function buildCompleteModulAjarHtml(formData: AthirahModulInput): string 
   const fase = formData.fase || "Fase D";
   const topik = formData.topik || "Materi Pokok";
   const waktu = formData.waktu || "4 x 45 JP";
-  const jumlahPertemuan = Math.min(12, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const jumlahPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
   const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const programKhas = formData.programKhas?.trim() || "Public Speaking";

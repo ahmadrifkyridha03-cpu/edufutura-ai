@@ -148,9 +148,11 @@ function syncBabAllocationsWithRme(
   return babList.map((bab, idx) => {
     const isSem2 = bab.semester === "2" || String(bab.semester).toLowerCase() === "genap";
     const fallbackJp = isSem2 ? sem2Alloc[s2Cursor++] : sem1Alloc[s1Cursor++];
-    const rawJp = docJpList && docJpList[idx] ? docJpList[idx] : fallbackJp;
+    const rawJp = bab.totalJpBab && bab.totalJpBab > 0
+      ? bab.totalJpBab
+      : (docJpList && docJpList[idx] ? docJpList[idx] : fallbackJp);
     const totalJpBab = Math.max(jpPerPertemuan, rawJp || jpPerPertemuan * 2);
-    const jumlahPertemuanNum = Math.min(12, Math.max(1, Math.round(totalJpBab / jpPerPertemuan)));
+    const jumlahPertemuanNum = Math.min(16, Math.max(1, Math.round(totalJpBab / jpPerPertemuan)));
     const alokasiWaktu = `${totalJpBab} JP (${jumlahPertemuanNum} Pertemuan × ${jpPerPertemuan} JP @ ${menitPerJp} Menit)`;
 
     return {
@@ -562,7 +564,13 @@ export function extractSyncDataFromPerangkat(
     if (babEntries.length > 0) {
       daftarBab = babEntries.map(({ line, sem: detectedSem }, idx: number) => {
         const babNomor = idx + 1;
-        let cleanJudul = line.replace(/^(bab\s*\d+[:\.\-]*|materi\s*\d+[:\.\-]*|\d+[\.\)])\s*/i, "").trim();
+        // Ekstrak JP eksplisit jika guru menuliskan misal "(32 JP / 16 Pertemuan @ 2 JP)"
+        const explicitJpMatch = line.match(/\(?\b(\d{1,2})\s*JP\b/i);
+        const explicitJp = explicitJpMatch ? parseInt(explicitJpMatch[1], 10) : undefined;
+        let cleanJudul = line
+          .replace(/^(bab\s*\d+[:\.\-]*|materi\s*\d+[:\.\-]*|\d+[\.\)])\s*/i, "")
+          .replace(/\(\s*\d+\s*JP[^)]*\)/gi, "")
+          .trim();
         if (!cleanJudul) cleanJudul = `Materi Pokok ${babNomor}`;
         const judulBabLengkap = `Bab ${babNomor}: ${cleanJudul}`;
         const sem: "1" | "2" = detectedSem || (babNomor <= Math.ceil(babEntries.length / 2) ? "1" : "2");
@@ -575,7 +583,8 @@ export function extractSyncDataFromPerangkat(
           elemenName: cleanJudul,
           ringkasanMateri: `Materi pembelajaran ${cleanJudul} sesuai urutan silabus sekolah.`,
           tujuanPembelajaran: tpRumusan,
-          alokasiWaktu: "6 JP",
+          alokasiWaktu: explicitJp ? `${explicitJp} JP` : "6 JP",
+          totalJpBab: explicitJp,
           jumlahPertemuan: "2",
           semester: sem,
         };

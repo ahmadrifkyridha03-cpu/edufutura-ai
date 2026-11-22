@@ -4,6 +4,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
 ## [Unreleased]
 
+### Perbaikan Kegiatan Pembuka Bernomor, Prosem 2 Semester, Pratinjau Perangkat Ajar & Mode Gelap
+- **Struktur 5 Poin Bernomor Kegiatan Pembuka & Penomoran Seluruh Kegiatan**: Memperbarui Kegiatan Pembuka di setiap pertemuan menjadi 5 butir bernomor (`1.` Salam & Doa `[PM: Mindful]`, `2.` Presensi & Cek Kondisi Emosional/Emoticon `[PM: Joyful]`, `3.` Penyampaian TP & Alur Kegiatan, `4.` Motivasi Kegunaan Praktis di Dunia Nyata `[PM: Meaningful]`, `5.` Apersepsi Keterkaitan Materi Sebelumnya), serta memberikan nomor urut eksplisit (`1.`, `2.`, `3.`, dst.) pada seluruh Kegiatan Pembuka, Inti (Memahami, Mengaplikasi, Merefleksi), dan Penutup.
+- **Generator Prosem Langsung 2 Semester Lengkap**: Memperbarui `kurikulumMerdekaBuilder.ts`, `serverKbcBuilder.ts`, dan prompt AI pada `server.ts` agar pembuatan Program Semester (Prosem) langsung menampilkan matriks **Semester 1 (Ganjil: Juli–Desember)** dan **Semester 2 (Genap: Januari–Juni)** secara utuh dalam satu dokumen.
+- **Keselarasan Pratinjau (Preview) dengan Hasil Output Cetak/Word**: Memperbaiki `sanitizeHtml.ts` (`FORCE_BODY: true` & scoping `body` ke `.document-preview-sheet`), menambahkan aturan `.document-preview-sheet` di `src/index.css`, serta memperbarui pratinjau RME secara reaktif sehingga tampilan pratinjau di layar 100% identik dengan hasil cetak PDF (A4) maupun unduhan Word (`.doc`).
+- **Perbaikan Tampilan Dark Mode (Tailwind CSS v4)**: Menambahkan `@custom-variant dark (&:where(.dark, .dark *));` dan `color-scheme: dark` pada `src/index.css` sehingga seluruh komponen, kartu, input formulir, dan pratinjau dokumen tampil kontras, rapi, dan konsisten pada mode gelap maupun terang.
+
 ### Pembaruan Desain UI (`design-taste-frontend`)
 - **Sistem Warna Terpadu (`cool-white-slate` & `blue-black-slate`)**: Mengganti seluruh aksen gradien ungu/violet/neon di aplikasi dengan permukaan netral (`#f7f9fa` terang / `#0a0d14` gelap) dan satu warna aksen deep teal (`#0d7480` / `#14b8a6`) untuk CTA, fokus, status aktif, dan elemen interaktif.
 - **Pembersihan Elemen Dekoratif & Jargon Sci-Fi**: Menghapus WebGL orb hologram (`HeroHologramOrb`) dari Dashboard & Asisten Guru AI, menonaktifkan efek 3D mouse-tilt di `Card3DTilt`, menghapus `cyber-grid`, bola blur ambient, garis laser pemindai, serta mengganti label bergaya fiksi ilmiah (`NEURAL OS`, `ORBITAL CORE`, `CORE_ENGINE: OPTIMAL`, `PRO 3D`) dengan label Bahasa Indonesia yang lugas.
