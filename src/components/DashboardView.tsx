@@ -6,7 +6,6 @@ import {
   ClipboardCheck,
   Wand2,
   Calendar,
-  Star,
   TrendingUp,
   QrCode,
   GraduationCap,
@@ -14,23 +13,17 @@ import {
   HeartHandshake,
   Bot,
   FileText,
-  Settings,
   ArrowRight,
-  Sparkles,
-  LayoutGrid,
   Calculator,
   Compass,
-  Cpu,
-  Zap,
-  Activity
+  FileCheck,
+  Clock
 } from "lucide-react";
 import { Siswa, Mapel, LogAbsensi, DataNilai, Jadwal } from "../types";
 import { AnalisisPerkembanganSiswa } from "./AnalisisPerkembanganSiswa";
 import { RincianNilaiSiswaModal } from "./RincianNilaiSiswaModal";
 import { RankingSiswaDashboard } from "./RankingSiswaDashboard";
 import { categorizeJenisPenilaian } from "./InputPenilaianView";
-import { HeroHologramOrb } from "./3d/HeroHologramOrb";
-import { Card3DTilt } from "./3d/Card3DTilt";
 
 interface DashboardViewProps {
   siswaList: Siswa[];
@@ -63,13 +56,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     setIsRincianModalOpen(true);
   };
 
-  // Stat calculations
+  // Real-time stat calculations
   const totalSiswa = siswaList.length;
   const kelasSet = new Set(siswaList.map((s) => s.kelas).filter(Boolean));
   const totalKelas = kelasSet.size;
   const totalMapel = mapelList.length;
 
-  // Today's attendance percentage
   const todayStr = new Date().toISOString().split("T")[0];
   const todayAbsensi = absensiList.filter((a) => a.waktu === todayStr || a.tanggal === todayStr);
   let attendancePercentage = 0;
@@ -78,7 +70,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     attendancePercentage = Math.round((hadirCount / todayAbsensi.length) * 100);
   }
 
-  // Calculate 7-day attendance trend
   const last7Days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
@@ -95,7 +86,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     };
   });
 
-  // Calculate Average Grade per Mapel (exclude bonus points 'nilai_tambah' so 0-100 exam averages are accurate)
+  // Average grade per subject (excludes bonus points 'nilai_tambah')
   const subjectAverages = mapelList.map((m) => {
     const grades = nilaiList.filter(
       (n) =>
@@ -113,317 +104,327 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     };
   });
 
-  // Quick Access Menu Cards
-  const menuCards = [
-    {
-      id: "siswa",
-      title: "Kelola Master Siswa",
-      desc: "Olah data seluruh siswa, NISN, import Excel, edit & hapus data.",
-      icon: Users,
-      badge: "Master Data",
-      glowColor: "cyan" as const,
-      color: "bg-cyan-500/10 text-cyan-500 dark:text-cyan-400 border border-cyan-500/30"
-    },
-    {
-      id: "kartu",
-      title: "Cetak Kartu & QR Code",
-      desc: "Cetak kartu pelajar resmi dengan QR Code presensi terintegrasi.",
-      icon: QrCode,
-      badge: "Kartu Pelajar",
-      glowColor: "emerald" as const,
-      color: "bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 border border-emerald-500/30"
-    },
-    {
-      id: "mapel",
-      title: "Kelola Mata Pelajaran",
-      desc: "Atur daftar mapel, semester, dan alokasi jam mengajar harian.",
-      icon: BookOpen,
-      badge: "Kurikulum",
-      glowColor: "violet" as const,
-      color: "bg-violet-500/10 text-violet-500 dark:text-violet-400 border border-violet-500/30"
-    },
-    {
-      id: "jadwal",
-      title: "Jadwal Mengajar",
-      desc: "Kelola jadwal tatap muka kelas, jam pelajaran, dan ruang kelas.",
-      icon: Calendar,
-      badge: "Jadwal",
-      glowColor: "cyan" as const,
-      color: "bg-blue-500/10 text-blue-500 dark:text-blue-400 border border-blue-500/30"
-    },
-    {
-      id: "absensi",
-      title: "Scan & Input Absensi",
-      desc: "Pencatatan presensi harian manual & scan QR Code kamera otomatis.",
-      icon: ClipboardCheck,
-      badge: "Presensi",
-      glowColor: "amber" as const,
-      color: "bg-amber-500/10 text-amber-500 dark:text-amber-400 border border-amber-500/30"
-    },
+  // Primary daily tasks (clear visual hierarchy)
+  const primaryActions = [
     {
       id: "penilaian",
       title: "Input Penilaian & Leger",
-      desc: "Rekap nilai harian, UTS, UAS, kalkulasi otomatis & leger siswa.",
+      desc: "Input nilai sumatif, UTS, UAS, Nilai Tambah, dan ekspor leger otomatis.",
       icon: GraduationCap,
-      badge: "Nilai & Rapor",
-      glowColor: "violet" as const,
-      color: "bg-rose-500/10 text-rose-500 dark:text-rose-400 border border-rose-500/30"
-    },
-    {
-      id: "raport",
-      title: "Cetak Rapor Merdeka",
-      desc: "Cetak Laporan Hasil Belajar resmi per siswa & cetak massal 1 kelas.",
-      icon: GraduationCap,
-      badge: "Rapor Resmi",
-      glowColor: "cyan" as const,
-      color: "bg-cyan-500/10 text-cyan-500 dark:text-cyan-400 border border-cyan-500/30"
-    },
-    {
-      id: "agenda",
-      title: "Agenda Mengajar Guru",
-      desc: "Jurnal harian KBM, keterlaksanaan materi & catatan kehadiran.",
-      icon: BookMarked,
-      badge: "Jurnal KBM",
-      glowColor: "cyan" as const,
-      color: "bg-teal-500/10 text-teal-500 dark:text-teal-400 border border-teal-500/30"
-    },
-    {
-      id: "bimbingan",
-      title: "Bimbingan Guru Wali",
-      desc: "Pencatatan konseling, apresiasi siswa & tindak lanjut orang tua.",
-      icon: HeartHandshake,
-      badge: "Guru Wali",
-      glowColor: "violet" as const,
-      color: "bg-pink-500/10 text-pink-500 dark:text-pink-400 border border-pink-500/30"
+      cta: "Buka penilaian"
     },
     {
       id: "modulai",
-      title: "Modul Ajar Deep Learning AI",
-      desc: "Generator RPP Deep Learning Kurikulum Merdeka (hingga 5 pertemuan).",
+      title: "Modul Ajar & LKPD",
+      desc: "Susun Formulir 015/017 Athirah & Standar Merdeka lengkap per pertemuan.",
       icon: Wand2,
-      badge: "Neural AI",
-      glowColor: "amber" as const,
-      color: "bg-amber-500/15 text-amber-500 dark:text-amber-300 border border-amber-500/40"
+      cta: "Susun modul"
     },
     {
-      id: "asistenai",
-      title: "Asisten Chatbot Guru AI",
-      desc: "Konsultan pedagogi AI, pembuat soal HOTS, & draf narasi rapor.",
-      icon: Bot,
-      badge: "Asisten AI",
-      glowColor: "violet" as const,
-      color: "bg-violet-500/10 text-violet-500 dark:text-violet-400 border border-violet-500/30"
+      id: "perangkat_ai",
+      title: "Generator Perangkat Ajar",
+      desc: "RME, Analisis CP, TP, ATP, Prota, Prosem, dan KKTP tersinkron ke Modul Ajar.",
+      icon: FileCheck,
+      cta: "Buka perangkat"
     },
     {
-      id: "laporan",
-      title: "Pusat Laporan PDF",
-      desc: "Cetak rekapitulasi presensi, leger nilai & jurnal resmi ke PDF.",
-      icon: FileText,
-      badge: "Dokumen Resmi",
-      glowColor: "cyan" as const,
-      color: "bg-cyan-500/10 text-cyan-500 dark:text-cyan-400 border border-cyan-500/30"
+      id: "absensi",
+      title: "Presensi & Scan QR",
+      desc: "Catat kehadiran harian kelas secara manual atau pindai kartu QR siswa.",
+      icon: ClipboardCheck,
+      cta: "Catat presensi"
     }
   ];
 
-  return (
-    <div className="space-y-5 sm:space-y-7 max-w-5xl mx-auto w-full select-none">
-      {/* 3D FUTURISTIC HERO BANNER */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900/90 via-slate-950/95 to-slate-900/90 border border-cyan-500/30 dark:border-white/10 p-5 sm:p-7 shadow-[0_12px_40px_rgba(0,0,0,0.4)] backdrop-blur-2xl">
-        {/* Ambient background energy grid */}
-        <div className="absolute inset-0 cyber-grid opacity-40 pointer-events-none" />
-        <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-cyan-500/15 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-violet-600/15 blur-3xl pointer-events-none" />
+  // Secondary administrative & reporting tools
+  const secondaryTools = [
+    { id: "siswa", title: "Kelola Siswa", desc: "Data siswa, NISN & impor Excel", icon: Users },
+    { id: "mapel", title: "Mata Pelajaran", desc: "Daftar mapel & semester", icon: BookOpen },
+    { id: "jadwal", title: "Jadwal Mengajar", desc: "Atur jam tatap muka kelas", icon: Calendar },
+    { id: "kartu", title: "Kartu QR Siswa", desc: "Cetak kartu presensi QR", icon: QrCode },
+    { id: "raport", title: "Cetak Rapor", desc: "Laporan hasil belajar resmi", icon: GraduationCap },
+    { id: "agenda", title: "Agenda Mengajar", desc: "Jurnal KBM harian guru", icon: BookMarked },
+    { id: "bimbingan", title: "Bimbingan Wali", desc: "Catatan konseling & tindak lanjut", icon: HeartHandshake },
+    { id: "asistenai", title: "Asisten Guru AI", desc: "Konsultasi pedagogi & soal", icon: Bot },
+    { id: "laporan", title: "Pusat Laporan PDF", desc: "Rekap presensi, nilai & jurnal", icon: FileText }
+  ];
 
-        <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div className="space-y-3.5 max-w-xl text-center lg:text-left">
-            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-[11px] font-mono font-bold tracking-wider">
-              <Zap className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
-              <span>EDUFUTURA 3D NEURAL OPERATING SYSTEM</span>
+  const todayDisplay = new Date().toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+
+  return (
+    <div className="space-y-6 max-w-6xl mx-auto w-full animate-enter">
+      {/* WORKSPACE HERO — Calm, Data-First, Zero Gimmicks */}
+      <section className="glass-card rounded-xl p-5 sm:p-7">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="inline-flex items-center space-x-2 text-xs font-medium text-[#51636c] dark:text-slate-400">
+              <span>{todayDisplay}</span>
+              <span aria-hidden="true">&middot;</span>
+              <span className="font-mono text-[#0d7480] dark:text-teal-400 font-semibold">
+                {totalKelas} kelas &middot; {totalSiswa} siswa
+              </span>
             </div>
 
-            <h1 className="font-display font-black text-2xl sm:text-3xl lg:text-4xl text-white tracking-tight leading-tight">
-              Selamat Bertugas,{" "}
-              <span className="bg-gradient-to-r from-cyan-400 via-violet-300 to-amber-300 bg-clip-text text-transparent">
-                Pendidik Masa Depan
+            <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#1f3038] dark:text-[#e9edf3] tracking-tight leading-snug">
+              Ruang kerja administrasi guru.{" "}
+              <span className="text-[#51636c] dark:text-slate-400 font-normal">
+                Kelas, nilai, dan perangkat ajar dalam satu alur.
               </span>
             </h1>
 
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
-              Kelola seluruh administrasi sekolah dalam hitungan detik. Hasilkan Modul Ajar Deep Learning, presensi QR otomatis, dan rapor Kurikulum Merdeka resmi dengan bantuan kecerdasan buatan.
+            <p className="text-sm text-[#51636c] dark:text-slate-300 leading-relaxed max-w-xl">
+              Kelola presensi QR, hitung Nilai Akhir dan Nilai Tambah otomatis, serta susun Perangkat Ajar, Modul Ajar ISO 015/017, dan LKPD per pertemuan tanpa mengetik ulang data kelas.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 pt-1">
+            {/* One clear button pair + quiet tertiary link */}
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
+                type="button"
                 onClick={() => onNavigate("modulai")}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-display font-bold text-xs sm:text-sm shadow-[0_0_20px_rgba(6,182,212,0.4)] transition-all active:scale-95 flex items-center space-x-2 cursor-pointer"
+                className="px-4 min-h-[44px] rounded-lg bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-sm transition-colors active:scale-[0.98] inline-flex items-center space-x-2 cursor-pointer"
               >
                 <Wand2 className="w-4 h-4" />
-                <span>Buat Modul Ajar AI</span>
+                <span>Buat Modul Ajar</span>
               </button>
 
               <button
-                onClick={() => onNavigate("absensi")}
-                className="px-4 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-cyan-300 font-display font-bold text-xs sm:text-sm border border-cyan-500/30 transition-all active:scale-95 flex items-center space-x-2 cursor-pointer"
+                type="button"
+                onClick={() => onNavigate("penilaian")}
+                className="px-4 min-h-[44px] rounded-lg bg-white hover:bg-[#ecf0f2] dark:bg-white/5 dark:hover:bg-white/10 text-[#1f3038] dark:text-[#e9edf3] font-semibold text-sm border border-[#d8e1e6] dark:border-white/15 transition-colors active:scale-[0.98] inline-flex items-center space-x-2 cursor-pointer"
               >
-                <QrCode className="w-4 h-4 text-cyan-400" />
-                <span>Scan QR Presensi</span>
+                <GraduationCap className="w-4 h-4 text-[#0d7480] dark:text-teal-400" />
+                <span>Input Penilaian</span>
               </button>
 
               {onOpenWelcomeGuide && (
                 <button
                   type="button"
                   onClick={onOpenWelcomeGuide}
-                  className="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 font-sans font-semibold text-xs border border-white/10 transition-all active:scale-95 flex items-center space-x-1.5 cursor-pointer"
+                  className="px-3 min-h-[44px] rounded-lg text-[#51636c] dark:text-slate-300 hover:text-[#0d7480] dark:hover:text-teal-400 font-medium text-sm transition-colors inline-flex items-center space-x-1.5 cursor-pointer"
                 >
-                  <Compass className="w-3.5 h-3.5 text-amber-400" />
+                  <Compass className="w-4 h-4" />
                   <span>Panduan</span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* 3D Interactive AI Hologram Core */}
-          <div className="flex flex-col items-center justify-center shrink-0">
-            <HeroHologramOrb size={240} className="scale-90 sm:scale-100" />
-            <p className="text-[10px] font-mono text-cyan-400/80 tracking-widest mt-1">
-              ORBITAL CORE: REACTIVE 3D
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* 4 OVERVIEW STAT CARDS WITH 3D TILT PARALLAX */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 dashboard-stats-grid">
-        {/* Card 1: Total Siswa */}
-        <Card3DTilt glowColor="cyan" className="glass-card p-4 sm:p-5 flex items-center space-x-4 cursor-pointer" onClick={() => onNavigate("siswa")}>
-          <div className="w-13 h-13 rounded-2xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center border border-cyan-500/30 shrink-0 shadow-[0_0_15px_rgba(6,182,212,0.25)]">
-            <Users className="w-6 h-6" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[11px] font-mono font-semibold text-cyan-400/80 uppercase tracking-wider block">
-              TOTAL SISWA
-            </span>
-            <h3 className="text-2xl sm:text-3xl font-display font-black text-slate-900 dark:text-white mt-0.5 tracking-tight">
-              {totalSiswa}
-            </h3>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate block">
-              Siswa terdaftar aktif
-            </span>
-          </div>
-        </Card3DTilt>
-
-        {/* Card 2: Total Kelas */}
-        <Card3DTilt glowColor="violet" className="glass-card p-4 sm:p-5 flex items-center space-x-4 cursor-pointer" onClick={() => onNavigate("siswa")}>
-          <div className="w-13 h-13 rounded-2xl bg-violet-500/15 text-violet-400 flex items-center justify-center border border-violet-500/30 shrink-0 shadow-[0_0_15px_rgba(139,92,246,0.25)]">
-            <School className="w-6 h-6" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[11px] font-mono font-semibold text-violet-400/80 uppercase tracking-wider block">
-              ROMBEL KELAS
-            </span>
-            <h3 className="text-2xl sm:text-3xl font-display font-black text-slate-900 dark:text-white mt-0.5 tracking-tight">
-              {totalKelas}
-            </h3>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate block">
-              Kelas aktif diampu
-            </span>
-          </div>
-        </Card3DTilt>
-
-        {/* Card 3: Mata Pelajaran */}
-        <Card3DTilt glowColor="emerald" className="glass-card p-4 sm:p-5 flex items-center space-x-4 cursor-pointer" onClick={() => onNavigate("mapel")}>
-          <div className="w-13 h-13 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center border border-emerald-500/30 shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.25)]">
-            <BookOpen className="w-6 h-6" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[11px] font-mono font-semibold text-emerald-400/80 uppercase tracking-wider block">
-              MATA PELAJARAN
-            </span>
-            <h3 className="text-2xl sm:text-3xl font-display font-black text-slate-900 dark:text-white mt-0.5 tracking-tight">
-              {totalMapel}
-            </h3>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate block">
-              Kurikulum terkonfigurasi
-            </span>
-          </div>
-        </Card3DTilt>
-
-        {/* Card 4: Kehadiran Hari Ini */}
-        <Card3DTilt glowColor="amber" className="glass-card p-4 sm:p-5 flex items-center space-x-4 cursor-pointer" onClick={() => onNavigate("absensi")}>
-          <div className="w-13 h-13 rounded-2xl bg-amber-500/15 text-amber-400 flex items-center justify-center border border-amber-500/30 shrink-0 shadow-[0_0_15px_rgba(245,158,11,0.25)]">
-            <ClipboardCheck className="w-6 h-6" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[11px] font-mono font-semibold text-amber-400/80 uppercase tracking-wider block">
-              HADIR HARI INI
-            </span>
-            <h3 className="text-2xl sm:text-3xl font-display font-black text-slate-900 dark:text-white mt-0.5 tracking-tight">
-              {attendancePercentage}%
-            </h3>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate block">
-              Dari total presensi harian
-            </span>
-          </div>
-        </Card3DTilt>
-      </div>
-
-      {/* QUICK ACCESS MODUL CARDS */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <div className="p-1.5 rounded-lg bg-cyan-500/15 text-cyan-400">
-              <LayoutGrid className="w-4 h-4" />
-            </div>
-            <h2 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white tracking-tight">
-              Pusat Kendali Administrasi & AI
-            </h2>
-          </div>
-          <span className="text-xs font-mono font-semibold text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 px-2.5 py-0.5 rounded-full border border-cyan-500/20">
-            12 MODUL UTAMA
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {menuCards.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Card3DTilt
-                key={item.id}
-                glowColor={item.glowColor}
-                onClick={() => onNavigate(item.id)}
-                className="glass-card p-4 sm:p-5 flex flex-col justify-between space-y-3.5 cursor-pointer group"
+          {/* Right Panel: Real Teaching Schedule Preview (replaces decorative 3D orb) */}
+          <div className="lg:col-span-5 bg-[#f7f9fa] dark:bg-[#0d121c] rounded-xl border border-[#d8e1e6] dark:border-white/10 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <Clock className="w-4 h-4 text-[#0d7480] dark:text-teal-400" />
+                <h2 className="font-display font-semibold text-sm text-[#1f3038] dark:text-white">
+                  Jadwal Mengajar Terdekat
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate("jadwal")}
+                className="text-xs font-semibold text-[#0d7480] dark:text-teal-400 hover:underline cursor-pointer inline-flex items-center space-x-1"
               >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}>
-                      <Icon className="w-5 h-5 transition-transform group-hover:scale-110" />
+                <span>Semua</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+            </div>
+
+            {jadwalList.length === 0 ? (
+              <div className="py-6 text-center space-y-2">
+                <p className="text-xs text-[#51636c] dark:text-slate-400">
+                  Belum ada jadwal tatap muka yang tercatat.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onNavigate("jadwal")}
+                  className="text-xs font-semibold text-[#0d7480] dark:text-teal-400 hover:underline cursor-pointer"
+                >
+                  Tambah jadwal mengajar &rarr;
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {jadwalList.slice(0, 3).map((j) => (
+                  <div
+                    key={j.id}
+                    className="p-3 bg-white dark:bg-[#131824] rounded-lg border border-[#d8e1e6] dark:border-white/10 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm text-[#1f3038] dark:text-white truncate">
+                        {j.mapel}
+                      </p>
+                      <p className="text-xs text-[#51636c] dark:text-slate-400">
+                        Kelas {j.kelas} &middot; {j.hari}
+                      </p>
                     </div>
-                    <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10 uppercase tracking-wider">
-                      {item.badge}
+                    <span className="text-xs font-mono font-medium bg-[#ecf0f2] dark:bg-white/5 text-[#1f3038] dark:text-slate-300 px-2 py-1 rounded-md shrink-0">
+                      {j.jam}
                     </span>
                   </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
 
+      {/* 4 OVERVIEW KPI CARDS — Neutral, Crisp, Tabular Numbers */}
+      <section aria-label="Ringkasan data" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 dashboard-stats-grid">
+        <button
+          type="button"
+          onClick={() => onNavigate("siswa")}
+          className="glass-card card-interactive rounded-xl p-4 sm:p-5 text-left cursor-pointer flex flex-col justify-between gap-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#51636c] dark:text-slate-400">Total Siswa</span>
+            <Users className="w-4 h-4 text-[#0d7480] dark:text-teal-400" />
+          </div>
+          <div>
+            <div className="text-2xl sm:text-3xl font-display font-bold text-[#1f3038] dark:text-white tabular-nums">
+              {totalSiswa}
+            </div>
+            <span className="text-xs text-[#51636c] dark:text-slate-400">Siswa aktif terdaftar</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate("siswa")}
+          className="glass-card card-interactive rounded-xl p-4 sm:p-5 text-left cursor-pointer flex flex-col justify-between gap-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#51636c] dark:text-slate-400">Rombel Kelas</span>
+            <School className="w-4 h-4 text-[#0d7480] dark:text-teal-400" />
+          </div>
+          <div>
+            <div className="text-2xl sm:text-3xl font-display font-bold text-[#1f3038] dark:text-white tabular-nums">
+              {totalKelas}
+            </div>
+            <span className="text-xs text-[#51636c] dark:text-slate-400">Kelas diampu</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate("mapel")}
+          className="glass-card card-interactive rounded-xl p-4 sm:p-5 text-left cursor-pointer flex flex-col justify-between gap-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#51636c] dark:text-slate-400">Mata Pelajaran</span>
+            <BookOpen className="w-4 h-4 text-[#0d7480] dark:text-teal-400" />
+          </div>
+          <div>
+            <div className="text-2xl sm:text-3xl font-display font-bold text-[#1f3038] dark:text-white tabular-nums">
+              {totalMapel}
+            </div>
+            <span className="text-xs text-[#51636c] dark:text-slate-400">Mapel aktif</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate("absensi")}
+          className="glass-card card-interactive rounded-xl p-4 sm:p-5 text-left cursor-pointer flex flex-col justify-between gap-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#51636c] dark:text-slate-400">Kehadiran Hari Ini</span>
+            <ClipboardCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+          </div>
+          <div>
+            <div className="text-2xl sm:text-3xl font-display font-bold text-[#1f3038] dark:text-white tabular-nums">
+              {attendancePercentage}%
+            </div>
+            <span className="text-xs text-[#51636c] dark:text-slate-400">
+              {todayAbsensi.length > 0 ? `${todayAbsensi.length} catatan hari ini` : "Belum ada presensi hari ini"}
+            </span>
+          </div>
+        </button>
+      </section>
+
+      {/* PRIMARY DAILY WORKFLOWS — Clear Hierarchy */}
+      <section className="space-y-3.5">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-display font-bold text-base sm:text-lg text-[#1f3038] dark:text-white">
+            Tugas Utama Guru
+          </h2>
+          <span className="text-xs text-[#51636c] dark:text-slate-400">Akses cepat harian</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {primaryActions.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onNavigate(item.id)}
+                className="glass-card card-interactive rounded-xl p-5 text-left flex flex-col justify-between gap-4 cursor-pointer group"
+              >
+                <div className="space-y-3">
+                  <div className="w-10 h-10 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-[#0d7480] dark:text-teal-400 border border-teal-200/70 dark:border-teal-800/60 flex items-center justify-center">
+                    <Icon className="w-5 h-5" />
+                  </div>
                   <div>
-                    <h4 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white group-hover:text-cyan-400 transition-colors">
+                    <h3 className="font-display font-semibold text-[15px] text-[#1f3038] dark:text-white group-hover:text-[#0d7480] dark:group-hover:text-teal-400 transition-colors">
                       {item.title}
-                    </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                    </h3>
+                    <p className="text-xs text-[#51636c] dark:text-slate-400 mt-1 leading-relaxed">
                       {item.desc}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center text-xs font-bold text-cyan-600 dark:text-cyan-400 group-hover:translate-x-1 transition-transform pt-1">
-                  <span>Buka Modul</span>
-                  <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
-                </div>
-              </Card3DTilt>
+                <span className="inline-flex items-center text-xs font-semibold text-[#0d7480] dark:text-teal-400">
+                  <span>{item.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </button>
             );
           })}
         </div>
-      </div>
+      </section>
 
-      {/* STUDENT LEADERBOARD & RANKING SECTION */}
+      {/* SECONDARY TOOLS — Compact Neutral Grid */}
+      <section className="space-y-3.5">
+        <h2 className="font-display font-bold text-base sm:text-lg text-[#1f3038] dark:text-white">
+          Administrasi, Laporan &amp; Alat Bantu
+        </h2>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {secondaryTools.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onNavigate(item.id)}
+                className="glass-card card-interactive rounded-xl p-4 text-left flex items-center justify-between gap-3 cursor-pointer group"
+              >
+                <div className="flex items-center space-x-3 min-w-0">
+                  <div className="w-9 h-9 rounded-lg bg-[#ecf0f2] dark:bg-white/5 text-[#1f3038] dark:text-slate-300 group-hover:text-[#0d7480] dark:group-hover:text-teal-400 flex items-center justify-center shrink-0 transition-colors">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-sm text-[#1f3038] dark:text-white truncate">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-[#51636c] dark:text-slate-400 truncate">
+                      {item.desc}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#51636c] dark:text-slate-500 group-hover:text-[#0d7480] dark:group-hover:text-teal-400 shrink-0 transition-transform group-hover:translate-x-0.5" />
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* STUDENT LEADERBOARD & RANKING */}
       <RankingSiswaDashboard
         siswaList={siswaList}
         mapelList={mapelList}
@@ -433,7 +434,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         onNavigateToRaport={() => onNavigate("raport")}
       />
 
-      {/* ANALISIS PERKEMBANGAN SISWA */}
+      {/* STUDENT PROGRESS ANALYSIS */}
       <AnalisisPerkembanganSiswa
         siswaList={siswaList}
         mapelList={mapelList}
@@ -442,34 +443,36 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       />
 
       {/* CHARTS: ATTENDANCE TREND & SUBJECT AVERAGES */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Attendance Trend Chart */}
-        <div className="glass-card p-5 rounded-2xl space-y-4">
+        <div className="glass-card p-5 rounded-xl space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-display font-bold text-slate-900 dark:text-white text-sm">
+              <h3 className="font-display font-semibold text-[#1f3038] dark:text-white text-sm">
                 Tren Kehadiran (7 Hari Terakhir)
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Persentase kehadiran harian siswa</p>
+              <p className="text-xs text-[#51636c] dark:text-slate-400">
+                Persentase kehadiran harian siswa
+              </p>
             </div>
-            <div className="p-2 rounded-xl bg-cyan-500/15 text-cyan-400">
+            <div className="p-2 rounded-lg bg-[#ecf0f2] dark:bg-white/5 text-[#0d7480] dark:text-teal-400">
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
 
-          <div className="h-44 flex items-end justify-between gap-2 pt-6 pb-2 px-1 border-b border-slate-200 dark:border-white/10">
+          <div className="h-44 flex items-end justify-between gap-2 pt-6 pb-2 px-1 border-b border-[#d8e1e6] dark:border-white/10">
             {attendanceTrend.map((item, idx) => (
-              <div key={idx} className="flex-1 flex flex-col items-center gap-2 group h-full justify-end">
-                <span className="text-[10px] font-mono font-bold text-slate-600 dark:text-cyan-300 group-hover:text-cyan-400 transition-colors">
+              <div key={idx} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                <span className="text-[11px] font-mono font-semibold text-[#1f3038] dark:text-slate-200 tabular-nums">
                   {item.pct}%
                 </span>
-                <div className="w-full bg-slate-100 dark:bg-slate-800/60 rounded-t-lg h-28 flex items-end overflow-hidden p-0.5">
+                <div className="w-full bg-[#ecf0f2] dark:bg-white/5 rounded-t-md h-28 flex items-end overflow-hidden p-0.5">
                   <div
-                    className="w-full bg-gradient-to-t from-cyan-600 to-cyan-400 rounded-t-md transition-all duration-500 group-hover:from-violet-600 group-hover:to-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.4)]"
-                    style={{ height: `${Math.max(item.pct, 6)}%` }}
+                    className="w-full bg-[#0d7480] dark:bg-teal-500 rounded-t-sm transition-all duration-300"
+                    style={{ height: `${Math.max(item.pct, 4)}%` }}
                   />
                 </div>
-                <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate max-w-full">
+                <span className="text-[11px] font-mono text-[#51636c] dark:text-slate-400 truncate max-w-full">
                   {item.date}
                 </span>
               </div>
@@ -478,13 +481,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Subject Average Chart */}
-        <div className="glass-card p-5 rounded-2xl space-y-4">
+        <div className="glass-card p-5 rounded-xl space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="font-display font-bold text-slate-900 dark:text-white text-sm">
-                Rata-Rata Nilai per Mapel
+              <h3 className="font-display font-semibold text-[#1f3038] dark:text-white text-sm">
+                Rata-Rata Nilai per Mata Pelajaran
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Akumulasi akademik kelas berjalan</p>
+              <p className="text-xs text-[#51636c] dark:text-slate-400">
+                Nilai ujian 0–100 (di luar poin Nilai Tambah)
+              </p>
             </div>
             <button
               type="button"
@@ -492,27 +497,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 setSelectedRincianSiswaId(siswaList[0]?.id || null);
                 setIsRincianModalOpen(true);
               }}
-              className="text-xs font-bold px-3 py-1.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 text-violet-600 dark:text-violet-300 border border-violet-500/30 transition-all cursor-pointer flex items-center space-x-1.5 active:scale-95"
-              title="Buka Modal Rincian Nilai per Siswa"
+              className="text-xs font-semibold px-3 min-h-[36px] rounded-lg bg-[#ecf0f2] hover:bg-[#dfe6ea] dark:bg-white/5 dark:hover:bg-white/10 text-[#1f3038] dark:text-slate-200 border border-[#d8e1e6] dark:border-white/10 transition-colors cursor-pointer inline-flex items-center space-x-1.5"
+              title="Buka rincian nilai per siswa"
             >
-              <Calculator className="w-3.5 h-3.5" />
+              <Calculator className="w-3.5 h-3.5 text-[#0d7480] dark:text-teal-400" />
               <span>Rincian Siswa</span>
             </button>
           </div>
 
           <div className="space-y-3 max-h-48 overflow-y-auto custom-scrollbar pr-1">
             {subjectAverages.length === 0 ? (
-              <p className="text-xs text-slate-400 py-8 text-center">Belum ada data nilai mata pelajaran.</p>
+              <p className="text-xs text-[#51636c] dark:text-slate-400 py-8 text-center">
+                Belum ada data nilai mata pelajaran.
+              </p>
             ) : (
               subjectAverages.map((sub, idx) => (
-                <div key={idx} className="space-y-1">
-                  <div className="flex justify-between text-xs font-semibold">
-                    <span className="text-slate-800 dark:text-slate-200">{sub.name}</span>
-                    <span className="text-cyan-600 dark:text-cyan-400 font-mono font-bold">{sub.avg} / 100</span>
+                <div key={idx} className="space-y-1.5">
+                  <div className="flex justify-between text-xs font-medium">
+                    <span className="text-[#1f3038] dark:text-slate-200">{sub.name}</span>
+                    <span className="text-[#0d7480] dark:text-teal-400 font-mono font-semibold tabular-nums">
+                      {sub.avg} / 100
+                    </span>
                   </div>
-                  <div className="w-full bg-slate-100 dark:bg-slate-800/80 h-2.5 rounded-full overflow-hidden">
+                  <div className="w-full bg-[#ecf0f2] dark:bg-white/5 h-2 rounded-full overflow-hidden">
                     <div
-                      className="bg-gradient-to-r from-cyan-500 to-violet-500 h-full rounded-full transition-all duration-500 shadow-[0_0_8px_rgba(6,182,212,0.4)]"
+                      className="bg-[#0d7480] dark:bg-teal-500 h-full rounded-full transition-all duration-300"
                       style={{ width: `${Math.min(sub.avg, 100)}%` }}
                     />
                   </div>
@@ -521,50 +530,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             )}
           </div>
         </div>
-      </div>
-
-      {/* Teaching Schedule Preview */}
-      <div className="glass-card p-5 rounded-2xl">
-        <div className="flex items-center justify-between mb-3.5">
-          <div className="flex items-center space-x-2">
-            <div className="p-1.5 rounded-lg bg-cyan-500/15 text-cyan-400">
-              <Calendar className="w-4 h-4" />
-            </div>
-            <h3 className="font-display font-bold text-slate-900 dark:text-white text-sm">
-              Jadwal Mengajar Terdekat
-            </h3>
-          </div>
-          <button
-            onClick={() => onNavigate("jadwal")}
-            className="text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:underline cursor-pointer flex items-center space-x-1"
-          >
-            <span>Lihat Semua</span>
-            <ArrowRight className="w-3 h-3" />
-          </button>
-        </div>
-
-        {jadwalList.length === 0 ? (
-          <p className="text-xs text-slate-400 py-4 text-center">Belum ada jadwal mengajar yang ditambahkan.</p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {jadwalList.slice(0, 3).map((j) => (
-              <div
-                key={j.id}
-                className="p-3.5 bg-slate-100/60 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-white/10 space-y-1.5"
-              >
-                <div className="flex items-center justify-between text-xs font-bold text-cyan-600 dark:text-cyan-400">
-                  <span className="font-display">{j.hari}</span>
-                  <span className="text-[10px] font-mono bg-cyan-500/10 text-cyan-600 dark:text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded-md">
-                    {j.jam}
-                  </span>
-                </div>
-                <p className="font-extrabold text-sm text-slate-900 dark:text-white truncate">{j.mapel}</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Kelas: {j.kelas}</p>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      </section>
 
       {/* Modal Rincian Nilai Siswa */}
       <RincianNilaiSiswaModal

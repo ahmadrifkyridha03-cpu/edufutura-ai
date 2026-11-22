@@ -351,47 +351,48 @@ export const CetakKartuQRView: React.FC<CetakKartuQRViewProps> = ({ siswaList, c
 
             {/* Cetak PDF Button */}
             <button
+              type="button"
               onClick={handleExportPDF}
               disabled={!selectedKelas || studentsInClass.length === 0}
-              className="bg-gradient-to-r from-cyan-500 via-indigo-600 to-purple-600 hover:from-cyan-400 hover:to-purple-500 disabled:opacity-40 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-2 shadow-[0_0_15px_rgba(6,182,212,0.3)] transition-all cursor-pointer font-display"
+              className="bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-40 text-white px-4 py-2 rounded-xl text-xs font-semibold flex items-center space-x-2 shadow-xs transition-colors cursor-pointer font-display min-h-[40px]"
             >
-              <Download className="w-4 h-4 text-cyan-200" />
+              <Download className="w-4 h-4" />
               <span>Cetak PDF ({studentsInClass.length} Kartu)</span>
             </button>
           </div>
         </div>
 
-        {/* Live 3D Preview Display */}
+        {/* Live Card Preview Display */}
         {previewSiswa ? (
           <div className="pt-2 space-y-4">
-            {/* Perspective View Switcher */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-100/60 dark:bg-white/5 p-3 rounded-xl border border-slate-200 dark:border-white/10">
-              <div className="flex items-center space-x-2 text-xs text-slate-600 dark:text-slate-300 font-medium">
-                <Sparkles className="w-4 h-4 text-cyan-400 animate-pulse" />
+            {/* View Switcher */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#f7f9fa] dark:bg-slate-900/60 p-3 rounded-xl border border-[#d8e1e6] dark:border-slate-800">
+              <div className="flex items-center space-x-2 text-xs text-[#51636c] dark:text-slate-300 font-medium">
+                <Sparkles className="w-4 h-4 text-[#0d7480] dark:text-teal-400" />
                 <span>
-                  Pratinjau Kartu: <b className="text-slate-900 dark:text-white">{previewSiswa.nama}</b> ({previewSiswa.nisn})
+                  Pratinjau Kartu: <b className="text-[#1f3038] dark:text-white">{previewSiswa.nama}</b> ({previewSiswa.nisn})
                 </span>
               </div>
 
-              <div className="flex items-center space-x-1.5 font-mono text-[11px]">
+              <div className="flex items-center space-x-1.5 text-xs">
                 <button
                   type="button"
                   onClick={() => setCardPerspective("both")}
-                  className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
                     cardPerspective === "both"
-                      ? "bg-cyan-500 text-slate-950 shadow-[0_0_10px_rgba(6,182,212,0.4)]"
-                      : "bg-white/10 text-slate-400 hover:text-white"
+                      ? "bg-[#0d7480] text-white"
+                      : "bg-white dark:bg-slate-800 text-[#51636c] dark:text-slate-300 border border-[#d8e1e6] dark:border-slate-700 hover:bg-[#ecf0f2]"
                   }`}
                 >
-                  3D Keduanya
+                  Keduanya
                 </button>
                 <button
                   type="button"
                   onClick={() => setCardPerspective("front")}
-                  className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
                     cardPerspective === "front"
-                      ? "bg-cyan-500 text-slate-950 shadow-[0_0_10px_rgba(6,182,212,0.4)]"
-                      : "bg-white/10 text-slate-400 hover:text-white"
+                      ? "bg-[#0d7480] text-white"
+                      : "bg-white dark:bg-slate-800 text-[#51636c] dark:text-slate-300 border border-[#d8e1e6] dark:border-slate-700 hover:bg-[#ecf0f2]"
                   }`}
                 >
                   Tampak Depan
@@ -399,10 +400,10 @@ export const CetakKartuQRView: React.FC<CetakKartuQRViewProps> = ({ siswaList, c
                 <button
                   type="button"
                   onClick={() => setCardPerspective("back")}
-                  className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
                     cardPerspective === "back"
-                      ? "bg-cyan-500 text-slate-950 shadow-[0_0_10px_rgba(6,182,212,0.4)]"
-                      : "bg-white/10 text-slate-400 hover:text-white"
+                      ? "bg-[#0d7480] text-white"
+                      : "bg-white dark:bg-slate-800 text-[#51636c] dark:text-slate-300 border border-[#d8e1e6] dark:border-slate-700 hover:bg-[#ecf0f2]"
                   }`}
                 >
                   Tampak Belakang
@@ -410,18 +411,15 @@ export const CetakKartuQRView: React.FC<CetakKartuQRViewProps> = ({ siswaList, c
               </div>
             </div>
 
-            {/* 3D Tilt Interactive Showcase Stage */}
-            <div className="flex flex-col md:flex-row items-center justify-center gap-8 bg-slate-950/40 dark:bg-black/50 p-8 rounded-2xl border border-slate-200 dark:border-white/10 overflow-x-auto min-h-[420px] relative">
-              {/* Background Cyber Mesh */}
-              <div className="absolute inset-0 cyber-grid opacity-30 pointer-events-none" />
-
-              {/* KARTU DEPAN (3D Tilt) */}
+            {/* Card Preview Stage */}
+            <div className="flex flex-col md:flex-row items-center justify-center gap-8 bg-[#ecf0f2] dark:bg-slate-950/70 p-8 rounded-2xl border border-[#d8e1e6] dark:border-slate-800 overflow-x-auto min-h-[420px] relative">
+              {/* KARTU DEPAN */}
               {(cardPerspective === "both" || cardPerspective === "front") && (
                 <div className="flex flex-col items-center space-y-2 relative z-10">
-                  <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest font-bold">
-                    [TAMPAK_DEPAN_3D]
+                  <span className="text-[11px] font-semibold text-[#51636c] dark:text-slate-400 uppercase tracking-wider">
+                    Tampak Depan
                   </span>
-                  <Card3DTilt glowColor="cyan" maxTilt={14} className="cursor-grab active:cursor-grabbing">
+                  <Card3DTilt glowColor="cyan" maxTilt={0}>
                     <div className="w-[220px] h-[348px] bg-white text-slate-900 relative rounded-2xl overflow-hidden shadow-2xl border border-slate-300 shrink-0 select-none">
                       {/* Holographic Header Bar */}
                       <div className="h-[64px] bg-gradient-to-r from-blue-950 via-indigo-900 to-blue-900 text-white p-2.5 text-center flex flex-col justify-center relative overflow-hidden">
@@ -480,13 +478,13 @@ export const CetakKartuQRView: React.FC<CetakKartuQRViewProps> = ({ siswaList, c
                 </div>
               )}
 
-              {/* KARTU BELAKANG (3D Tilt) */}
+              {/* KARTU BELAKANG */}
               {(cardPerspective === "both" || cardPerspective === "back") && (
                 <div className="flex flex-col items-center space-y-2 relative z-10">
-                  <span className="text-[10px] font-mono text-indigo-400 uppercase tracking-widest font-bold">
-                    [TAMPAK_BELAKANG_3D]
+                  <span className="text-[11px] font-semibold text-[#51636c] dark:text-slate-400 uppercase tracking-wider">
+                    Tampak Belakang
                   </span>
-                  <Card3DTilt glowColor="violet" maxTilt={14} className="cursor-grab active:cursor-grabbing">
+                  <Card3DTilt glowColor="cyan" maxTilt={0}>
                     <div className="w-[220px] h-[348px] bg-white text-slate-900 relative rounded-2xl overflow-hidden shadow-2xl border border-slate-300 shrink-0 select-none">
                       <div className="h-[32px] bg-gradient-to-r from-blue-950 via-indigo-900 to-blue-950 text-white flex items-center justify-center">
                         <p className="text-[9.5px] font-bold uppercase tracking-wider font-display text-cyan-100">

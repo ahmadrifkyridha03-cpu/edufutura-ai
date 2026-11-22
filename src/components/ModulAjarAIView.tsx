@@ -1310,7 +1310,7 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-slate-200 dark:border-white/5">
                   <span className="text-slate-500 font-mono text-[10px]">MODEL / PROGRAM KHAS</span>
-                  <span className="font-bold text-purple-500 dark:text-purple-300 text-right">{form.model} &bull; {form.programKhas || "Public Speaking"}</span>
+                  <span className="font-bold text-[#0d7480] dark:text-teal-400 text-right">{form.model} &bull; {form.programKhas || "Public Speaking"}</span>
                 </div>
                 <div className="py-1">
                   <span className="text-slate-500 font-mono text-[10px] block mb-0.5">TOPIK UTAMA</span>
@@ -1323,7 +1323,7 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                 <button
                   type="button"
                   onClick={() => setActiveStep(2)}
-                  className="py-2.5 px-3 bg-slate-200 dark:bg-white/5 hover:bg-slate-300 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold flex items-center justify-center space-x-1 transition-all cursor-pointer"
+                  className="py-2.5 px-3 bg-[#ecf0f2] dark:bg-slate-800 hover:bg-[#dfe6ea] dark:hover:bg-slate-700 text-[#1f3038] dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center justify-center space-x-1 transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Ubah Data</span>
@@ -1332,17 +1332,17 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                   type="button"
                   onClick={handleGenerate}
                   disabled={loading}
-                  className="flex-1 bg-gradient-to-r from-cyan-500 via-indigo-600 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white font-extrabold py-3 px-4 rounded-xl shadow-[0_0_20px_rgba(6,182,212,0.35)] transition-all flex items-center justify-center space-x-2 disabled:opacity-60 cursor-pointer font-display"
+                  className="flex-1 bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-bold py-3 px-4 rounded-xl shadow-xs transition-colors flex items-center justify-center space-x-2 disabled:opacity-60 cursor-pointer font-display min-h-[44px]"
                 >
                   {loading ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-cyan-200" />
-                      <span>MENYUSUN MODUL...</span>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Menyusun Modul...</span>
                     </>
                   ) : (
                     <>
-                      <Wand2 className="w-4 h-4 text-cyan-200" />
-                      <span>GENERATE MODUL AJAR</span>
+                      <Wand2 className="w-4 h-4" />
+                      <span>Generate Modul Ajar</span>
                     </>
                   )}
                 </button>
@@ -1352,26 +1352,26 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
         </div>
       </div>
 
-      {/* Right Preview Workspace: Cyber Glass Surface */}
-      <div className="flex-1 glass-card rounded-2xl flex flex-col overflow-hidden border border-slate-200 dark:border-white/10 shadow-xl">
+      {/* Right Preview Workspace */}
+      <div className="flex-1 bg-white dark:bg-[#131824] rounded-2xl flex flex-col overflow-hidden border border-[#d8e1e6] dark:border-slate-800 shadow-xs">
         {/* Workspace Toolbar */}
-        <div className="p-4 bg-slate-50/80 dark:bg-white/5 border-b border-slate-200 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+        <div className="p-4 bg-[#f7f9fa] dark:bg-slate-900/70 border-b border-[#d8e1e6] dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-500 dark:text-cyan-400">
+            <div className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800 flex items-center justify-center text-[#0d7480] dark:text-teal-400">
               <FileText className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white font-display">
-                  Workspace Pratinjau Dokumen
+                <h3 className="font-bold text-sm text-[#1f3038] dark:text-white font-display">
+                  Pratinjau Dokumen Modul Ajar
                 </h3>
                 {generatedHtml && (
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-300 border border-cyan-500/30">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 text-[#0d7480] dark:text-teal-300 border border-teal-200 dark:border-teal-800">
                     {getFormatBadgeLabel(form.formatOutput)}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-[#51636c] dark:text-slate-400">
                 Standar cetak resmi PDF, ekspor Word (.DOC), atau salin HTML
               </p>
             </div>
@@ -1382,7 +1382,7 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
               <button
                 type="button"
                 onClick={onNavigateToLkpd}
-                className="flex-1 sm:flex-none bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-700 dark:text-cyan-300 px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 transition-all cursor-pointer font-mono"
+                className="flex-1 sm:flex-none bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/50 dark:hover:bg-teal-900/60 border border-teal-200 dark:border-teal-800 text-[#0d7480] dark:text-teal-300 px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition-colors cursor-pointer"
                 title="Buka Generator LKPD Setiap Pertemuan"
               >
                 <Layers className="w-3.5 h-3.5" />
@@ -1391,9 +1391,10 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
             )}
 
             <button
+              type="button"
               onClick={handleCopy}
               disabled={!generatedHtml}
-              className="flex-1 sm:flex-none bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 disabled:opacity-40 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 transition-all cursor-pointer font-mono"
+              className="flex-1 sm:flex-none bg-[#ecf0f2] dark:bg-slate-800 hover:bg-[#dfe6ea] dark:hover:bg-slate-700 disabled:opacity-40 text-[#1f3038] dark:text-slate-100 px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition-colors cursor-pointer"
               title="Salin Kode HTML Dokumen"
             >
               <Copy className="w-3.5 h-3.5" />
@@ -1401,18 +1402,20 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
             </button>
 
             <button
+              type="button"
               onClick={handlePrint}
               disabled={!generatedHtml}
-              className="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 shadow-[0_0_15px_rgba(16,185,129,0.3)] transition-all cursor-pointer font-mono"
+              className="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition-colors cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>Cetak PDF</span>
             </button>
 
             <button
+              type="button"
               onClick={handleExportWord}
               disabled={!generatedHtml}
-              className="flex-1 sm:flex-none bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 shadow-[0_0_15px_rgba(99,102,241,0.3)] transition-all cursor-pointer font-mono"
+              className="flex-1 sm:flex-none bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-40 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition-colors cursor-pointer"
             >
               <Download className="w-4 h-4" />
               <span>Word (.DOC)</span>
@@ -1421,27 +1424,27 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
         </div>
 
         {/* Content Display */}
-        <div className="flex-1 overflow-y-auto p-6 bg-slate-100/50 dark:bg-slate-950/70 custom-scrollbar relative">
+        <div className="flex-1 overflow-y-auto p-6 bg-[#f7f9fa] dark:bg-[#0a0d14] custom-scrollbar relative">
           {/* Empty State */}
           {!generatedHtml && !loading && (
-            <div className="h-[540px] flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-slate-300 dark:border-white/10 rounded-2xl bg-white/40 dark:bg-slate-900/40">
-              <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-500 dark:text-cyan-400 mb-4 shadow-[0_0_20px_rgba(6,182,212,0.15)] animate-float-slow">
-                <BookOpen className="w-8 h-8" />
+            <div className="h-[540px] flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-[#d8e1e6] dark:border-slate-800 rounded-2xl bg-white dark:bg-[#131824]">
+              <div className="w-14 h-14 rounded-2xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800 flex items-center justify-center text-[#0d7480] dark:text-teal-400 mb-4">
+                <BookOpen className="w-7 h-7" />
               </div>
-              <h4 className="font-bold text-slate-800 dark:text-slate-200 text-base font-display">
+              <h4 className="font-bold text-[#1f3038] dark:text-slate-100 text-base font-display">
                 Lembar Modul Ajar Siap Disusun
               </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mt-1 mb-5">
-                Tersedia 2 pilihan template: <b>Template Bawaan Nasional</b> atau <b>Template Sekolah Saya (Format 1 ISO 015 & 14 Baris Terkunci Athirah)</b>.
+              <p className="text-xs text-[#51636c] dark:text-slate-400 max-w-sm mt-1 mb-5">
+                Tersedia 2 pilihan template: <b>Template Bawaan Nasional</b> atau <b>Template Sekolah Saya (Format 1 ISO 015 &amp; 14 Baris Terkunci Athirah)</b>.
               </p>
               <div className="grid grid-cols-2 gap-2 text-left max-w-md w-full text-[11px]">
-                <div className="p-3 rounded-xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10">
-                  <span className="font-bold text-cyan-700 dark:text-cyan-400 block mb-0.5">✓ 1. Template Bawaan</span>
-                  Standar Merdeka, Deep Learning Pro, Ringkas, & Kemenag/KBC
+                <div className="p-3 rounded-xl bg-[#f7f9fa] dark:bg-slate-900 border border-[#d8e1e6] dark:border-slate-800">
+                  <span className="font-bold text-[#0d7480] dark:text-teal-400 block mb-0.5">✓ 1. Template Bawaan</span>
+                  Standar Merdeka, Deep Learning Pro, Ringkas, &amp; Kemenag/KBC
                 </div>
-                <div className="p-3 rounded-xl bg-white dark:bg-slate-900/80 border border-emerald-300 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/20">
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400 block mb-0.5">✓ 2. Template Sekolah Saya</span>
-                  Format 1 Resmi ISO 015 & 14 Baris Terkunci Athirah
+                <div className="p-3 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/60">
+                  <span className="font-bold text-emerald-700 dark:text-emerald-400 block mb-0.5">✓ 2. Template Sekolah Saya</span>
+                  Format 1 Resmi ISO 015 &amp; 14 Baris Terkunci Athirah
                 </div>
               </div>
             </div>
@@ -1450,29 +1453,26 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
           {/* Multi-Stage AI Progress Stepper during Generation */}
           {loading && (
             <div className="py-6 space-y-6 max-w-2xl mx-auto w-full">
-              <AiProgressStepper 
-                overallProgress="Deep Learning Engine sedang menyusun Modul Ajar..." 
-                estimatedSeconds={26} 
+              <AiProgressStepper
+                overallProgress="Menyusun Modul Ajar Kurikulum Merdeka..."
+                estimatedSeconds={26}
               />
 
-              {/* Virtual Document Scanning Hologram */}
-              <div className="p-6 rounded-2xl bg-white/40 dark:bg-slate-900/40 border border-cyan-500/20 flex flex-col items-center justify-center text-center shadow-sm">
-                <div className="w-72 h-72 rounded-xl bg-white/10 dark:bg-white/5 border border-cyan-500/30 relative overflow-hidden flex flex-col justify-between p-4 shadow-[0_0_30px_rgba(6,182,212,0.15)]">
-                  {/* Horizontal Laser Scanning Line */}
-                  <div className="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_15px_#22d3ee] animate-pulse-laser top-1/2 -translate-y-1/2" />
-                  
-                  {/* Hologram Header Wireframe */}
-                  <div className="space-y-2 opacity-50">
-                    <div className="h-3 w-1/2 bg-cyan-400/40 rounded mx-auto" />
-                    <div className="h-2 w-3/4 bg-cyan-400/20 rounded mx-auto" />
-                    <div className="h-0.5 w-full bg-cyan-400/30 mt-2" />
+              {/* Document Skeleton Placeholder */}
+              <div className="p-6 rounded-2xl bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 flex flex-col items-center justify-center text-center shadow-xs">
+                <div className="w-72 h-64 rounded-xl bg-[#f7f9fa] dark:bg-slate-900 border border-[#d8e1e6] dark:border-slate-800 relative overflow-hidden flex flex-col justify-between p-4 animate-pulse">
+                  {/* Header Wireframe */}
+                  <div className="space-y-2 opacity-60">
+                    <div className="h-3 w-1/2 bg-[#d8e1e6] dark:bg-slate-700 rounded mx-auto" />
+                    <div className="h-2 w-3/4 bg-[#ecf0f2] dark:bg-slate-800 rounded mx-auto" />
+                    <div className="h-0.5 w-full bg-[#d8e1e6] dark:bg-slate-700 mt-2" />
                   </div>
 
-                  {/* Hologram Body Skeleton */}
-                  <div className="space-y-2 opacity-40">
-                    <div className="h-2 w-full bg-cyan-400/20 rounded" />
-                    <div className="h-2 w-5/6 bg-cyan-400/20 rounded" />
-                    <div className="h-2 w-4/6 bg-cyan-400/20 rounded" />
+                  {/* Body Skeleton */}
+                  <div className="space-y-2 opacity-50">
+                    <div className="h-2 w-full bg-[#d8e1e6] dark:bg-slate-700 rounded" />
+                    <div className="h-2 w-5/6 bg-[#d8e1e6] dark:bg-slate-700 rounded" />
+                    <div className="h-2 w-4/6 bg-[#d8e1e6] dark:bg-slate-700 rounded" />
                     <div className="h-10 w-full border border-cyan-400/30 rounded" />
                   </div>
 

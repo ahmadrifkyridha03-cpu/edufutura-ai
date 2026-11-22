@@ -1,6 +1,6 @@
 # Sistem Desain — EduFutura AI
 
-Disusun dengan prinsip dari skill `ui-ux-pro-max`, `emil-design-eng`, dan `impeccable`: antarmuka yang tenang, jelas, dan terasa dibuat dengan sengaja, bukan "AI slop".
+Disusun dengan prinsip dari skill `design-taste-frontend`, `ui-ux-pro-max`, `emil-design-eng`, dan `impeccable`: antarmuka yang tenang, jelas, dan terasa dibuat dengan sengaja, bukan "AI slop".
 
 ## 1. Prinsip
 
@@ -13,12 +13,12 @@ Disusun dengan prinsip dari skill `ui-ux-pro-max`, `emil-design-eng`, dan `impec
 
 | Jangan | Lakukan |
 |---|---|
-| Gradien ungu-biru di mana-mana | Satu warna aksen, gradien hanya untuk hero/aksen kecil |
+| Gradien ungu/violet-biru di mana-mana | Satu aksen deep teal (`#0d7480` / `#14b8a6`), permukaan netral `cool-white-slate` |
 | Emoji sebagai ikon utama | Ikon `lucide-react` dengan ukuran & stroke seragam |
 | Grid kartu identik berulang tanpa hierarki | Hierarki jelas: aksi utama besar, sekunder kecil |
-| Teks pemasaran ("Revolusioner!", "Supercharge") | Label lugas: "Simpan Nilai", "Buat Modul Ajar" |
-| Glow/blur berlebihan, efek 3D di setiap kartu | Efek 3D (`components/3d/*`) hanya di dashboard/hero |
-| Animasi panjang di setiap interaksi | Animasi singkat, hanya bila memberi makna |
+| Teks pemasaran / sci-fi ("NEURAL OS", "ORBITAL CORE", "PRO 3D") | Label lugas dalam Bahasa Indonesia: "Simpan Nilai", "Buat Modul Ajar" |
+| Glow/blur berlebihan, orb 3D, efek tilt 3D di kartu | Hover lift tenang `2px`, tanpa WebGL/orb dekoratif |
+| Animasi panjang atau berdenyut di elemen statis | Animasi singkat (≤ 300ms), hanya bila memberi makna |
 
 ## 3. Token
 
@@ -27,17 +27,19 @@ Disusun dengan prinsip dari skill `ui-ux-pro-max`, `emil-design-eng`, dan `impec
 |---|---|---|
 | `--font-sans` | DM Sans | Teks isi, form, tabel |
 | `--font-display` | Space Grotesk (`letter-spacing: -0.025em`) | Judul `h1`–`h6` |
-| `--font-mono` | JetBrains Mono | Angka nilai, kode, telemetri |
+| `--font-mono` | JetBrains Mono | Angka nilai, kode, NISN |
 | Dokumen | Times New Roman 11pt / Arial 8pt (kop) | Pratinjau & ekspor dokumen |
 
 Gunakan `font-variant-numeric: tabular-nums` untuk kolom nilai.
 
-### Warna (Tailwind)
+### Warna (Cool-White-Slate & Blue-Black-Slate)
 | Peran | Terang | Gelap |
 |---|---|---|
-| Latar | `#f8fafc` (slate-50) | `#030712` (gray-950) |
-| Teks | `#0f172a` (slate-900) | `#f1f5f9` (slate-100) |
-| Aksen | indigo/violet (scrollbar, fokus) | indigo `rgba(99,102,241,…)` |
+| Latar | `#f7f9fa` (`--bg`) | `#0a0d14` (`--bg`) |
+| Permukaan / Kartu | `#ffffff` (`--surface`), `#ecf0f2` (`--surface-alt`) | `#131824` (`--surface`), `#1b2232` (`--surface-alt`) |
+| Teks utama / sekunder | `#1f3038` / `#51636c` | `#e9edf3` / `#94a3b8` |
+| Garis batas | `#d8e1e6` (`--line`) | `#1e293b` (`slate-800`) |
+| Aksen utama | `#0d7480` (hover `#0a5d67`) | `#14b8a6` (teal-500/600) |
 | Sukses / Peringatan / Bahaya | emerald / amber / rose | sama, opasitas disesuaikan |
 | Header tabel dokumen | `#9CC2E5` | `#9CC2E5` (dokumen tidak ikut tema) |
 

@@ -1166,8 +1166,8 @@ export const CetakRaportView: React.FC<CetakRaportViewProps> = ({
 
               <div>
                 <div className="flex justify-between text-xs font-bold mb-1">
-                  <span className="text-purple-700 dark:text-purple-400">Bobot SAS / UAS (Akhir Semester)</span>
-                  <span className="font-extrabold">{bobotUas}%</span>
+                  <span className="text-[#0d7480] dark:text-teal-400">Bobot SAS / UAS (Akhir Semester)</span>
+                  <span className="font-extrabold tabular-nums">{bobotUas}%</span>
                 </div>
                 <input
                   type="range"
@@ -1176,7 +1176,7 @@ export const CetakRaportView: React.FC<CetakRaportViewProps> = ({
                   step={5}
                   value={bobotUas}
                   onChange={(e) => setBobotUas(Number(e.target.value))}
-                  className="w-full accent-purple-600 cursor-pointer"
+                  className="w-full accent-[#0d7480] cursor-pointer"
                 />
               </div>
 

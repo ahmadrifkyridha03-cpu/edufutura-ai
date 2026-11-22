@@ -4,6 +4,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
 ## [Unreleased]
 
+### Pembaruan Desain UI (`design-taste-frontend`)
+- **Sistem Warna Terpadu (`cool-white-slate` & `blue-black-slate`)**: Mengganti seluruh aksen gradien ungu/violet/neon di aplikasi dengan permukaan netral (`#f7f9fa` terang / `#0a0d14` gelap) dan satu warna aksen deep teal (`#0d7480` / `#14b8a6`) untuk CTA, fokus, status aktif, dan elemen interaktif.
+- **Pembersihan Elemen Dekoratif & Jargon Sci-Fi**: Menghapus WebGL orb hologram (`HeroHologramOrb`) dari Dashboard & Asisten Guru AI, menonaktifkan efek 3D mouse-tilt di `Card3DTilt`, menghapus `cyber-grid`, bola blur ambient, garis laser pemindai, serta mengganti label bergaya fiksi ilmiah (`NEURAL OS`, `ORBITAL CORE`, `CORE_ENGINE: OPTIMAL`, `PRO 3D`) dengan label Bahasa Indonesia yang lugas.
+- **Hierarki Dashboard & Aksesibilitas**: Merapikan Dashboard menjadi ringkasan kerja nyata (CTA utama Buat Modul Ajar & Input Penilaian + Jadwal Mengajar Terdekat + 4 KPI `tabular-nums` + akses cepat 2 tingkat), menambahkan `lang="id"`, viewport yang dapat di-zoom, tautan *skip-to-content*, outline `:focus-visible`, dan target sentuh minimal 44px pada navigasi mobile.
+- **Isolasi Dokumen Cetak Tetap Terjaga**: Seluruh gaya pratinjau dan cetak dokumen resmi Athirah ISO 015/017 (Arial 8pt kop, Times New Roman 11pt isi, `#9CC2E5`) dipertahankan tanpa perubahan.
+
 ### Perbaikan Modul Ajar & Perangkat Ajar
 - **Kegiatan Pembelajaran Lengkap per Pertemuan**: Mengubah seluruh format Modul Ajar (Athirah 015 Format 1, Format 2, Template Bawaan Nasional, KBC, dan prompt AI) agar setiap pertemuan memuat uraian operasional detail **Kegiatan Pembuka** (4 poin lengkap), **Kegiatan Inti** (12 poin terstruktur mengikuti sintaks model pembelajaran pilihan guru, fase Memahami–Mengaplikasi–Merefleksi, LKPD, dan Program Khas Public Speaking), serta **Kegiatan Penutup** (4 poin lengkap) dengan alokasi menit dinamis.
 - **Sinkronisasi Akurat Jumlah Pertemuan & Alokasi Waktu**: `perangkatSyncHelper.ts` kini menghitung alokasi JP dan jumlah pertemuan setiap bab secara proporsional dari RME (100% intrakurikuler) dan Prota/ATP hingga 12 pertemuan, bukan hardcoded 2 pertemuan.

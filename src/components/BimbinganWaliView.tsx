@@ -525,7 +525,7 @@ export const BimbinganWaliView: React.FC<BimbinganWaliViewProps> = ({
                       <td className="p-3 font-bold text-slate-800 dark:text-slate-100">{b.namaSiswa}</td>
                       <td className="p-3 text-center font-extrabold">{b.kelas}</td>
                       <td className="p-3 text-center">
-                        <span className="bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 px-2 py-0.5 rounded-md text-[10px] font-bold">
+                        <span className="bg-teal-50 text-[#0d7480] dark:bg-teal-950/60 dark:text-teal-300 px-2 py-0.5 rounded-md text-[10px] font-semibold">
                           {b.jenis}
                         </span>
                       </td>
@@ -579,9 +579,9 @@ export const BimbinganWaliView: React.FC<BimbinganWaliViewProps> = ({
               <p className="text-[10px] font-bold text-blue-700 dark:text-blue-300 uppercase">Kasus Akademik</p>
               <p className="text-lg font-extrabold text-blue-800 dark:text-blue-200">{totalAkademik}</p>
             </div>
-            <div className="bg-purple-50 dark:bg-purple-950/40 p-3 rounded-xl border border-purple-200 dark:border-purple-800/60">
-              <p className="text-[10px] font-bold text-purple-700 dark:text-purple-300 uppercase">Pribadi/Karakter/Lainnya</p>
-              <p className="text-lg font-extrabold text-purple-800 dark:text-purple-200">{totalKarakter}</p>
+            <div className="bg-teal-50/70 dark:bg-teal-950/40 p-3 rounded-xl border border-teal-200 dark:border-teal-800/60">
+              <p className="text-[10px] font-semibold text-[#0d7480] dark:text-teal-300 uppercase">Pribadi/Karakter/Lainnya</p>
+              <p className="text-lg font-bold text-[#1f3038] dark:text-teal-200 tabular-nums">{totalKarakter}</p>
             </div>
           </div>
 
@@ -750,7 +750,7 @@ export const BimbinganWaliView: React.FC<BimbinganWaliViewProps> = ({
                         <td className="p-3 font-bold text-slate-800 dark:text-slate-100">{item.namaSiswa}</td>
                         <td className="p-3 text-center font-extrabold">{item.kelas}</td>
                         <td className="p-3 text-center">
-                          <span className="bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 px-2 py-0.5 rounded-md text-[10px] font-bold">
+                          <span className="bg-teal-50 text-[#0d7480] dark:bg-teal-950/60 dark:text-teal-300 px-2 py-0.5 rounded-md text-[10px] font-semibold">
                             {item.jenis}
                           </span>
                         </td>

@@ -970,28 +970,31 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 shrink-0 w-full md:w-auto relative z-10">
+          <div className="flex flex-col sm:flex-row gap-2.5 shrink-0 w-full md:w-auto relative z-10">
             <button
+              type="button"
               onClick={handleFillSample}
-              className="bg-white/5 hover:bg-white/10 text-cyan-300 font-mono font-bold px-4 py-3 rounded-xl border border-cyan-500/30 text-xs transition-all flex items-center justify-center space-x-2 cursor-pointer shadow-sm hover:shadow-[0_0_15px_rgba(6,182,212,0.2)]"
+              className="bg-white/10 hover:bg-white/15 text-teal-200 font-semibold px-4 py-2.5 rounded-xl border border-teal-400/30 text-xs transition-colors flex items-center justify-center space-x-2 cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
               <span>Isi Contoh Bahasa Indonesia</span>
             </button>
             <button
+              type="button"
               onClick={handleGenerateAllDocs}
               disabled={isGenerating}
-              className="bg-gradient-to-r from-cyan-500 via-indigo-600 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white font-extrabold px-5 py-3 rounded-xl shadow-[0_0_20px_rgba(6,182,212,0.4)] transition-all flex items-center justify-center space-x-2 text-xs md:text-sm cursor-pointer disabled:opacity-50 font-display"
+              className="bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-xs transition-colors flex items-center justify-center space-x-2 text-xs md:text-sm cursor-pointer disabled:opacity-50 font-display"
             >
-              <Sparkles className="w-4 h-4 text-cyan-200" />
+              <Sparkles className="w-4 h-4" />
               <span>Generate Semua 7 Dokumen (AI)</span>
             </button>
             <button
+              type="button"
               onClick={handleJumpToModulAjar}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-4 py-3 rounded-xl shadow-[0_0_18px_rgba(16,185,129,0.35)] transition-all flex items-center justify-center space-x-2 text-xs md:text-sm cursor-pointer font-display"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl shadow-xs transition-colors flex items-center justify-center space-x-2 text-xs md:text-sm cursor-pointer font-display"
               title="Kirim dan sinkronkan hasil bab & tujuan pembelajaran ke Modul Ajar AI"
             >
-              <Wand2 className="w-4 h-4 text-emerald-200" />
+              <Wand2 className="w-4 h-4" />
               <span>Susun Modul Ajar AI →</span>
             </button>
           </div>
@@ -2050,21 +2053,22 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             />
           ) : (
             <div className="flex flex-col items-center justify-center py-20 text-center space-y-4">
-              <div className="w-16 h-16 bg-cyan-500/10 text-cyan-500 rounded-2xl flex items-center justify-center border border-cyan-500/20 shadow-[0_0_20px_rgba(6,182,212,0.15)] animate-float-slow">
-                <Sparkles className="w-8 h-8" />
+              <div className="w-14 h-14 bg-teal-50 dark:bg-teal-950/50 text-[#0d7480] dark:text-teal-400 rounded-2xl flex items-center justify-center border border-teal-200/80 dark:border-teal-800">
+                <Sparkles className="w-7 h-7" />
               </div>
-              <h4 className="font-extrabold text-slate-800 dark:text-slate-100 text-lg font-display">
+              <h4 className="font-bold text-[#1f3038] dark:text-slate-100 text-lg font-display">
                 Belum ada dokumen {docTypeList.find((d) => d.id === activeDoc)?.label}
               </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md">
+              <p className="text-xs text-[#51636c] dark:text-slate-400 max-w-md">
                 Klik tombol "Generate {docTypeList.find((d) => d.id === activeDoc)?.label}" di atas untuk menghasilkan dokumen secara otomatis menggunakan AI.
               </p>
               <button
+                type="button"
                 onClick={() => handleGenerateDoc(activeDoc)}
                 disabled={isGenerating}
-                className="bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold px-6 py-3 rounded-xl text-xs shadow-[0_0_15px_rgba(6,182,212,0.3)] transition-all flex items-center space-x-2 cursor-pointer font-display"
+                className="bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold px-6 py-3 rounded-xl text-xs shadow-xs transition-colors flex items-center space-x-2 cursor-pointer font-display min-h-[44px]"
               >
-                <Sparkles className="w-4 h-4 text-cyan-200" />
+                <Sparkles className="w-4 h-4" />
                 <span>Mulai Generate {docTypeList.find((d) => d.id === activeDoc)?.label}</span>
               </button>
             </div>

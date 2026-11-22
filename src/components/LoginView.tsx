@@ -301,64 +301,51 @@ export const LoginView: React.FC<LoginViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-slate-100 dark:bg-[#030712] p-4 sm:p-6 transition-colors font-sans relative overflow-hidden">
-      {/* Cyber Grid & Ambient Glow Orbs */}
-      <div className="absolute inset-0 cyber-grid opacity-30 pointer-events-none" />
-      <div className="absolute top-[-10%] left-[-10%] w-[550px] h-[550px] bg-cyan-500/15 dark:bg-cyan-600/15 rounded-full blur-3xl pointer-events-none animate-pulse-laser" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-violet-600/15 dark:bg-violet-600/20 rounded-full blur-3xl pointer-events-none animate-float-slow" />
-
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#f7f9fa] dark:bg-[#0a0d14] p-4 sm:p-6 transition-colors font-sans relative">
       {/* Top Bar Theme Toggle */}
       <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20">
         <button
           type="button"
           onClick={onToggleDarkMode}
-          className="p-2 sm:p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 transition-all shadow-sm flex items-center space-x-2 text-xs font-semibold cursor-pointer active:scale-95"
-          aria-label="Toggle Theme"
+          className="px-3 min-h-[40px] rounded-lg bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-white/10 text-[#1f3038] dark:text-slate-200 hover:bg-[#ecf0f2] dark:hover:bg-[#1b2232] transition-colors flex items-center space-x-2 text-xs font-semibold cursor-pointer"
+          aria-label="Ubah tema tampilan"
         >
           {isDarkMode ? (
             <>
               <Sun className="w-4 h-4 text-amber-400" />
-              <span className="font-display">Tema Terang</span>
+              <span>Tema Terang</span>
             </>
           ) : (
             <>
-              <Moon className="w-4 h-4 text-violet-600" />
-              <span className="font-display">Tema Gelap</span>
+              <Moon className="w-4 h-4 text-[#0d7480]" />
+              <span>Tema Gelap</span>
             </>
           )}
         </button>
       </div>
 
       {/* Main Container */}
-      <div className="w-full max-w-lg z-10 space-y-5 my-8">
+      <div className="w-full max-w-md z-10 space-y-6 my-8 animate-enter">
         {/* Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="relative inline-block group">
-            <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500 via-indigo-500 to-violet-600 rounded-2xl blur-md opacity-75 group-hover:opacity-100 transition duration-300" />
-            <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-950 flex items-center justify-center text-cyan-400 border border-cyan-500/40 shadow-2xl">
-              <GraduationCap className="w-8 h-8 sm:w-9 sm:h-9 text-cyan-400" />
-            </div>
+        <div className="text-center space-y-2.5">
+          <div className="inline-flex w-12 h-12 rounded-xl bg-[#0d7480] dark:bg-teal-600 items-center justify-center text-white">
+            <GraduationCap className="w-6 h-6" />
           </div>
 
           <div>
-            <div className="flex items-center justify-center space-x-2">
-              <h1 className="font-display font-black text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight">
-                EduFutura AI
-              </h1>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-300 border border-cyan-500/30 font-bold">
-                PORTAL GURU
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium mt-1">
-              Platform Cerdas Administrasi &amp; Asisten Pembelajaran Guru
+            <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#1f3038] dark:text-[#e9edf3] tracking-tight">
+              EduFutura AI
+            </h1>
+            <p className="text-sm text-[#51636c] dark:text-slate-400 mt-1">
+              Administrasi kelas, penilaian, dan perangkat ajar guru
             </p>
           </div>
         </div>
 
-        {/* Auth Glassmorphism Card */}
-        <div className="bg-white/95 dark:bg-slate-900/85 backdrop-blur-2xl rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-white/10 shadow-[0_16px_50px_rgba(0,0,0,0.4)] space-y-5">
-          {/* Nav Tabs: Masuk vs Daftar Guru Baru vs Superadmin */}
-          <div className="grid grid-cols-3 p-1 rounded-2xl bg-slate-100 dark:bg-slate-950/70 border border-slate-200 dark:border-white/10 text-xs font-bold font-display">
+        {/* Auth Surface Card */}
+        <div className="bg-white dark:bg-[#131824] rounded-xl p-6 sm:p-7 border border-[#d8e1e6] dark:border-white/10 shadow-sm space-y-5">
+          {/* Nav Tabs: Masuk vs Daftar vs Superadmin */}
+          <div className="grid grid-cols-3 p-1 rounded-lg bg-[#ecf0f2] dark:bg-[#0a0d14] border border-[#d8e1e6] dark:border-white/10 text-xs font-semibold">
             <button
               type="button"
               onClick={() => {
@@ -366,10 +353,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 setErrorMsg(null);
                 setSuccessMsg(null);
               }}
-              className={`py-2 rounded-xl transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
+              className={`min-h-[38px] rounded-md transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${
                 activeTab === "login"
-                  ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-cyan-300 shadow-md scale-100"
-                  : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                  ? "bg-white dark:bg-[#1b2232] text-[#1f3038] dark:text-white shadow-xs"
+                  : "text-[#51636c] dark:text-slate-400 hover:text-[#1f3038] dark:hover:text-slate-200"
               }`}
             >
               <LogIn className="w-3.5 h-3.5" />
@@ -383,10 +370,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 setErrorMsg(null);
                 setSuccessMsg(null);
               }}
-              className={`py-2 rounded-xl transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
+              className={`min-h-[38px] rounded-md transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${
                 activeTab === "register"
-                  ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-cyan-300 shadow-md scale-100"
-                  : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                  ? "bg-white dark:bg-[#1b2232] text-[#1f3038] dark:text-white shadow-xs"
+                  : "text-[#51636c] dark:text-slate-400 hover:text-[#1f3038] dark:hover:text-slate-200"
               }`}
             >
               <UserPlus className="w-3.5 h-3.5" />
@@ -400,13 +387,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 setErrorMsg(null);
                 setSuccessMsg(null);
               }}
-              className={`py-2 rounded-xl transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
+              className={`min-h-[38px] rounded-md transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${
                 activeTab === "superadmin"
-                  ? "bg-gradient-to-r from-amber-500/20 to-orange-500/20 bg-white dark:bg-slate-800 text-amber-600 dark:text-amber-400 border border-amber-500/40 shadow-md scale-100"
-                  : "text-amber-600/80 hover:text-amber-700 dark:text-amber-400/80 dark:hover:text-amber-300"
+                  ? "bg-white dark:bg-[#1b2232] text-amber-700 dark:text-amber-400 shadow-xs"
+                  : "text-[#51636c] dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-300"
               }`}
             >
-              <Crown className="w-3.5 h-3.5 text-amber-500" />
+              <Crown className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               <span>Superadmin</span>
             </button>
           </div>
@@ -471,11 +458,11 @@ export const LoginView: React.FC<LoginViewProps> = ({
           {activeTab === "login" && (
             <form onSubmit={handleEmailLogin} className="space-y-3.5">
               <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                <label className="block text-[11px] font-semibold text-[#1f3038] dark:text-slate-300 uppercase tracking-wider">
                   Alamat Email Guru *
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#51636c] dark:text-slate-400">
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
@@ -484,14 +471,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     placeholder="nama.guru@sekolah.sch.id / belajar.id"
-                    className="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-950/70 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 text-xs font-medium outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                    className="w-full pl-9 pr-3 py-2.5 bg-[#f7f9fa] dark:bg-slate-950/70 border border-[#d8e1e6] dark:border-slate-700 rounded-xl text-[#1f3038] dark:text-white placeholder-slate-400 text-xs font-medium outline-none focus:border-[#0d7480] focus:ring-2 focus:ring-[#0d7480]/20"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  <label className="block text-[11px] font-semibold text-[#1f3038] dark:text-slate-300 uppercase tracking-wider">
                     Kata Sandi (Password) *
                   </label>
                   <button
@@ -500,13 +487,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       setForgotEmail(loginEmail);
                       setIsForgotModalOpen(true);
                     }}
-                    className="text-[10.5px] font-semibold text-cyan-600 dark:text-cyan-400 hover:underline cursor-pointer"
+                    className="text-[11px] font-semibold text-[#0d7480] dark:text-teal-400 hover:underline cursor-pointer"
                   >
                     Lupa Password?
                   </button>
                 </div>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#51636c] dark:text-slate-400">
                     <Lock className="w-4 h-4" />
                   </div>
                   <input
@@ -515,15 +502,15 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-9 pr-10 py-2.5 bg-slate-50 dark:bg-slate-950/70 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 text-xs font-medium outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                    className="w-full pl-9 pr-10 py-2.5 bg-[#f7f9fa] dark:bg-slate-950/70 border border-[#d8e1e6] dark:border-slate-700 rounded-xl text-[#1f3038] dark:text-white placeholder-slate-400 text-xs font-medium outline-none focus:border-[#0d7480] focus:ring-2 focus:ring-[#0d7480]/20"
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPassword(!showLoginPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#51636c] hover:text-[#1f3038] dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
                     aria-label={showLoginPassword ? "Sembunyikan password" : "Lihat password"}
                   >
-                    {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4 text-cyan-500" />}
+                    {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4 text-[#0d7480] dark:text-teal-400" />}
                   </button>
                 </div>
               </div>
@@ -531,7 +518,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-2 py-3 px-4 bg-gradient-to-r from-cyan-600 via-indigo-600 to-violet-600 hover:from-cyan-500 hover:via-indigo-500 hover:to-violet-500 text-white font-display font-bold text-xs sm:text-sm rounded-xl shadow-[0_0_20px_rgba(6,182,212,0.35)] active:scale-98 transition-all flex items-center justify-center space-x-2 disabled:opacity-60 cursor-pointer"
+                className="w-full mt-2 py-3 px-4 bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-display font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-colors flex items-center justify-center space-x-2 disabled:opacity-60 cursor-pointer min-h-[44px]"
               >
                 {loading ? (
                   <>
@@ -552,11 +539,11 @@ export const LoginView: React.FC<LoginViewProps> = ({
           {activeTab === "register" && (
             <form onSubmit={handleRegister} className="space-y-3">
               <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                <label className="block text-[11px] font-semibold text-[#1f3038] dark:text-slate-300 uppercase tracking-wider">
                   Nama Lengkap &amp; Gelar Guru *
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#51636c] dark:text-slate-400">
                     <User className="w-4 h-4" />
                   </div>
                   <input
@@ -565,14 +552,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     value={regNamaGuru}
                     onChange={(e) => setRegNamaGuru(e.target.value)}
                     placeholder="Contoh: Dra. Nurul Hidayah, M.Pd."
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-950/70 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 text-xs font-medium outline-none focus:border-cyan-500"
+                    className="w-full pl-9 pr-3 py-2 bg-[#f7f9fa] dark:bg-slate-950/70 border border-[#d8e1e6] dark:border-slate-700 rounded-xl text-[#1f3038] dark:text-white placeholder-slate-400 text-xs font-medium outline-none focus:border-[#0d7480] focus:ring-2 focus:ring-[#0d7480]/20"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  <label className="block text-[10.5px] font-semibold text-[#1f3038] dark:text-slate-300 uppercase tracking-wider">
                     NIP / NUPTK (Opsional)
                   </label>
                   <input
@@ -580,12 +567,12 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     value={regNip}
                     onChange={(e) => setRegNip(e.target.value)}
                     placeholder="19880101 201402 1 002"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/70 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 text-xs font-mono outline-none focus:border-cyan-500"
+                    className="w-full px-3 py-2 bg-[#f7f9fa] dark:bg-slate-950/70 border border-[#d8e1e6] dark:border-slate-700 rounded-xl text-[#1f3038] dark:text-white placeholder-slate-400 text-xs font-mono outline-none focus:border-[#0d7480] focus:ring-2 focus:ring-[#0d7480]/20"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  <label className="block text-[10.5px] font-semibold text-[#1f3038] dark:text-slate-300 uppercase tracking-wider">
                     Mata Pelajaran Utama
                   </label>
                   <input
@@ -593,17 +580,17 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     value={regMapel}
                     onChange={(e) => setRegMapel(e.target.value)}
                     placeholder="Informatika / IPA"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/70 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 text-xs outline-none focus:border-cyan-500"
+                    className="w-full px-3 py-2 bg-[#f7f9fa] dark:bg-slate-950/70 border border-[#d8e1e6] dark:border-slate-700 rounded-xl text-[#1f3038] dark:text-white placeholder-slate-400 text-xs outline-none focus:border-[#0d7480] focus:ring-2 focus:ring-[#0d7480]/20"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                <label className="block text-[11px] font-semibold text-[#1f3038] dark:text-slate-300 uppercase tracking-wider">
                   Nama Satuan Pendidikan / Sekolah *
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#51636c] dark:text-slate-400">
                     <Building2 className="w-4 h-4" />
                   </div>
                   <input
@@ -612,17 +599,17 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     value={regSekolah}
                     onChange={(e) => setRegSekolah(e.target.value)}
                     placeholder="Contoh: SMP Negeri 1 Padang"
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-950/70 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 text-xs font-medium outline-none focus:border-cyan-500"
+                    className="w-full pl-9 pr-3 py-2 bg-[#f7f9fa] dark:bg-slate-950/70 border border-[#d8e1e6] dark:border-slate-700 rounded-xl text-[#1f3038] dark:text-white placeholder-slate-400 text-xs font-medium outline-none focus:border-[#0d7480] focus:ring-2 focus:ring-[#0d7480]/20"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                <label className="block text-[11px] font-semibold text-[#1f3038] dark:text-slate-300 uppercase tracking-wider">
                   Alamat Email Akun Guru *
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#51636c] dark:text-slate-400">
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
@@ -631,14 +618,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
                     placeholder="nama.guru@gmail.com / belajar.id"
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-950/70 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 text-xs font-medium outline-none focus:border-cyan-500"
+                    className="w-full pl-9 pr-3 py-2 bg-[#f7f9fa] dark:bg-slate-950/70 border border-[#d8e1e6] dark:border-slate-700 rounded-xl text-[#1f3038] dark:text-white placeholder-slate-400 text-xs font-medium outline-none focus:border-[#0d7480] focus:ring-2 focus:ring-[#0d7480]/20"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  <label className="block text-[10.5px] font-semibold text-[#1f3038] dark:text-slate-300 uppercase tracking-wider">
                     Buat Password *
                   </label>
                   <div className="relative">
@@ -648,12 +635,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
                       placeholder="Min. 6 digit"
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/70 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 text-xs outline-none focus:border-cyan-500"
+                      className="w-full px-3 py-2 bg-[#f7f9fa] dark:bg-slate-950/70 border border-[#d8e1e6] dark:border-slate-700 rounded-xl text-[#1f3038] dark:text-white placeholder-slate-400 text-xs outline-none focus:border-[#0d7480] focus:ring-2 focus:ring-[#0d7480]/20"
                     />
                     <button
                       type="button"
                       onClick={() => setShowRegPassword(!showRegPassword)}
-                      className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-200"
+                      className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-[#51636c] hover:text-[#1f3038] dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                      aria-label={showRegPassword ? "Sembunyikan password" : "Lihat password"}
                     >
                       {showRegPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     </button>
@@ -661,7 +649,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  <label className="block text-[10.5px] font-semibold text-[#1f3038] dark:text-slate-300 uppercase tracking-wider">
                     Ulangi Password *
                   </label>
                   <input
@@ -670,22 +658,22 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     value={regConfirmPassword}
                     onChange={(e) => setRegConfirmPassword(e.target.value)}
                     placeholder="Ulangi password"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/70 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 text-xs outline-none focus:border-cyan-500"
+                    className="w-full px-3 py-2 bg-[#f7f9fa] dark:bg-slate-950/70 border border-[#d8e1e6] dark:border-slate-700 rounded-xl text-[#1f3038] dark:text-white placeholder-slate-400 text-xs outline-none focus:border-[#0d7480] focus:ring-2 focus:ring-[#0d7480]/20"
                   />
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-cyan-50 dark:bg-cyan-950/40 border border-cyan-200 dark:border-cyan-800/50 text-[10.5px] text-cyan-900 dark:text-cyan-200 leading-relaxed flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
+              <div className="p-2.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/80 dark:border-teal-800/60 text-[11px] text-[#1f3038] dark:text-teal-200 leading-relaxed flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#0d7480] dark:text-teal-400 shrink-0" />
                 <span>
-                  Database terisolasi 100%: Data siswa, nilai, dan perangkat ajar Anda terlindungi dan tidak tercampur dengan guru lain.
+                  Data terisolasi per akun guru: daftar siswa, nilai, dan perangkat ajar Anda tidak tercampur dengan akun lain.
                 </span>
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 px-4 bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-display font-bold text-xs sm:text-sm rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.35)] active:scale-98 transition-all flex items-center justify-center space-x-2 disabled:opacity-60 cursor-pointer"
+                className="w-full py-3 px-4 bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-display font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-colors flex items-center justify-center space-x-2 disabled:opacity-60 cursor-pointer min-h-[44px]"
               >
                 {loading ? (
                   <>
@@ -695,7 +683,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 ) : (
                   <>
                     <UserPlus className="w-4 h-4" />
-                    <span>Daftar Akun &amp; Buka Ruang Kerja Privat</span>
+                    <span>Daftar Akun &amp; Buka Ruang Kerja</span>
                   </>
                 )}
               </button>
@@ -705,37 +693,37 @@ export const LoginView: React.FC<LoginViewProps> = ({
           {/* TAB 3: FORM OTORITAS SUPERADMIN */}
           {activeTab === "superadmin" && (
             <form onSubmit={handleSuperadminLogin} className="space-y-4">
-              <div className="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/15 border border-amber-500/30 flex items-start space-x-3 text-amber-900 dark:text-amber-200 text-xs shadow-inner">
-                <Crown className="w-5 h-5 text-amber-500 shrink-0 mt-0.5 animate-pulse" />
+              <div className="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex items-start space-x-3 text-amber-950 dark:text-amber-200 text-xs">
+                <Crown className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <p className="font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
-                    <span>Otoritas Superadmin &amp; Master Workspace</span>
-                    <span className="text-[9px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 font-mono font-bold border border-amber-500/40">
-                      ROOT ACCESS
+                  <p className="font-semibold text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
+                    <span>Akses Superadmin</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 font-mono font-semibold border border-amber-200 dark:border-amber-700">
+                      ADMIN
                     </span>
                   </p>
-                  <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
-                    Mode ini memberikan wewenang penuh untuk memantau data seluruh guru, menginspeksi workspace antar guru, dan mengatur master database. Hanya akun terdaftar sebagai Superadmin yang dapat masuk.
+                  <p className="text-[11px] leading-relaxed text-[#51636c] dark:text-slate-300">
+                    Untuk memantau daftar akun guru, menginspeksi ruang kerja, dan mengelola pengaturan sistem.
                   </p>
                 </div>
               </div>
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                    Master Passkey Superadmin *
+                  <label className="block text-[11px] font-semibold text-[#1f3038] dark:text-slate-300 uppercase tracking-wider">
+                    Passkey Superadmin *
                   </label>
                   <button
                     type="button"
                     onClick={() => setSuperadminKey(DEFAULT_SUPERADMIN_PASSKEY)}
-                    className="text-[10.5px] text-amber-600 dark:text-amber-400 hover:underline font-mono font-bold cursor-pointer"
-                    title="Gunakan passkey master bawaan"
+                    className="text-[11px] text-amber-700 dark:text-amber-400 hover:underline font-mono font-semibold cursor-pointer"
+                    title="Gunakan passkey bawaan"
                   >
-                    ⚡ Isi Cepat: {DEFAULT_SUPERADMIN_PASSKEY}
+                    Isi Cepat: {DEFAULT_SUPERADMIN_PASSKEY}
                   </button>
                 </div>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-amber-500">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-amber-600 dark:text-amber-400">
                     <ShieldAlert className="w-4 h-4" />
                   </div>
                   <input
@@ -743,15 +731,16 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     required
                     value={superadminKey}
                     onChange={(e) => setSuperadminKey(e.target.value)}
-                    placeholder={`Masukkan Master Passkey (${DEFAULT_SUPERADMIN_PASSKEY})`}
-                    className="w-full pl-9 pr-10 py-2.5 bg-slate-50 dark:bg-slate-950/70 border border-amber-500/30 dark:border-amber-500/40 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 text-xs font-mono font-bold outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/50"
+                    placeholder={`Masukkan Passkey (${DEFAULT_SUPERADMIN_PASSKEY})`}
+                    className="w-full pl-9 pr-10 py-2.5 bg-[#f7f9fa] dark:bg-slate-950/70 border border-amber-300 dark:border-amber-700/60 rounded-xl text-[#1f3038] dark:text-white placeholder-slate-400 text-xs font-mono font-semibold outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-500/20"
                   />
                   <button
                     type="button"
                     onClick={() => setShowSuperadminKey(!showSuperadminKey)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-amber-500 cursor-pointer"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#51636c] hover:text-amber-700 dark:text-slate-400 dark:hover:text-amber-400 cursor-pointer"
+                    aria-label={showSuperadminKey ? "Sembunyikan passkey" : "Lihat passkey"}
                   >
-                    {showSuperadminKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4 text-amber-500" />}
+                    {showSuperadminKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
                   </button>
                 </div>
               </div>
@@ -759,90 +748,90 @@ export const LoginView: React.FC<LoginViewProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-2 py-3 px-4 bg-gradient-to-r from-amber-600 via-orange-600 to-amber-500 hover:from-amber-500 hover:to-orange-500 text-white font-display font-bold text-xs sm:text-sm rounded-xl shadow-[0_0_25px_rgba(245,158,11,0.4)] active:scale-98 transition-all flex items-center justify-center space-x-2 disabled:opacity-60 cursor-pointer"
+                className="w-full mt-2 py-3 px-4 bg-amber-600 hover:bg-amber-700 dark:bg-amber-600 dark:hover:bg-amber-500 text-white font-display font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-colors flex items-center justify-center space-x-2 disabled:opacity-60 cursor-pointer min-h-[44px]"
               >
                 {loading ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Mengautentikasi Hak Akses Root...</span>
+                    <span>Memverifikasi Akses...</span>
                   </>
                 ) : (
                   <>
-                    <Crown className="w-4 h-4 text-amber-200" />
-                    <span>Buka Hak Akses Penuh Superadmin</span>
+                    <Crown className="w-4 h-4" />
+                    <span>Masuk sebagai Superadmin</span>
                   </>
                 )}
               </button>
 
-              <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-slate-400 pt-2">
-                <div className="flex-1 h-px bg-slate-200 dark:bg-white/10" />
+              <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-[#51636c] dark:text-slate-400 pt-2">
+                <div className="flex-1 h-px bg-[#d8e1e6] dark:bg-slate-800" />
                 <span>atau jika menghubungkan Firebase Cloud</span>
-                <div className="flex-1 h-px bg-slate-200 dark:bg-white/10" />
+                <div className="flex-1 h-px bg-[#d8e1e6] dark:bg-slate-800" />
               </div>
 
               <button
                 type="button"
                 onClick={() => runSuperadminLogin("google")}
                 disabled={loading}
-                className="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-amber-500/40 text-xs font-semibold flex items-center justify-center space-x-2 transition-all cursor-pointer active:scale-98 disabled:opacity-60"
+                className="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-[#f7f9fa] dark:bg-slate-900 dark:hover:bg-slate-800 text-[#1f3038] dark:text-slate-100 border border-[#d8e1e6] dark:border-slate-700 text-xs font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
               >
-                <Crown className="w-4 h-4 text-amber-500" />
+                <Crown className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <span>Masuk Superadmin dengan Google</span>
               </button>
             </form>
           )}
 
           {/* Quick Instant Demo / Guest Mode Divider */}
-          <div className="pt-2 border-t border-slate-200 dark:border-white/10">
+          <div className="pt-2 border-t border-[#d8e1e6] dark:border-slate-800">
             <button
               type="button"
               onClick={handleGuestLogin}
               disabled={loading}
-              className="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10 text-xs font-semibold flex items-center justify-center space-x-2 transition-all cursor-pointer active:scale-98"
+              className="w-full py-2.5 px-3 rounded-xl bg-[#ecf0f2] hover:bg-[#dfe6ea] dark:bg-slate-800/70 dark:hover:bg-slate-800 text-[#1f3038] dark:text-slate-200 border border-[#d8e1e6] dark:border-slate-700 text-xs font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer min-h-[44px]"
             >
-              <Compass className="w-4 h-4 text-amber-500" />
+              <Compass className="w-4 h-4 text-[#0d7480] dark:text-teal-400" />
               <span>Masuk sebagai Guru Tamu (Mode Cepat &amp; Demo)</span>
-              <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+              <ArrowRight className="w-3.5 h-3.5 text-[#51636c] dark:text-slate-400" />
             </button>
           </div>
         </div>
 
         {/* Footer Credit & Security */}
-        <div className="text-center text-[11px] font-mono text-slate-600 dark:text-slate-400 space-y-1">
-          <div className="flex items-center justify-center space-x-2">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Multi-Tenant Architecture &bull; Deep Learning OS 2026</span>
+        <div className="text-center text-[11px] text-[#51636c] dark:text-slate-400 space-y-1">
+          <div className="flex items-center justify-center space-x-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#0d7480] dark:text-teal-400" />
+            <span>EduFutura AI &bull; Sistem Administrasi Guru</span>
           </div>
-          <p>EduFutura AI &copy; Hak Cipta Dilindungi</p>
         </div>
       </div>
 
       {/* MODAL LUPA PASSWORD */}
       {isForgotModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-white/10">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+          <div className="bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#d8e1e6] dark:border-slate-800">
               <div className="flex items-center space-x-2">
-                <KeyRound className="w-5 h-5 text-cyan-500" />
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white font-display">
+                <KeyRound className="w-5 h-5 text-[#0d7480] dark:text-teal-400" />
+                <h3 className="font-bold text-sm text-[#1f3038] dark:text-white font-display">
                   Reset Password Akun Guru
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsForgotModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+                className="text-[#51636c] hover:text-[#1f3038] dark:text-slate-400 dark:hover:text-white cursor-pointer"
+                aria-label="Tutup modal reset password"
               >
                 ✕
               </button>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-[#51636c] dark:text-slate-400 leading-relaxed">
               Masukkan alamat email yang terdaftar. Kami akan mengirimkan tautan untuk mengatur ulang kata sandi Anda.
             </p>
 
             {forgotStatus && (
-              <div className="p-3 bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-200 dark:border-cyan-800 text-xs text-cyan-800 dark:text-cyan-200 rounded-xl leading-relaxed">
+              <div className="p-3 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-xs text-teal-900 dark:text-teal-200 rounded-xl leading-relaxed">
                 {forgotStatus}
               </div>
             )}
@@ -854,21 +843,21 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 value={forgotEmail}
                 onChange={(e) => setForgotEmail(e.target.value)}
                 placeholder="nama.guru@sekolah.sch.id"
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 rounded-xl text-xs outline-none focus:border-cyan-500 text-slate-900 dark:text-white"
+                className="w-full px-3 py-2 bg-[#f7f9fa] dark:bg-slate-950 border border-[#d8e1e6] dark:border-slate-700 rounded-xl text-xs outline-none focus:border-[#0d7480] focus:ring-2 focus:ring-[#0d7480]/20 text-[#1f3038] dark:text-white"
               />
 
               <div className="flex items-center justify-end space-x-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setIsForgotModalOpen(false)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 cursor-pointer"
+                  className="px-3 py-2 rounded-lg border border-[#d8e1e6] dark:border-slate-700 text-xs font-medium text-[#51636c] dark:text-slate-300 hover:bg-[#ecf0f2] dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Tutup
                 </button>
                 <button
                   type="submit"
                   disabled={forgotLoading}
-                  className="px-4 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {forgotLoading ? "Mengirim..." : "Kirim Tautan Reset"}
                 </button>

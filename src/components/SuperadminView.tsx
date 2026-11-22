@@ -248,16 +248,16 @@ export const SuperadminView: React.FC<SuperadminViewProps> = ({
     <div className="space-y-6 pb-12 animate-fade-in font-sans">
       {/* Top Banner: Active Inspected Teacher Alert */}
       {activeInspectedTeacher && (
-        <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-amber-500/20 border-2 border-amber-500/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_0_30px_rgba(245,158,11,0.25)] animate-pulse-laser">
+        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shadow-md shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shrink-0">
               <Eye className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
                 Mode Inspeksi Workspace Aktif
               </p>
-              <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+              <h4 className="text-sm sm:text-base font-bold text-[#1f3038] dark:text-white">
                 Sedang Mengakses: {activeInspectedTeacher.displayName} &bull; {activeInspectedTeacher.sekolah || "Sekolah"}
               </h4>
             </div>
@@ -266,53 +266,48 @@ export const SuperadminView: React.FC<SuperadminViewProps> = ({
           <button
             type="button"
             onClick={() => handleInspect(activeInspectedTeacher)}
-            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center space-x-1.5 shrink-0"
+            className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs transition-colors cursor-pointer flex items-center justify-center space-x-1.5 shrink-0 min-h-[40px]"
           >
-            <span>Kembali ke Master Workspace</span>
+            <span>Kembali ke Workspace Utama</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {/* Superadmin Hero Card */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-slate-950 to-indigo-950 border border-amber-500/30 p-6 sm:p-8 shadow-2xl text-white">
-        {/* Glow ambient decorations */}
-        <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 w-60 h-60 bg-violet-600/15 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-mono font-bold tracking-wide">
-              <Crown className="w-4 h-4 text-amber-400 animate-pulse" />
-              <span>SUPERADMIN ROOT AUTHORITY &bull; MASTER WORKSPACE</span>
+      <div className="rounded-2xl bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 p-6 sm:p-7 shadow-xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2.5 max-w-2xl">
+            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-semibold">
+              <Crown className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <span>Superadmin &bull; Panel Kontrol</span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-display font-black tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#1f3038] dark:text-white">
               Pusat Kontrol Superadmin
             </h1>
 
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Selamat datang, <span className="font-bold text-amber-400">{currentUser.displayName}</span>. 
-              Sebagai Administrator Utama, Anda memiliki hak akses penuh untuk mengawasi semua guru terdaftar, 
-              menginspeksi ruang kerja mereka, mengekspor backup master, serta mengatur otoritas sistem.
+            <p className="text-xs sm:text-sm text-[#51636c] dark:text-slate-400 leading-relaxed">
+              Selamat datang, <span className="font-semibold text-[#1f3038] dark:text-white">{currentUser.displayName}</span>.
+              Pantau daftar guru terdaftar, inspeksi ruang kerja, ekspor cadangan JSON, dan kelola hak akses sistem.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={handleRefresh}
               disabled={refreshing}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white text-xs font-bold transition-all flex items-center space-x-2 cursor-pointer disabled:opacity-50"
+              className="px-4 py-2.5 rounded-xl bg-[#ecf0f2] hover:bg-[#dfe6ea] dark:bg-slate-800 dark:hover:bg-slate-700 border border-[#d8e1e6] dark:border-slate-700 text-[#1f3038] dark:text-slate-100 text-xs font-semibold transition-colors flex items-center space-x-2 cursor-pointer disabled:opacity-50 min-h-[42px]"
             >
-              <RefreshCw className={`w-4 h-4 text-cyan-400 ${refreshing ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-4 h-4 text-[#0d7480] dark:text-teal-400 ${refreshing ? "animate-spin" : ""}`} />
               <span>Segarkan Data</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportBackup}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/30 transition-all flex items-center space-x-2 cursor-pointer active:scale-95"
+              className="px-4 py-2.5 rounded-xl bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-xs shadow-xs transition-colors flex items-center space-x-2 cursor-pointer min-h-[42px]"
             >
               <Download className="w-4 h-4" />
               <span>Ekspor Backup JSON</span>
@@ -324,60 +319,60 @@ export const SuperadminView: React.FC<SuperadminViewProps> = ({
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Metric 1: Total Guru */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 shadow-sm relative overflow-hidden group hover:border-amber-500/40 transition-all">
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <p className="text-[11px] font-semibold text-[#51636c] dark:text-slate-400 uppercase tracking-wider">
                 Total Guru Terdaftar
               </p>
-              <h3 className="text-2xl sm:text-3xl font-display font-black text-slate-900 dark:text-white mt-1">
-                {teachers.length} <span className="text-xs font-normal text-slate-400">Akun</span>
+              <h3 className="text-2xl sm:text-3xl font-display font-bold text-[#1f3038] dark:text-white mt-1 tabular-nums">
+                {teachers.length} <span className="text-xs font-normal text-[#51636c] dark:text-slate-400">Akun</span>
               </h3>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center font-bold">
-              <Users className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-[#0d7480] dark:text-teal-400 flex items-center justify-center">
+              <Users className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-3 flex items-center text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold space-x-1">
+          <div className="mt-3 flex items-center text-[11px] text-emerald-600 dark:text-emerald-400 font-medium space-x-1">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Workspace multi-tenant aktif</span>
+            <span>Isolasi akun guru aktif</span>
           </div>
         </div>
 
         {/* Metric 2: Superadmin Count */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 shadow-sm relative overflow-hidden group hover:border-violet-500/40 transition-all">
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <p className="text-[11px] font-semibold text-[#51636c] dark:text-slate-400 uppercase tracking-wider">
                 Pengelola Superadmin
               </p>
-              <h3 className="text-2xl sm:text-3xl font-display font-black text-slate-900 dark:text-white mt-1">
-                {teachers.filter(t => t.role === "superadmin").length || 1} <span className="text-xs font-normal text-slate-400">Otoritas</span>
+              <h3 className="text-2xl sm:text-3xl font-display font-bold text-[#1f3038] dark:text-white mt-1 tabular-nums">
+                {teachers.filter(t => t.role === "superadmin").length || 1} <span className="text-xs font-normal text-[#51636c] dark:text-slate-400">Otoritas</span>
               </h3>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-violet-500/10 text-violet-500 flex items-center justify-center font-bold">
-              <Crown className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <Crown className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-3 flex items-center text-[11px] text-cyan-600 dark:text-cyan-400 font-semibold space-x-1">
+          <div className="mt-3 flex items-center text-[11px] text-[#0d7480] dark:text-teal-400 font-medium space-x-1">
             <ShieldAlert className="w-3.5 h-3.5" />
-            <span>Full Root Access</span>
+            <span>Akses Penuh Pengelola</span>
           </div>
         </div>
 
         {/* Metric 3: Database Engine */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 shadow-sm relative overflow-hidden group hover:border-cyan-500/40 transition-all">
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Status Cloud Database
+              <p className="text-[11px] font-semibold text-[#51636c] dark:text-slate-400 uppercase tracking-wider">
+                Status Penyimpanan
               </p>
-              <h3 className="text-lg sm:text-xl font-display font-black text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-                Firestore Online
+              <h3 className="text-lg sm:text-xl font-display font-bold text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                Aktif
               </h3>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center font-bold">
+            <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <Database className="w-6 h-6" />
             </div>
           </div>

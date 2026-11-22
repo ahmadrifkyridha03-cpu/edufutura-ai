@@ -157,22 +157,22 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
       </div>
 
       {/* Kartu Backup & Salinan Data Penilaian (.JSON & Google Drive) */}
-      <div className="bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-blue-500/10 dark:from-purple-950/40 dark:via-indigo-950/40 dark:to-blue-950/40 rounded-2xl p-5 border border-purple-200 dark:border-purple-800/60 shadow-xs">
+      <div className="bg-white dark:bg-[#131824] rounded-2xl p-5 border border-[#d8e1e6] dark:border-slate-800 shadow-xs">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="p-3 bg-purple-600 text-white rounded-xl shadow-md shrink-0">
+            <div className="p-3 bg-teal-50 dark:bg-teal-950/50 text-[#0d7480] dark:text-teal-400 rounded-xl border border-teal-200/80 dark:border-teal-800 shrink-0">
               <HardDrive className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-800 dark:text-white">
-                  Cadangan & Salinan Data Penilaian (.JSON & Google Drive)
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-bold text-[#1f3038] dark:text-white">
+                  Cadangan &amp; Salinan Data Penilaian (.JSON &amp; Google Drive)
                 </h3>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-700">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-50 dark:bg-teal-950/60 text-[#0d7480] dark:text-teal-300 border border-teal-200 dark:border-teal-800">
                   <Cloud className="w-3 h-3" /> Backup Mandiri
                 </span>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 max-w-2xl leading-relaxed">
+              <p className="text-xs text-[#51636c] dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
                 Unduh salinan file <code>.json</code> seluruh data penilaian (Sumatif 50%, UTS 35%, UAS 15%) ke komputer/HP lokal Anda, simpan ke Google Drive pribadi, atau pulihkan data kapan saja.
               </p>
             </div>
@@ -181,10 +181,10 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
           <button
             type="button"
             onClick={() => setIsBackupModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm shrink-0 transition-all cursor-pointer bg-purple-600 hover:bg-purple-700 text-white active:scale-95"
+            className="px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs shrink-0 transition-colors cursor-pointer bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white min-h-[42px]"
           >
             <HardDrive className="w-4 h-4" />
-            <span>Buka Pusat Backup & Restore</span>
+            <span>Buka Pusat Backup &amp; Restore</span>
           </button>
         </div>
       </div>

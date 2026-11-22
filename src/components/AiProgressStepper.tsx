@@ -62,38 +62,38 @@ export const AiProgressStepper: React.FC<AiProgressStepperProps> = ({
   const percentage = Math.min(95, Math.round(((secondsElapsed + 1) / estimatedSeconds) * 100));
 
   return (
-    <div className="w-full p-5 sm:p-7 rounded-2xl bg-white/80 dark:bg-slate-900/90 border border-cyan-500/30 dark:border-cyan-500/40 shadow-[0_10px_35px_rgba(6,182,212,0.15)] backdrop-blur-xl space-y-5 transition-all">
+    <div className="w-full p-5 sm:p-7 rounded-2xl bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 shadow-sm space-y-5 transition-colors">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200 dark:border-white/10">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#d8e1e6] dark:border-slate-800">
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center text-white shadow-[0_0_15px_rgba(6,182,212,0.4)] shrink-0">
-            <Sparkles className="w-5 h-5 animate-pulse" />
+          <div className="w-10 h-10 rounded-xl bg-[#0d7480] dark:bg-teal-600 flex items-center justify-center text-white shrink-0">
+            <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white font-display flex items-center gap-2">
-              <span>{overallProgress || "Kecerdasan Artifisial Sedang Menyusun Dokumen..."}</span>
+            <h4 className="font-bold text-sm sm:text-base text-[#1f3038] dark:text-white font-display flex items-center gap-2">
+              <span>{overallProgress || "Asisten AI Sedang Menyusun Dokumen..."}</span>
             </h4>
-            <p className="text-[11px] text-slate-500 dark:text-cyan-300/80 font-mono">
-              Deep Learning Engine &bull; Kurikulum Merdeka v2.4
+            <p className="text-[11px] text-[#51636c] dark:text-slate-400">
+              Kurikulum Merdeka &bull; Pendekatan Deep Learning
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 self-end sm:self-auto font-mono text-xs">
-          <div className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            <Clock className="w-3.5 h-3.5 text-cyan-500" />
-            <span>{secondsElapsed}s</span>
+        <div className="flex items-center gap-3 self-end sm:self-auto font-mono text-xs tabular-nums">
+          <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#ecf0f2] dark:bg-slate-800 text-[#1f3038] dark:text-slate-300 border border-[#d8e1e6] dark:border-slate-700">
+            <Clock className="w-3.5 h-3.5 text-[#0d7480] dark:text-teal-400" />
+            <span>{secondsElapsed}d</span>
           </div>
-          <span className="font-bold text-cyan-600 dark:text-cyan-400 font-mono">
+          <span className="font-bold text-[#0d7480] dark:text-teal-400 font-mono">
             {percentage}%
           </span>
         </div>
       </div>
 
-      {/* Animated Gradient Progress Bar */}
-      <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden relative shadow-inner">
+      {/* Progress Bar */}
+      <div className="w-full bg-[#ecf0f2] dark:bg-slate-800 rounded-full h-2 overflow-hidden relative">
         <div
-          className="h-full bg-gradient-to-r from-cyan-500 via-indigo-500 to-purple-600 transition-all duration-700 ease-out rounded-full shadow-[0_0_12px_rgba(6,182,212,0.6)]"
+          className="h-full bg-[#0d7480] dark:bg-teal-500 transition-all duration-700 ease-out rounded-full"
           style={{ width: `${percentage}%` }}
         />
       </div>
@@ -108,46 +108,46 @@ export const AiProgressStepper: React.FC<AiProgressStepperProps> = ({
           return (
             <div
               key={step.id}
-              className={`p-3.5 rounded-xl border transition-all flex flex-col justify-between ${
+              className={`p-3.5 rounded-xl border transition-colors flex flex-col justify-between ${
                 isCurrent
-                  ? "bg-cyan-50/80 dark:bg-cyan-950/30 border-cyan-500 dark:border-cyan-400 ring-2 ring-cyan-500/20 shadow-md"
+                  ? "bg-teal-50/70 dark:bg-teal-950/30 border-[#0d7480] dark:border-teal-500"
                   : isDone
-                  ? "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-500/30 dark:border-emerald-500/30 opacity-90"
-                  : "bg-slate-50/40 dark:bg-slate-900/40 border-slate-200 dark:border-white/5 opacity-50"
+                  ? "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-500/30 opacity-90"
+                  : "bg-[#f7f9fa] dark:bg-slate-900/40 border-[#d8e1e6] dark:border-slate-800 opacity-60"
               }`}
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
                     isCurrent
-                      ? "bg-cyan-100 dark:bg-cyan-900/60 text-cyan-800 dark:text-cyan-200"
+                      ? "bg-teal-100 dark:bg-teal-900/60 text-[#0d7480] dark:text-teal-200"
                       : isDone
                       ? "bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200"
-                      : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                      : "bg-[#ecf0f2] dark:bg-slate-800 text-[#51636c] dark:text-slate-400"
                   }`}>
                     Tahap {idx + 1}
                   </span>
 
                   {isDone ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   ) : isCurrent ? (
-                    <Loader2 className="w-4 h-4 text-cyan-500 animate-spin shrink-0" />
+                    <Loader2 className="w-4 h-4 text-[#0d7480] dark:text-teal-400 animate-spin shrink-0" />
                   ) : (
                     <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-700" />
                   )}
                 </div>
 
-                <h5 className="font-bold text-xs text-slate-900 dark:text-white leading-snug">
+                <h5 className="font-bold text-xs text-[#1f3038] dark:text-white leading-snug">
                   {step.title}
                 </h5>
-                <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                <p className="text-[11px] text-[#51636c] dark:text-slate-400 leading-relaxed">
                   {step.desc}
                 </p>
               </div>
 
               <div className="mt-2 text-[10px] font-mono font-semibold">
-                {isDone && <span className="text-emerald-600 dark:text-emerald-400">✓ Selesai Terverifikasi</span>}
-                {isCurrent && <span className="text-cyan-600 dark:text-cyan-400 animate-pulse">⚡ Sedang Disusun...</span>}
+                {isDone && <span className="text-emerald-600 dark:text-emerald-400">✓ Selesai</span>}
+                {isCurrent && <span className="text-[#0d7480] dark:text-teal-400">Sedang disusun...</span>}
                 {isPending && <span className="text-slate-400 dark:text-slate-600">Menunggu antrean...</span>}
               </div>
             </div>

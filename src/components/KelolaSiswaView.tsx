@@ -330,58 +330,55 @@ export const KelolaSiswaView: React.FC<KelolaSiswaViewProps> = ({ siswaList }) =
 
   return (
     <div className="space-y-6">
-      {/* Overview Stats Bar - Futuristic Glass HUD */}
+      {/* Overview Stats Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="glass-card glass-card-hover p-4 rounded-2xl relative overflow-hidden group">
-          <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-cyan-500/10 rounded-full blur-xl group-hover:bg-cyan-500/20 transition-all"></div>
-          <div className="flex items-center justify-between relative z-10">
+        <div className="bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 p-4 rounded-2xl shadow-xs">
+          <div className="flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-cyan-400/80 font-mono">
-                // TOTAL_SISWA_TERDAFTAR
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#51636c] dark:text-slate-400">
+                Total Siswa Terdaftar
               </p>
-              <h3 className="text-2xl font-black text-slate-800 dark:text-white mt-1 font-display tracking-tight flex items-baseline gap-1.5">
-                {siswaList.length} 
-                <span className="text-xs font-semibold text-slate-400 dark:text-slate-400 font-sans">Siswa Aktif</span>
+              <h3 className="text-2xl font-bold text-[#1f3038] dark:text-white mt-1 font-display tracking-tight flex items-baseline gap-1.5 tabular-nums">
+                {siswaList.length}
+                <span className="text-xs font-medium text-[#51636c] dark:text-slate-400 font-sans">Siswa Aktif</span>
               </h3>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-cyan-500/10 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 flex items-center justify-center shadow-xs">
-              <Users className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-[#0d7480] dark:text-teal-400 border border-teal-200/80 dark:border-teal-800 flex items-center justify-center">
+              <Users className="w-5 h-5" />
             </div>
           </div>
         </div>
 
-        <div className="glass-card glass-card-hover p-4 rounded-2xl relative overflow-hidden group">
-          <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-violet-500/10 rounded-full blur-xl group-hover:bg-violet-500/20 transition-all"></div>
-          <div className="flex items-center justify-between relative z-10">
+        <div className="bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 p-4 rounded-2xl shadow-xs">
+          <div className="flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-violet-400/80 font-mono">
-                // ROMBEL_TERSTRUKTUR
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#51636c] dark:text-slate-400">
+                Rombongan Belajar
               </p>
-              <h3 className="text-2xl font-black text-slate-800 dark:text-white mt-1 font-display tracking-tight flex items-baseline gap-1.5">
-                {kelasOptions.length} 
-                <span className="text-xs font-semibold text-slate-400 dark:text-slate-400 font-sans">Rombongan Belajar</span>
+              <h3 className="text-2xl font-bold text-[#1f3038] dark:text-white mt-1 font-display tracking-tight flex items-baseline gap-1.5 tabular-nums">
+                {kelasOptions.length}
+                <span className="text-xs font-medium text-[#51636c] dark:text-slate-400 font-sans">Kelas</span>
               </h3>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-violet-500/10 dark:bg-violet-500/20 text-violet-600 dark:text-violet-400 border border-violet-500/30 flex items-center justify-center shadow-xs">
-              <GraduationCap className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-400 border border-sky-200/80 dark:border-sky-800 flex items-center justify-center">
+              <GraduationCap className="w-5 h-5" />
             </div>
           </div>
         </div>
 
-        <div className="glass-card glass-card-hover p-4 rounded-2xl relative overflow-hidden group">
-          <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl group-hover:bg-emerald-500/20 transition-all"></div>
-          <div className="flex items-center justify-between relative z-10">
+        <div className="bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 p-4 rounded-2xl shadow-xs">
+          <div className="flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-emerald-400/80 font-mono">
-                // SYNC_STATUS_CLOUD
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#51636c] dark:text-slate-400">
+                Status Penyimpanan
               </p>
               <div className="flex items-center gap-2 mt-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]"></span>
-                <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 font-mono">FIRESTORE_ONLINE</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Tersimpan Otomatis</span>
               </div>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center shadow-xs">
-              <Database className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800 flex items-center justify-center">
+              <Database className="w-5 h-5" />
             </div>
           </div>
         </div>

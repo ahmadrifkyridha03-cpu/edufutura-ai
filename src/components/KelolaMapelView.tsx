@@ -96,7 +96,7 @@ export const KelolaMapelView: React.FC<KelolaMapelViewProps> = ({ mapelList }) =
       return { 
         icon: FlaskConical, 
         cat: "Sains Alamiah", 
-        badgeBg: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20" 
+        badgeBg: "bg-teal-500/10 text-[#0d7480] dark:text-teal-400 border-teal-500/20" 
       };
     }
     if (n.includes("seni") || n.includes("budaya") || n.includes("musik") || n.includes("rupa")) {
@@ -232,52 +232,49 @@ export const KelolaMapelView: React.FC<KelolaMapelViewProps> = ({ mapelList }) =
 
   return (
     <div className="space-y-6">
-      {/* Overview Stats Bar HUD */}
+      {/* Overview Stats Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="glass-card glass-card-hover p-4 rounded-2xl relative overflow-hidden group">
-          <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-cyan-500/10 rounded-full blur-xl group-hover:bg-cyan-500/20 transition-all"></div>
-          <div className="flex items-center justify-between relative z-10">
+        <div className="bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 p-4 rounded-2xl shadow-xs">
+          <div className="flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-cyan-400/80 font-mono">
-                // TOTAL_MAPEL_AKTIF
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#51636c] dark:text-slate-400">
+                Total Mapel Aktif
               </p>
-              <h3 className="text-2xl font-black text-slate-800 dark:text-white mt-1 font-display tracking-tight flex items-baseline gap-1.5">
-                {mapelList.length} 
-                <span className="text-xs font-semibold text-slate-400 dark:text-slate-400 font-sans">Mata Pelajaran</span>
+              <h3 className="text-2xl font-bold text-[#1f3038] dark:text-white mt-1 font-display tracking-tight flex items-baseline gap-1.5 tabular-nums">
+                {mapelList.length}
+                <span className="text-xs font-medium text-[#51636c] dark:text-slate-400 font-sans">Mata Pelajaran</span>
               </h3>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-cyan-500/10 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 flex items-center justify-center shadow-xs">
-              <BookOpen className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-[#0d7480] dark:text-teal-400 border border-teal-200/80 dark:border-teal-800 flex items-center justify-center">
+              <BookOpen className="w-5 h-5" />
             </div>
           </div>
         </div>
 
-        <div className="glass-card glass-card-hover p-4 rounded-2xl relative overflow-hidden group">
-          <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-violet-500/10 rounded-full blur-xl group-hover:bg-violet-500/20 transition-all"></div>
-          <div className="flex items-center justify-between relative z-10">
+        <div className="bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 p-4 rounded-2xl shadow-xs">
+          <div className="flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-violet-400/80 font-mono">
-                // SEMESTER_BERJALAN
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#51636c] dark:text-slate-400">
+                Semester Berjalan
               </p>
-              <h3 className="text-2xl font-black text-slate-800 dark:text-white mt-1 font-display tracking-tight flex items-baseline gap-1.5">
-                {semester} 
-                <span className="text-xs font-semibold text-slate-400 dark:text-slate-400 font-sans">Kurikulum Merdeka</span>
+              <h3 className="text-2xl font-bold text-[#1f3038] dark:text-white mt-1 font-display tracking-tight flex items-baseline gap-1.5">
+                {semester}
+                <span className="text-xs font-medium text-[#51636c] dark:text-slate-400 font-sans">Kurikulum Merdeka</span>
               </h3>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-violet-500/10 dark:bg-violet-500/20 text-violet-600 dark:text-violet-400 border border-violet-500/30 flex items-center justify-center shadow-xs">
-              <Compass className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-400 border border-sky-200/80 dark:border-sky-800 flex items-center justify-center">
+              <Compass className="w-5 h-5" />
             </div>
           </div>
         </div>
 
-        <div className="glass-card glass-card-hover p-4 rounded-2xl relative overflow-hidden group">
-          <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl group-hover:bg-emerald-500/20 transition-all"></div>
-          <div className="flex items-center justify-between relative z-10">
+        <div className="bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 p-4 rounded-2xl shadow-xs">
+          <div className="flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-emerald-400/80 font-mono">
-                // TAHUN_AKADEMIK
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#51636c] dark:text-slate-400">
+                Tahun Akademik
               </p>
-              <h3 className="text-2xl font-black text-slate-800 dark:text-white mt-1 font-mono tracking-tight flex items-baseline gap-1.5">
+              <h3 className="text-2xl font-bold text-[#1f3038] dark:text-white mt-1 font-mono tracking-tight flex items-baseline gap-1.5 tabular-nums">
                 {tahunAjaran}
               </h3>
             </div>

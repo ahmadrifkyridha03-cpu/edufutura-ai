@@ -1514,10 +1514,10 @@ export const InputPenilaianView: React.FC<InputPenilaianViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsBackupModalOpen(true)}
-                className="px-3.5 py-2.5 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs"
+                className="px-3.5 py-2.5 bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/60 dark:hover:bg-teal-900 text-[#0d7480] dark:text-teal-300 border border-teal-200 dark:border-teal-800 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
                 title="Cadangkan seluruh data nilai ke file .JSON atau simpan ke Google Drive pribadi"
               >
-                <HardDrive className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                <HardDrive className="w-4 h-4 text-[#0d7480] dark:text-teal-400" />
                 <span>Backup Data (.JSON / Drive)</span>
               </button>
             </div>
@@ -1611,9 +1611,9 @@ export const InputPenilaianView: React.FC<InputPenilaianViewProps> = ({
                   {/* Header Group UAS */}
                   <th 
                     colSpan={1} 
-                    className="p-2.5 text-center bg-purple-800 border-r border-purple-700 text-white font-black"
+                    className="p-2.5 text-center bg-sky-800 border-r border-sky-700 text-white font-black"
                   >
-                    🎓 UAS (15%)
+                    UAS (15%)
                   </th>
 
                   {/* Header Group Nilai Tambah */}
@@ -1666,7 +1666,7 @@ export const InputPenilaianView: React.FC<InputPenilaianViewProps> = ({
                   </th>
 
                   {/* UAS */}
-                  <th className="p-2 text-center min-w-[95px] border-r border-slate-300 dark:border-slate-700 bg-purple-50 dark:bg-purple-950/40 text-purple-950 dark:text-purple-200">
+                  <th className="p-2 text-center min-w-[95px] border-r border-slate-300 dark:border-slate-700 bg-sky-50 dark:bg-sky-950/40 text-sky-950 dark:text-sky-200">
                     Nilai UAS
                   </th>
 
@@ -1798,7 +1798,7 @@ export const InputPenilaianView: React.FC<InputPenilaianViewProps> = ({
                         </td>
 
                         {/* Editable Input UAS */}
-                        <td className="p-1.5 text-center border-r border-slate-300 dark:border-slate-700 bg-purple-50/30">
+                        <td className="p-1.5 text-center border-r border-slate-300 dark:border-slate-700 bg-sky-50/30">
                           <input
                             type="number"
                             min="0"
@@ -1806,7 +1806,7 @@ export const InputPenilaianView: React.FC<InputPenilaianViewProps> = ({
                             placeholder="0"
                             value={studentMap["UAS"] !== undefined ? studentMap["UAS"] : ""}
                             onChange={(e) => handleMasterGradeChange(s.id, "UAS", e.target.value)}
-                            className="w-16 text-center px-1.5 py-1 text-xs font-bold border rounded-lg bg-white dark:bg-slate-900 border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-300 outline-none focus:border-purple-500"
+                            className="w-16 text-center px-1.5 py-1 text-xs font-bold border rounded-lg bg-white dark:bg-slate-900 border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 outline-none focus:border-sky-500"
                           />
                         </td>
 
@@ -2234,8 +2234,8 @@ export const InputPenilaianView: React.FC<InputPenilaianViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setKategoriUtama("uas")}
-                  className={`py-1 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    kategoriUtama === "uas" ? "bg-purple-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100"
+                  className={`py-1 px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    kategoriUtama === "uas" ? "bg-[#0d7480] text-white shadow-xs" : "text-slate-600 hover:bg-slate-100"
                   }`}
                 >
                   UAS (15%)
@@ -2376,10 +2376,10 @@ export const InputPenilaianView: React.FC<InputPenilaianViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsBackupModalOpen(true)}
-                className="px-3.5 py-2.5 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                className="px-3.5 py-2.5 bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/60 dark:hover:bg-teal-900 text-[#0d7480] dark:text-teal-300 border border-teal-200 dark:border-teal-800 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                 title="Cadangkan data penilaian leger ke file .JSON atau Google Drive"
               >
-                <HardDrive className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                <HardDrive className="w-4 h-4 text-[#0d7480] dark:text-teal-400" />
                 <span>Backup (.JSON / Drive)</span>
               </button>
             </div>
@@ -2460,9 +2460,9 @@ export const InputPenilaianView: React.FC<InputPenilaianViewProps> = ({
 
                   <th 
                     colSpan={1} 
-                    className="p-2.5 text-center bg-purple-800 border-r border-purple-700 text-white font-black"
+                    className="p-2.5 text-center bg-sky-800 border-r border-sky-700 text-white font-black"
                   >
-                    🎓 UAS (15%)
+                    UAS (15%)
                   </th>
 
                   <th 
@@ -2515,7 +2515,7 @@ export const InputPenilaianView: React.FC<InputPenilaianViewProps> = ({
                     </div>
                   </th>
 
-                  <th className="p-2.5 text-center min-w-[100px] border-r border-slate-300 dark:border-slate-700 bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200">
+                  <th className="p-2.5 text-center min-w-[100px] border-r border-slate-300 dark:border-slate-700 bg-sky-50 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200">
                     <div className="flex items-center justify-center gap-1">
                       <span>Nilai UAS</span>
                       <button
@@ -2584,7 +2584,7 @@ export const InputPenilaianView: React.FC<InputPenilaianViewProps> = ({
                           {valUts !== null ? valUts : "-"}
                         </td>
 
-                        <td className="p-2.5 text-center font-bold text-purple-700 dark:text-purple-300 border-r border-slate-300 dark:border-slate-700 bg-purple-50/30">
+                        <td className="p-2.5 text-center font-bold text-sky-700 dark:text-sky-300 border-r border-slate-300 dark:border-slate-700 bg-sky-50/30">
                           {valUas !== null ? valUas : "-"}
                         </td>
 

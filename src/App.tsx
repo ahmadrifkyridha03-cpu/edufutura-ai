@@ -359,23 +359,23 @@ export default function App() {
   // Auth Loading State
   if (authLoading) {
     return (
-      <div className={`min-h-screen flex items-center justify-center bg-slate-950 text-white font-sans ${isDarkMode ? "dark" : ""}`}>
-        <div className="flex flex-col items-center space-y-4 animate-pulse">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-[0_0_30px_rgba(6,182,212,0.5)]">
-            <GraduationCap className="w-9 h-9 text-cyan-200" />
+      <div className={`min-h-screen flex items-center justify-center bg-[#f7f9fa] dark:bg-[#0a0d14] text-[#1f3038] dark:text-[#e9edf3] font-sans ${isDarkMode ? "dark" : ""}`}>
+        <div className="flex flex-col items-center space-y-4">
+          <div className="w-12 h-12 rounded-xl bg-[#0d7480] dark:bg-teal-600 flex items-center justify-center text-white">
+            <GraduationCap className="w-6 h-6" />
           </div>
           <div className="text-center">
-            <h2 className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-300 via-white to-violet-300 bg-clip-text text-transparent">
+            <h2 className="text-lg font-display font-bold tracking-tight">
               EduFutura AI
             </h2>
-            <p className="text-xs text-slate-400 font-mono mt-1">Memeriksa Sesi Guru Terenkripsi...</p>
+            <p className="text-xs text-[#51636c] dark:text-slate-400 mt-1">Memeriksa sesi guru...</p>
           </div>
         </div>
       </div>
     );
   }
 
-  // Unauthenticated: Render Futuristic Teacher Login & Registration Portal
+  // Unauthenticated: Render Teacher Login & Registration Portal
   if (!currentUser) {
     return (
       <LoginView
@@ -390,10 +390,10 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen flex bg-slate-50 dark:bg-[#030712] text-slate-800 dark:text-slate-100 font-sans transition-colors relative overflow-hidden ${isDarkMode ? "dark" : ""}`}>
-      {/* Ambient Cybernetic Gradient Orbs */}
-      <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-cyan-500/10 rounded-full blur-3xl pointer-events-none -z-10" />
-      <div className="absolute bottom-10 left-1/4 w-[600px] h-[600px] bg-violet-600/10 rounded-full blur-3xl pointer-events-none -z-10" />
+    <div className={`min-h-screen flex bg-[#f7f9fa] dark:bg-[#0a0d14] text-[#1f3038] dark:text-[#e9edf3] font-sans transition-colors relative overflow-x-clip ${isDarkMode ? "dark" : ""}`}>
+      <a href="#main-content" className="skip-link">
+        Lewati ke konten utama
+      </a>
 
       {/* Navigation Sidebar */}
       <Sidebar
@@ -422,38 +422,40 @@ export default function App() {
           onOpenSuperadmin={() => setActiveTab("superadmin")}
         />
 
-        {/* Floating Workspace Inspection Banner for Superadmin */}
+        {/* Workspace Inspection Banner for Superadmin */}
         {inspectedTeacher && (
-          <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-slate-950 px-4 py-2 flex items-center justify-between text-xs font-bold shadow-md shrink-0 z-20 animate-pulse-laser">
+          <div className="bg-amber-50 dark:bg-amber-950/70 border-b border-amber-300 dark:border-amber-700/60 text-amber-950 dark:text-amber-100 px-4 py-2.5 flex items-center justify-between text-xs font-semibold shrink-0 z-20">
             <div className="flex items-center space-x-2 truncate">
-              <Eye className="w-4 h-4 shrink-0 text-slate-950" />
+              <Eye className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-400" />
               <span className="truncate">
-                Mode Inspeksi Workspace: <b>{inspectedTeacher.displayName}</b> ({inspectedTeacher.sekolah || "Sekolah"})
+                Mode Inspeksi: <strong>{inspectedTeacher.displayName}</strong> ({inspectedTeacher.sekolah || "Sekolah"})
               </span>
             </div>
             <button
+              type="button"
               onClick={() => {
                 setInspectedTeacher(null);
                 if (currentUser) setActiveUserId(currentUser.uid);
               }}
-              className="ml-3 px-3 py-1 bg-slate-950 hover:bg-slate-900 text-amber-300 rounded-lg text-xs font-mono transition-all shrink-0 cursor-pointer shadow-sm"
+              className="ml-3 px-3 py-1.5 bg-[#1f3038] hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer"
             >
-              Kembali ke Master Workspace &rarr;
+              Kembali ke Workspace Saya &rarr;
             </button>
           </div>
         )}
 
         {/* Sub-Header Pill Navigation Bar: Akademik */}
         {AKADEMIK_ITEMS.some(item => item.id === activeTab) && (
-          <div className="bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 px-3 py-2 flex items-center space-x-2 overflow-x-auto custom-scrollbar shrink-0 select-none">
-            <button 
+          <div className="bg-white dark:bg-[#0d121c] border-b border-[#d8e1e6] dark:border-white/10 px-3 sm:px-5 py-2 flex items-center space-x-2 overflow-x-auto custom-scrollbar shrink-0 select-none">
+            <button
+              type="button"
               onClick={() => setActiveCategorySheet("akademik")}
-              className="flex items-center space-x-1.5 pr-2.5 border-r border-slate-200 dark:border-white/10 shrink-0 text-cyan-600 dark:text-cyan-400 font-display font-extrabold text-xs active:scale-95 transition-transform cursor-pointer"
-              title="Buka Laci Menu Akademik"
+              className="flex items-center space-x-1.5 pr-3 border-r border-[#d8e1e6] dark:border-white/10 shrink-0 text-[#0d7480] dark:text-teal-400 font-display font-semibold text-xs min-h-[36px] cursor-pointer"
+              title="Buka daftar menu Akademik"
             >
-              <GraduationCap className="w-4 h-4 text-cyan-500" />
-              <span>Akademik:</span>
-              <SlidersHorizontal className="w-3 h-3 text-slate-400 ml-0.5" />
+              <GraduationCap className="w-4 h-4" />
+              <span>Akademik</span>
+              <SlidersHorizontal className="w-3 h-3 text-[#51636c] dark:text-slate-400 ml-0.5" />
             </button>
             {AKADEMIK_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -461,11 +463,12 @@ export default function App() {
               return (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95 ${
+                  className={`flex items-center space-x-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
-                      ? "bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-[0_0_12px_rgba(6,182,212,0.4)] border border-cyan-400/40"
-                      : "bg-slate-100 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 border border-transparent dark:border-white/5"
+                      ? "bg-[#0d7480] dark:bg-teal-600 text-white"
+                      : "bg-[#ecf0f2] dark:bg-white/5 text-[#1f3038] dark:text-slate-300 hover:bg-[#dfe6ea] dark:hover:bg-white/10"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -478,15 +481,16 @@ export default function App() {
 
         {/* Sub-Header Pill Navigation Bar: AI Tools */}
         {AI_TOOLS_ITEMS.some(item => item.id === activeTab) && (
-          <div className="bg-amber-50/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-amber-200/40 dark:border-white/10 px-3 py-2 flex items-center space-x-2 overflow-x-auto custom-scrollbar shrink-0 select-none">
-            <button 
+          <div className="bg-white dark:bg-[#0d121c] border-b border-[#d8e1e6] dark:border-white/10 px-3 sm:px-5 py-2 flex items-center space-x-2 overflow-x-auto custom-scrollbar shrink-0 select-none">
+            <button
+              type="button"
               onClick={() => setActiveCategorySheet("ai")}
-              className="flex items-center space-x-1.5 pr-2.5 border-r border-amber-200 dark:border-white/10 shrink-0 text-amber-600 dark:text-amber-400 font-display font-extrabold text-xs active:scale-95 transition-transform cursor-pointer"
-              title="Buka Laci Menu AI Tools"
+              className="flex items-center space-x-1.5 pr-3 border-r border-[#d8e1e6] dark:border-white/10 shrink-0 text-[#0d7480] dark:text-teal-400 font-display font-semibold text-xs min-h-[36px] cursor-pointer"
+              title="Buka daftar menu Perangkat & Modul AI"
             >
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              <span>AI Tools:</span>
-              <SlidersHorizontal className="w-3 h-3 text-amber-400 ml-0.5" />
+              <Sparkles className="w-4 h-4" />
+              <span>Perangkat AI</span>
+              <SlidersHorizontal className="w-3 h-3 text-[#51636c] dark:text-slate-400 ml-0.5" />
             </button>
             {AI_TOOLS_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -494,11 +498,12 @@ export default function App() {
               return (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95 ${
+                  className={`flex items-center space-x-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
-                      ? "bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black shadow-[0_0_14px_rgba(245,158,11,0.4)] border border-amber-300"
-                      : "bg-white dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-amber-100/50 dark:hover:bg-slate-800 border border-transparent dark:border-white/5"
+                      ? "bg-[#0d7480] dark:bg-teal-600 text-white"
+                      : "bg-[#ecf0f2] dark:bg-white/5 text-[#1f3038] dark:text-slate-300 hover:bg-[#dfe6ea] dark:hover:bg-white/10"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -511,15 +516,16 @@ export default function App() {
 
         {/* Sub-Header Pill Navigation Bar: Laporan */}
         {LAPORAN_ITEMS.some(item => item.id === activeTab) && (
-          <div className="bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 px-3 py-2 flex items-center space-x-2 overflow-x-auto custom-scrollbar shrink-0 select-none">
-            <button 
+          <div className="bg-white dark:bg-[#0d121c] border-b border-[#d8e1e6] dark:border-white/10 px-3 sm:px-5 py-2 flex items-center space-x-2 overflow-x-auto custom-scrollbar shrink-0 select-none">
+            <button
+              type="button"
               onClick={() => setActiveCategorySheet("laporan")}
-              className="flex items-center space-x-1.5 pr-2.5 border-r border-slate-200 dark:border-white/10 shrink-0 text-violet-600 dark:text-violet-400 font-display font-extrabold text-xs active:scale-95 transition-transform cursor-pointer"
-              title="Buka Laci Menu Laporan"
+              className="flex items-center space-x-1.5 pr-3 border-r border-[#d8e1e6] dark:border-white/10 shrink-0 text-[#0d7480] dark:text-teal-400 font-display font-semibold text-xs min-h-[36px] cursor-pointer"
+              title="Buka daftar menu Laporan"
             >
-              <Printer className="w-4 h-4 text-violet-500" />
-              <span>Laporan:</span>
-              <SlidersHorizontal className="w-3 h-3 text-slate-400 ml-0.5" />
+              <Printer className="w-4 h-4" />
+              <span>Laporan</span>
+              <SlidersHorizontal className="w-3 h-3 text-[#51636c] dark:text-slate-400 ml-0.5" />
             </button>
             {LAPORAN_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -527,11 +533,12 @@ export default function App() {
               return (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95 ${
+                  className={`flex items-center space-x-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
-                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-[0_0_12px_rgba(139,92,246,0.4)] border border-violet-400/40"
-                      : "bg-slate-100 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 border border-transparent dark:border-white/5"
+                      ? "bg-[#0d7480] dark:bg-teal-600 text-white"
+                      : "bg-[#ecf0f2] dark:bg-white/5 text-[#1f3038] dark:text-slate-300 hover:bg-[#dfe6ea] dark:hover:bg-white/10"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -542,7 +549,7 @@ export default function App() {
           </div>
         )}
 
-        <main className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-8 custom-scrollbar pb-24 lg:pb-8">
+        <main id="main-content" className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-8 custom-scrollbar pb-24 lg:pb-10">
           <Suspense fallback={<ViewLoadingSkeleton />}>
             {activeTab === "dashboard" && (
               <DashboardView
@@ -706,74 +713,78 @@ export default function App() {
           </Suspense>
         </main>
 
-        {/* Native Android Bottom Navigation Bar (4 Utama Menu: Dashboard, Akademik, AI Tools, Laporan) */}
-        <nav 
-          className="fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 z-30 px-2 py-1.5 pb-safe shadow-lg flex items-center justify-around transition-colors select-none"
-          aria-label="Navigasi Bawah Android"
+        {/* Mobile Bottom Navigation Bar */}
+        <nav
+          className="fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-[#0d121c]/95 backdrop-blur-md border-t border-[#d8e1e6] dark:border-white/10 z-30 px-2 py-1.5 pb-safe flex items-center justify-around transition-colors select-none"
+          aria-label="Navigasi bawah"
         >
           <button
+            type="button"
             onClick={() => {
               setActiveCategorySheet(null);
               setActiveTab("dashboard");
             }}
-            className={`flex flex-col items-center justify-center flex-1 min-w-[56px] py-1 px-2 rounded-xl transition-all active:scale-90 ${
+            className={`flex flex-col items-center justify-center flex-1 min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors cursor-pointer ${
               activeTab === "dashboard"
-                ? "text-blue-600 dark:text-blue-400 font-bold"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                ? "text-[#0d7480] dark:text-teal-400 font-semibold"
+                : "text-[#51636c] dark:text-slate-400 hover:text-[#1f3038] dark:hover:text-slate-200"
             }`}
           >
-            <PieChart className={`w-5 h-5 ${activeTab === "dashboard" ? "scale-110" : ""}`} />
+            <PieChart className="w-5 h-5" />
             <span className="text-[11px] mt-0.5 tracking-tight truncate">Dashboard</span>
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setActiveCategorySheet(activeCategorySheet === "akademik" ? null : "akademik");
               if (!AKADEMIK_ITEMS.some(i => i.id === activeTab)) {
                 setActiveTab("absensi");
               }
             }}
-            className={`flex flex-col items-center justify-center flex-1 min-w-[56px] py-1 px-2 rounded-xl transition-all active:scale-90 ${
+            className={`flex flex-col items-center justify-center flex-1 min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors cursor-pointer ${
               AKADEMIK_ITEMS.some(i => i.id === activeTab)
-                ? "text-blue-600 dark:text-blue-400 font-bold"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                ? "text-[#0d7480] dark:text-teal-400 font-semibold"
+                : "text-[#51636c] dark:text-slate-400 hover:text-[#1f3038] dark:hover:text-slate-200"
             }`}
           >
-            <GraduationCap className={`w-5 h-5 ${AKADEMIK_ITEMS.some(i => i.id === activeTab) ? "scale-110" : ""}`} />
+            <GraduationCap className="w-5 h-5" />
             <span className="text-[11px] mt-0.5 tracking-tight truncate">Akademik</span>
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setActiveCategorySheet(activeCategorySheet === "ai" ? null : "ai");
               if (!AI_TOOLS_ITEMS.some(i => i.id === activeTab)) {
                 setActiveTab("perangkat_ai");
               }
             }}
-            className={`flex flex-col items-center justify-center flex-1 min-w-[56px] py-1 px-2 rounded-xl transition-all active:scale-90 ${
+            className={`flex flex-col items-center justify-center flex-1 min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors cursor-pointer ${
               AI_TOOLS_ITEMS.some(i => i.id === activeTab)
-                ? "text-amber-500 dark:text-amber-400 font-bold"
-                : "text-slate-500 dark:text-slate-400 hover:text-amber-500 dark:hover:text-amber-400"
+                ? "text-[#0d7480] dark:text-teal-400 font-semibold"
+                : "text-[#51636c] dark:text-slate-400 hover:text-[#1f3038] dark:hover:text-slate-200"
             }`}
           >
-            <Sparkles className={`w-5 h-5 ${AI_TOOLS_ITEMS.some(i => i.id === activeTab) ? "scale-110 text-amber-500" : ""}`} />
-            <span className="text-[11px] mt-0.5 tracking-tight truncate">AI Tools</span>
+            <Sparkles className="w-5 h-5" />
+            <span className="text-[11px] mt-0.5 tracking-tight truncate">Perangkat AI</span>
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setActiveCategorySheet(activeCategorySheet === "laporan" ? null : "laporan");
               if (!LAPORAN_ITEMS.some(i => i.id === activeTab)) {
                 setActiveTab("laporan");
               }
             }}
-            className={`flex flex-col items-center justify-center flex-1 min-w-[56px] py-1 px-2 rounded-xl transition-all active:scale-90 ${
+            className={`flex flex-col items-center justify-center flex-1 min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors cursor-pointer ${
               LAPORAN_ITEMS.some(i => i.id === activeTab)
-                ? "text-blue-600 dark:text-blue-400 font-bold"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                ? "text-[#0d7480] dark:text-teal-400 font-semibold"
+                : "text-[#51636c] dark:text-slate-400 hover:text-[#1f3038] dark:hover:text-slate-200"
             }`}
           >
-            <Printer className={`w-5 h-5 ${LAPORAN_ITEMS.some(i => i.id === activeTab) ? "scale-110" : ""}`} />
+            <Printer className="w-5 h-5" />
             <span className="text-[11px] mt-0.5 tracking-tight truncate">Laporan</span>
           </button>
         </nav>
@@ -788,80 +799,73 @@ export default function App() {
             />
 
             {/* Bottom Sheet Modal Container */}
-            <div className="relative bg-white dark:bg-slate-900 rounded-t-3xl border-t border-slate-200 dark:border-slate-800 p-5 shadow-2xl z-10 max-h-[80vh] overflow-y-auto custom-scrollbar animate-in slide-in-from-bottom duration-200 pb-20">
+            <div className="relative bg-white dark:bg-[#131824] rounded-t-3xl border-t border-[#d8e1e6] dark:border-slate-800 p-5 shadow-2xl z-10 max-h-[80vh] overflow-y-auto custom-scrollbar animate-in slide-in-from-bottom duration-200 pb-20">
               {/* Top Drag Handle Bar */}
-              <div className="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4" />
+              <div className="w-12 h-1.5 bg-[#d8e1e6] dark:bg-slate-700 rounded-full mx-auto mb-4" />
 
               {/* Sheet Header Title */}
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#d8e1e6] dark:border-slate-800">
                 <div className="flex items-center space-x-2.5">
-                  {activeCategorySheet === "akademik" && (
-                    <div className="w-9 h-9 bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 rounded-xl flex items-center justify-center shrink-0">
-                      <GraduationCap className="w-5 h-5" />
-                    </div>
-                  )}
-                  {activeCategorySheet === "ai" && (
-                    <div className="w-9 h-9 bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 rounded-xl flex items-center justify-center shrink-0">
-                      <Sparkles className="w-5 h-5" />
-                    </div>
-                  )}
-                  {activeCategorySheet === "laporan" && (
-                    <div className="w-9 h-9 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center shrink-0">
-                      <Printer className="w-5 h-5" />
-                    </div>
-                  )}
+                  <div className="w-9 h-9 bg-teal-50 dark:bg-teal-950/50 text-[#0d7480] dark:text-teal-400 rounded-xl flex items-center justify-center shrink-0">
+                    {activeCategorySheet === "akademik" && <GraduationCap className="w-5 h-5" />}
+                    {activeCategorySheet === "ai" && <Sparkles className="w-5 h-5" />}
+                    {activeCategorySheet === "laporan" && <Printer className="w-5 h-5" />}
+                  </div>
                   <div>
-                    <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
-                      {activeCategorySheet === "akademik" && "Pilih Menu Akademik Lengkap"}
-                      {activeCategorySheet === "ai" && "Pilih Tool AI Lengkap"}
-                      {activeCategorySheet === "laporan" && "Pilih Laporan & Sistem"}
+                    <h3 className="font-display font-bold text-base text-[#1f3038] dark:text-white">
+                      {activeCategorySheet === "akademik" && "Menu Akademik"}
+                      {activeCategorySheet === "ai" && "Perangkat & Modul AI"}
+                      {activeCategorySheet === "laporan" && "Laporan & Sistem"}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-[#51636c] dark:text-slate-400">
                       {activeCategorySheet === "akademik" && "Semua modul administrasi akademik guru"}
-                      {activeCategorySheet === "ai" && "Seluruh generator & kecerdasan buatan AI Pro"}
+                      {activeCategorySheet === "ai" && "Penyusunan perangkat ajar, modul, LKPD, dan soal"}
                       {activeCategorySheet === "laporan" && "Rekapitulasi cetak PDF & pengaturan"}
                     </p>
                   </div>
                 </div>
 
-                <button 
+                <button
+                  type="button"
                   onClick={() => setActiveCategorySheet(null)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white bg-slate-100 dark:bg-slate-800 min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer"
+                  aria-label="Tutup menu"
+                  className="p-2 rounded-xl text-[#51636c] hover:text-[#1f3038] dark:text-slate-400 dark:hover:text-white bg-[#ecf0f2] dark:bg-slate-800 min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Item List Options */}
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {activeCategorySheet === "akademik" && AKADEMIK_ITEMS.map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.id;
                   return (
                     <button
+                      type="button"
                       key={item.id}
                       onClick={() => {
                         setActiveTab(item.id);
                         setActiveCategorySheet(null);
                       }}
-                      className={`w-full flex items-center justify-between p-3.5 rounded-2xl border text-left transition-all active:scale-[0.99] cursor-pointer ${
+                      className={`w-full flex items-center justify-between p-3.5 min-h-[56px] rounded-xl border text-left transition-colors cursor-pointer ${
                         isActive
-                          ? "bg-blue-50 dark:bg-blue-950/50 border-blue-300 dark:border-blue-800 text-blue-900 dark:text-blue-100 font-bold"
-                          : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
+                          ? "bg-teal-50/80 dark:bg-teal-950/40 border-[#0d7480]/40 dark:border-teal-700 text-[#0d7480] dark:text-teal-200 font-semibold"
+                          : "bg-[#f7f9fa] dark:bg-slate-800/50 border-[#d8e1e6] dark:border-slate-800 hover:bg-[#ecf0f2] dark:hover:bg-slate-800 text-[#1f3038] dark:text-slate-200"
                       }`}
                     >
                       <div className="flex items-center space-x-3 min-w-0">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                          isActive ? "bg-blue-600 text-white" : "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400"
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                          isActive ? "bg-[#0d7480] text-white" : "bg-white dark:bg-slate-800 text-[#0d7480] dark:text-teal-400 border border-[#d8e1e6] dark:border-slate-700"
                         }`}>
                           <Icon className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
-                          <div className="font-extrabold text-xs sm:text-sm truncate">{item.label}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{item.desc}</div>
+                          <div className="font-bold text-xs sm:text-sm truncate">{item.label}</div>
+                          <div className="text-[11px] text-[#51636c] dark:text-slate-400 truncate">{item.desc}</div>
                         </div>
                       </div>
-                      <ChevronRight className={`w-5 h-5 shrink-0 ${isActive ? "text-blue-600" : "text-slate-400"}`} />
+                      <ChevronRight className={`w-5 h-5 shrink-0 ${isActive ? "text-[#0d7480] dark:text-teal-400" : "text-slate-400"}`} />
                     </button>
                   );
                 })}
@@ -871,34 +875,35 @@ export default function App() {
                   const isActive = activeTab === item.id;
                   return (
                     <button
+                      type="button"
                       key={item.id}
                       onClick={() => {
                         setActiveTab(item.id);
                         setActiveCategorySheet(null);
                       }}
-                      className={`w-full flex items-center justify-between p-3.5 rounded-2xl border text-left transition-all active:scale-[0.99] cursor-pointer ${
+                      className={`w-full flex items-center justify-between p-3.5 min-h-[56px] rounded-xl border text-left transition-colors cursor-pointer ${
                         isActive
-                          ? "bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-100 font-bold"
-                          : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
+                          ? "bg-teal-50/80 dark:bg-teal-950/40 border-[#0d7480]/40 dark:border-teal-700 text-[#0d7480] dark:text-teal-200 font-semibold"
+                          : "bg-[#f7f9fa] dark:bg-slate-800/50 border-[#d8e1e6] dark:border-slate-800 hover:bg-[#ecf0f2] dark:hover:bg-slate-800 text-[#1f3038] dark:text-slate-200"
                       }`}
                     >
                       <div className="flex items-center space-x-3 min-w-0">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                          isActive ? "bg-amber-500 text-slate-950" : "bg-white dark:bg-slate-700 text-amber-500"
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                          isActive ? "bg-[#0d7480] text-white" : "bg-white dark:bg-slate-800 text-[#0d7480] dark:text-teal-400 border border-[#d8e1e6] dark:border-slate-700"
                         }`}>
                           <Icon className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center space-x-2">
-                            <span className="font-extrabold text-xs sm:text-sm truncate">{item.label}</span>
-                            <span className="text-[9px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-700 dark:text-amber-300 font-extrabold border border-amber-400/30">
+                            <span className="font-bold text-xs sm:text-sm truncate">{item.label}</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-[#0d7480] dark:text-teal-300 font-semibold border border-teal-200/80 dark:border-teal-800">
                               {item.badge}
                             </span>
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{item.desc}</div>
+                          <div className="text-[11px] text-[#51636c] dark:text-slate-400 truncate">{item.desc}</div>
                         </div>
                       </div>
-                      <ChevronRight className={`w-5 h-5 shrink-0 ${isActive ? "text-amber-500" : "text-slate-400"}`} />
+                      <ChevronRight className={`w-5 h-5 shrink-0 ${isActive ? "text-[#0d7480] dark:text-teal-400" : "text-slate-400"}`} />
                     </button>
                   );
                 })}
@@ -908,29 +913,30 @@ export default function App() {
                   const isActive = activeTab === item.id;
                   return (
                     <button
+                      type="button"
                       key={item.id}
                       onClick={() => {
                         setActiveTab(item.id);
                         setActiveCategorySheet(null);
                       }}
-                      className={`w-full flex items-center justify-between p-3.5 rounded-2xl border text-left transition-all active:scale-[0.99] cursor-pointer ${
+                      className={`w-full flex items-center justify-between p-3.5 min-h-[56px] rounded-xl border text-left transition-colors cursor-pointer ${
                         isActive
-                          ? "bg-slate-100 dark:bg-slate-800 border-slate-400 dark:border-slate-600 text-slate-900 dark:text-white font-bold"
-                          : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
+                          ? "bg-teal-50/80 dark:bg-teal-950/40 border-[#0d7480]/40 dark:border-teal-700 text-[#0d7480] dark:text-teal-200 font-semibold"
+                          : "bg-[#f7f9fa] dark:bg-slate-800/50 border-[#d8e1e6] dark:border-slate-800 hover:bg-[#ecf0f2] dark:hover:bg-slate-800 text-[#1f3038] dark:text-slate-200"
                       }`}
                     >
                       <div className="flex items-center space-x-3 min-w-0">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                          isActive ? "bg-slate-800 text-white" : "bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                          isActive ? "bg-[#0d7480] text-white" : "bg-white dark:bg-slate-800 text-[#0d7480] dark:text-teal-400 border border-[#d8e1e6] dark:border-slate-700"
                         }`}>
                           <Icon className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
-                          <div className="font-extrabold text-xs sm:text-sm truncate">{item.label}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{item.desc}</div>
+                          <div className="font-bold text-xs sm:text-sm truncate">{item.label}</div>
+                          <div className="text-[11px] text-[#51636c] dark:text-slate-400 truncate">{item.desc}</div>
                         </div>
                       </div>
-                      <ChevronRight className={`w-5 h-5 shrink-0 ${isActive ? "text-slate-800 dark:text-white" : "text-slate-400"}`} />
+                      <ChevronRight className={`w-5 h-5 shrink-0 ${isActive ? "text-[#0d7480] dark:text-teal-400" : "text-slate-400"}`} />
                     </button>
                   );
                 })}

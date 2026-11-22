@@ -31,7 +31,7 @@ export const GeneratorAILainnyaView: React.FC = () => {
       url: "https://website-kerinciberbagi.blogspot.com/",
       badge: "Aplikasi Eksternal",
       icon: Compass,
-      color: "from-purple-500 to-violet-700"
+      color: "from-amber-600 to-orange-700"
     }
   ];
 

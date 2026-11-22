@@ -38,7 +38,7 @@ interface AnalisisPerkembanganSiswaProps {
 const STUDENT_COLORS = [
   { stroke: "#2563eb", fill: "rgba(37, 99, 235, 0.15)", bg: "bg-blue-600", text: "text-blue-600 dark:text-blue-400", border: "border-blue-500", name: "Biru" },
   { stroke: "#10b981", fill: "rgba(16, 185, 129, 0.15)", bg: "bg-emerald-600", text: "text-emerald-600 dark:text-emerald-400", border: "border-emerald-500", name: "Zamrud" },
-  { stroke: "#8b5cf6", fill: "rgba(139, 92, 246, 0.15)", bg: "bg-purple-600", text: "text-purple-600 dark:text-purple-400", border: "border-purple-500", name: "Ungu" },
+  { stroke: "#0d7480", fill: "rgba(13, 116, 128, 0.15)", bg: "bg-teal-700", text: "text-[#0d7480] dark:text-teal-400", border: "border-teal-600", name: "Teal Gelap" },
   { stroke: "#f59e0b", fill: "rgba(245, 158, 11, 0.15)", bg: "bg-amber-600", text: "text-amber-600 dark:text-amber-400", border: "border-amber-500", name: "Kuning" },
   { stroke: "#f43f5e", fill: "rgba(244, 63, 94, 0.15)", bg: "bg-rose-600", text: "text-rose-600 dark:text-rose-400", border: "border-rose-500", name: "Mawar" },
   { stroke: "#06b6d4", fill: "rgba(6, 182, 212, 0.15)", bg: "bg-cyan-600", text: "text-cyan-600 dark:text-cyan-400", border: "border-cyan-500", name: "Sian" },
@@ -619,17 +619,17 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
 
       {/* Banner Rincian Kontribusi Nilai Siswa Terpilih (Khusus Single Mode) */}
       {viewMode === "single" && activeStudentsForChart.length > 0 && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-blue-50/80 via-indigo-50/60 to-purple-50/70 dark:from-slate-800/80 dark:to-slate-900 border border-blue-200/80 dark:border-slate-700 gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-[#f7f9fa] dark:bg-slate-800/80 border border-[#d8e1e6] dark:border-slate-700 gap-3">
           <div className="flex items-center space-x-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-xs shrink-0">
-              <Scale className="w-4 h-4 text-amber-300" />
+            <div className="p-2.5 rounded-xl bg-[#0d7480] dark:bg-teal-600 text-white shrink-0">
+              <Scale className="w-4 h-4" />
             </div>
             <div>
-              <div className="flex items-center space-x-2">
-                <h5 className="font-extrabold text-xs sm:text-sm text-slate-800 dark:text-white">
+              <div className="flex flex-wrap items-center gap-2">
+                <h5 className="font-bold text-xs sm:text-sm text-[#1f3038] dark:text-white">
                   Transparansi Nilai {activeStudentsForChart[0].siswa.nama}
                 </h5>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/60 text-[#0d7480] dark:text-teal-300 border border-teal-200/80 dark:border-teal-800">
                   Bobot Resmi: Sumatif 50% • UTS 35% • UAS 15%
                 </span>
               </div>

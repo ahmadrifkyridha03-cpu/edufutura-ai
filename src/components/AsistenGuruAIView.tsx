@@ -1,7 +1,6 @@
 import React, { useState } from "react";
-import { Bot, Send, User, Sparkles, Copy, Check, Loader2, Cpu, Zap, MessageSquare, Terminal } from "lucide-react";
+import { Bot, Send, User, Sparkles, Copy, Check, Loader2, Zap } from "lucide-react";
 import { ChatMessage, Pengaturan } from "../types";
-import { HeroHologramOrb } from "./3d/HeroHologramOrb";
 
 interface AsistenGuruAIViewProps {
   config: Pengaturan;
@@ -91,7 +90,7 @@ export const AsistenGuruAIView: React.FC<AsistenGuruAIViewProps> = ({ config }) 
         {
           id: (Date.now() + 1).toString(),
           sender: "assistant",
-          text: "Maaf, terjadi kendala saat menghubungkan ke neural core asisten AI. Silakan coba lagi.",
+          text: "Maaf, terjadi kendala saat menghubungi layanan asisten AI. Silakan coba lagi.",
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
         }
       ]);
@@ -107,82 +106,75 @@ export const AsistenGuruAIView: React.FC<AsistenGuruAIViewProps> = ({ config }) 
   };
 
   return (
-    <div className="glass-card rounded-2xl shadow-xl border border-slate-200/80 dark:border-white/10 flex flex-col h-[82vh] overflow-hidden">
-      {/* Cyber Header with 3D Holographic AI Core Orb */}
-      <div className="p-4 bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950 text-white flex items-center justify-between shrink-0 border-b border-cyan-500/20 relative overflow-hidden">
-        <div className="absolute top-0 right-1/4 w-32 h-16 bg-cyan-500/10 blur-2xl pointer-events-none"></div>
-        <div className="flex items-center space-x-3.5 relative z-10">
-          {/* Mini 3D Three.js Hologram Orb */}
-          <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center overflow-hidden shrink-0 shadow-[0_0_15px_rgba(6,182,212,0.25)]">
-            <HeroHologramOrb size={48} isProcessing={loading} />
+    <div className="bg-white dark:bg-[#131824] rounded-2xl shadow-xs border border-[#d8e1e6] dark:border-slate-800 flex flex-col h-[82vh] overflow-hidden">
+      {/* Header Asisten AI */}
+      <div className="p-4 bg-[#f7f9fa] dark:bg-slate-900/90 flex items-center justify-between shrink-0 border-b border-[#d8e1e6] dark:border-slate-800">
+        <div className="flex items-center space-x-3">
+          <div className="w-10 h-10 rounded-xl bg-[#0d7480] dark:bg-teal-600 flex items-center justify-center text-white shrink-0">
+            <Bot className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="font-bold text-sm font-display tracking-tight text-white flex items-center gap-1.5">
-                <span>EduFutura AI Copilot</span>
-                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_6px_#22d3ee]"></span>
-              </h2>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-bold">
-                CORE_v3.8
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-300 dark:text-cyan-300/80 font-mono mt-0.5">
-              // PEDAGOGICAL_NEURAL_ASSISTANT &bull; LATENCY_OPTIMIZED
+            <h2 className="font-bold text-sm font-display tracking-tight text-[#1f3038] dark:text-white">
+              Asisten Guru AI
+            </h2>
+            <p className="text-[11px] text-[#51636c] dark:text-slate-400">
+              Konsultasi pedagogi, penyusunan soal HOTS, dan komunikasi orang tua
             </p>
           </div>
         </div>
 
         {/* Live Status Chip */}
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-[11px] font-mono text-slate-300">
-          <Terminal className="w-3.5 h-3.5 text-cyan-400" />
-          <span>{loading ? "NEURAL_SYNTHESIZING..." : "STANDBY_READY"}</span>
+        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-[#d8e1e6] dark:border-slate-700 text-[11px] font-medium text-[#51636c] dark:text-slate-300">
+          <span className={`w-2 h-2 rounded-full ${loading ? "bg-amber-500 animate-pulse" : "bg-emerald-500"}`} />
+          <span>{loading ? "Sedang menyusun..." : "Siap membantu"}</span>
         </div>
       </div>
 
-      {/* Futuristic Quick Prompts Bar */}
-      <div className="p-3 bg-slate-50/80 dark:bg-slate-900/60 border-b border-slate-200/80 dark:border-white/5 flex items-center gap-2 overflow-x-auto custom-scrollbar shrink-0">
-        <div className="flex items-center gap-1 text-[11px] font-mono font-bold text-cyan-600 dark:text-cyan-400 shrink-0 ml-1">
+      {/* Quick Prompts Bar */}
+      <div className="p-3 bg-white dark:bg-[#131824] border-b border-[#d8e1e6] dark:border-slate-800 flex items-center gap-2 overflow-x-auto custom-scrollbar shrink-0">
+        <div className="flex items-center gap-1 text-[11px] font-semibold text-[#0d7480] dark:text-teal-400 shrink-0 ml-1">
           <Sparkles className="w-3.5 h-3.5" />
-          <span className="hidden md:inline">QUICK_CHIPS:</span>
+          <span className="hidden md:inline">Contoh cepat:</span>
         </div>
         {quickPrompts.map((p, idx) => (
           <button
+            type="button"
             key={idx}
             onClick={() => handleSend(p.text)}
             disabled={loading}
-            className="px-3 py-1.5 glass-card hover:bg-cyan-500/10 dark:hover:bg-cyan-500/20 border border-slate-200 dark:border-white/10 hover:border-cyan-500/40 text-slate-700 dark:text-slate-200 rounded-xl text-[11px] font-medium whitespace-nowrap shadow-xs cursor-pointer transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1.5 shrink-0"
+            className="px-3 py-1.5 bg-[#f7f9fa] hover:bg-teal-50 dark:bg-slate-800/70 dark:hover:bg-teal-950/50 border border-[#d8e1e6] dark:border-slate-700 hover:border-[#0d7480]/40 text-[#1f3038] dark:text-slate-200 rounded-xl text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors disabled:opacity-50 flex items-center gap-1.5 shrink-0"
           >
-            <Zap className="w-3 h-3 text-cyan-500" />
+            <Zap className="w-3 h-3 text-[#0d7480] dark:text-teal-400" />
             <span>{p.label}</span>
           </button>
         ))}
       </div>
 
       {/* Chat Messages Body */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 custom-scrollbar bg-slate-50/40 dark:bg-slate-950/60 cyber-grid">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 custom-scrollbar bg-[#f7f9fa] dark:bg-[#0a0d14]">
         {messages.map((m) => {
           const isAsst = m.sender === "assistant";
           return (
             <div
               key={m.id}
-              className={`flex items-start space-x-3 max-w-3xl animate-in fade-in slide-in-from-bottom-2 duration-200 ${
+              className={`flex items-start space-x-3 max-w-3xl ${
                 isAsst ? "mr-auto" : "ml-auto flex-row-reverse space-x-reverse"
               }`}
             >
               <div
-                className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 shadow-sm ${
-                  isAsst 
-                    ? "bg-slate-900 text-cyan-400 border border-cyan-500/40 shadow-[0_0_10px_rgba(6,182,212,0.2)]" 
-                    : "bg-gradient-to-tr from-blue-600 to-indigo-600 text-white border border-blue-400/30"
+                className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
+                  isAsst
+                    ? "bg-teal-50 dark:bg-teal-950/60 text-[#0d7480] dark:text-teal-400 border border-teal-200 dark:border-teal-800"
+                    : "bg-[#0d7480] dark:bg-teal-600 text-white"
                 }`}
               >
                 {isAsst ? <Bot className="w-4 h-4" /> : <User className="w-4 h-4" />}
               </div>
 
               <div
-                className={`p-4 rounded-2xl text-xs leading-relaxed space-y-2 relative group shadow-sm transition-all ${
+                className={`p-4 rounded-2xl text-xs leading-relaxed space-y-2 relative group shadow-xs transition-colors ${
                   isAsst
-                    ? "glass-card bg-white/95 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-cyan-500/25 dark:shadow-[0_0_15px_rgba(6,182,212,0.06)]"
+                    ? "bg-white dark:bg-[#131824] text-[#1f3038] dark:text-slate-100 border border-[#d8e1e6] dark:border-slate-800"
                     : "bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium shadow-md shadow-blue-500/20"
                 }`}
               >

@@ -288,7 +288,7 @@ export const RincianNilaiSiswaModal: React.FC<RincianNilaiSiswaModalProps> = ({
     >
       <div className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-auto max-h-[92vh] flex flex-col">
         {/* MODAL HEADER */}
-        <div className="p-4 sm:p-5 bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+        <div className="p-4 sm:p-5 bg-[#0d7480] dark:bg-slate-900 dark:border-b dark:border-slate-800 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
           <div className="space-y-1">
             <div className="flex items-center space-x-2">
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/20 text-white backdrop-blur-xs flex items-center gap-1">
@@ -542,7 +542,7 @@ export const RincianNilaiSiswaModal: React.FC<RincianNilaiSiswaModalProps> = ({
 
                     {/* UTS contribution portion */}
                     <div
-                      className="bg-purple-600 hover:bg-purple-500 transition-all rounded-lg flex items-center justify-center text-[10px] font-black text-white px-1 truncate relative group cursor-pointer"
+                      className="bg-sky-600 hover:bg-sky-500 transition-all rounded-lg flex items-center justify-center text-[10px] font-black text-white px-1 truncate relative group cursor-pointer"
                       style={{
                         width: `${Math.max(
                           (calculations.kontribusiUts / (calculations.nilaiAkhir || 100)) * 100,
@@ -595,9 +595,9 @@ export const RincianNilaiSiswaModal: React.FC<RincianNilaiSiswaModalProps> = ({
                       </strong>
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-purple-600 inline-block" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block" />
                       <span>UTS (35% maks 35 pt): </span>
-                      <strong className="text-purple-600 dark:text-purple-400 font-mono">
+                      <strong className="text-sky-600 dark:text-sky-400 font-mono">
                         +{calculations.kontribusiUts} pt
                       </strong>
                     </span>
@@ -724,10 +724,10 @@ export const RincianNilaiSiswaModal: React.FC<RincianNilaiSiswaModalProps> = ({
                 </div>
 
                 {/* 2. KARTU UJIAN TENGAH SEMESTER (UTS / STS) (35%) */}
-                <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-purple-200 dark:border-slate-700 shadow-xs flex flex-col justify-between space-y-3">
+                <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-sky-200 dark:border-slate-700 shadow-xs flex flex-col justify-between space-y-3">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300">
+                      <span className="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300">
                         Bobot 35%
                       </span>
                       <span className="text-[10px] font-bold text-slate-400">
@@ -736,22 +736,22 @@ export const RincianNilaiSiswaModal: React.FC<RincianNilaiSiswaModalProps> = ({
                     </div>
 
                     <h4 className="font-black text-sm text-slate-800 dark:text-white flex items-center gap-1.5">
-                      <Award className="w-4 h-4 text-purple-600" />
+                      <Award className="w-4 h-4 text-sky-600" />
                       <span>Ujian Tengah Semester (UTS)</span>
                     </h4>
 
                     {/* Stats */}
-                    <div className="p-2.5 rounded-xl bg-purple-50/50 dark:bg-slate-900/50 border border-purple-100 dark:border-slate-700/60">
+                    <div className="p-2.5 rounded-xl bg-sky-50/50 dark:bg-slate-900/50 border border-sky-100 dark:border-slate-700/60">
                       <span className="text-[10px] font-bold text-slate-500 block">
                         Nilai Mentah UTS / STS:
                       </span>
                       <div className="flex items-baseline space-x-1.5">
-                        <span className="text-2xl font-black font-mono text-purple-600 dark:text-purple-400">
+                        <span className="text-2xl font-black font-mono text-sky-600 dark:text-sky-400">
                           {calculations.valUts ?? "-"}
                         </span>
                         <span className="text-[10px] text-slate-400 font-semibold">/ 100</span>
                       </div>
-                      <div className="text-[10px] font-bold text-purple-600 dark:text-purple-400 mt-0.5">
+                      <div className="text-[10px] font-bold text-sky-600 dark:text-sky-400 mt-0.5">
                         Kontribusi ke NA: +{calculations.kontribusiUts} poin
                       </div>
                     </div>
@@ -772,7 +772,7 @@ export const RincianNilaiSiswaModal: React.FC<RincianNilaiSiswaModalProps> = ({
                       </div>
                       <div className="flex justify-between">
                         <span className="text-slate-400">Perhitungan:</span>
-                        <span className="font-mono font-bold text-purple-600">
+                        <span className="font-mono font-bold text-sky-600 dark:text-sky-400">
                           {calculations.valUts ?? 0} × 35%
                         </span>
                       </div>
@@ -920,7 +920,7 @@ export const RincianNilaiSiswaModal: React.FC<RincianNilaiSiswaModalProps> = ({
                         <td className="px-3.5 py-2.5 text-center font-mono font-bold text-blue-600 dark:text-blue-400">
                           {item.avgSumatif ?? "-"}
                         </td>
-                        <td className="px-3.5 py-2.5 text-center font-mono font-bold text-purple-600 dark:text-purple-400">
+                        <td className="px-3.5 py-2.5 text-center font-mono font-bold text-sky-600 dark:text-sky-400">
                           {item.valUts ?? "-"}
                         </td>
                         <td className="px-3.5 py-2.5 text-center font-mono font-bold text-amber-600 dark:text-amber-400">

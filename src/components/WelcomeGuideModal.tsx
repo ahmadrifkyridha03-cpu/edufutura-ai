@@ -71,10 +71,10 @@ export const WelcomeGuideModal: React.FC<WelcomeGuideModalProps> = ({
     {
       id: "overview",
       badge: "Langkah 1 dari 4",
-      title: "Selamat Datang di Aplikasi Guru AI",
+      title: "Selamat Datang di EduFutura AI",
       subtitle: "Panduan Cepat Memahami 3 Menu Utama",
       icon: Compass,
-      color: "from-blue-600 via-indigo-600 to-purple-600"
+      color: "from-[#0d7480] to-teal-700"
     },
     {
       id: "akademik",
@@ -82,15 +82,15 @@ export const WelcomeGuideModal: React.FC<WelcomeGuideModalProps> = ({
       title: "Pilar 1: Menu Akademik",
       subtitle: "Pusat Pengelolaan Aktivitas & Penilaian Siswa Harian",
       icon: GraduationCap,
-      color: "from-blue-600 to-cyan-600"
+      color: "from-[#0d7480] to-cyan-700"
     },
     {
       id: "aitools",
       badge: "Langkah 3 dari 4",
-      title: "Pilar 2: Menu AI Tools",
-      subtitle: "Asisten Cerdas Penyusun Perangkat Ajar & Butir Soal",
+      title: "Pilar 2: Menu Perangkat & Modul AI",
+      subtitle: "Asisten Penyusun Perangkat Ajar, Modul, LKPD & Butir Soal",
       icon: Bot,
-      color: "from-purple-600 to-pink-600"
+      color: "from-slate-800 to-[#0d7480]"
     },
     {
       id: "laporan",
@@ -98,7 +98,7 @@ export const WelcomeGuideModal: React.FC<WelcomeGuideModalProps> = ({
       title: "Pilar 3: Menu Laporan & Administrasi",
       subtitle: "Cetak Rapor, Leger Nilai, Rekap Absensi & Backup Data",
       icon: Printer,
-      color: "from-emerald-600 to-teal-600"
+      color: "from-emerald-700 to-[#0d7480]"
     }
   ];
 
@@ -205,17 +205,17 @@ export const WelcomeGuideModal: React.FC<WelcomeGuideModalProps> = ({
                   {/* Card AI Tools */}
                   <div
                     onClick={() => setCurrentStep(2)}
-                    className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 hover:border-purple-500 dark:hover:border-purple-400 transition-all cursor-pointer group hover:shadow-md"
+                    className="p-4 rounded-2xl bg-[#f7f9fa] dark:bg-slate-800/70 border border-[#d8e1e6] dark:border-slate-700/80 hover:border-[#0d7480] dark:hover:border-teal-400 transition-colors cursor-pointer group"
                   >
-                    <div className="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950 text-[#0d7480] dark:text-teal-400 flex items-center justify-center mb-2.5">
                       <Bot className="w-5 h-5" />
                     </div>
-                    <h4 className="font-bold text-sm text-slate-900 dark:text-white flex items-center justify-between">
-                      <span>2. Menu AI Tools</span>
-                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-1 transition-transform" />
+                    <h4 className="font-bold text-sm text-[#1f3038] dark:text-white flex items-center justify-between">
+                      <span>2. Perangkat &amp; Modul AI</span>
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                     </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                      Generator Modul Ajar Deep Learning, Asisten konsultasi guru, pembuat soal ujian HOTS & LKPD otomatis.
+                    <p className="text-xs text-[#51636c] dark:text-slate-400 mt-1 leading-relaxed">
+                      Generator Modul Ajar Deep Learning, Asisten konsultasi guru, pembuat soal ujian HOTS &amp; LKPD otomatis.
                     </p>
                   </div>
 
@@ -345,71 +345,71 @@ export const WelcomeGuideModal: React.FC<WelcomeGuideModalProps> = ({
           {/* STEP 3: AI TOOLS */}
           {currentStep === 2 && (
             <div className="space-y-4 animate-fadeIn">
-              <div className="p-3.5 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-xs sm:text-sm text-purple-900 dark:text-purple-200">
-                <strong>Menu AI Tools</strong> adalah asisten cerdas pribadi Bapak/Ibu guru. Hemat waktu berjam-jam dalam merancang perangkat ajar, materi, dan evaluasi soal berstandar tinggi.
+              <div className="p-3.5 rounded-2xl bg-teal-50/80 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-xs sm:text-sm text-[#1f3038] dark:text-teal-200">
+                <strong>Menu Perangkat &amp; Modul AI</strong> adalah asisten pribadi Bapak/Ibu guru untuk membantu merancang perangkat ajar, materi, dan evaluasi soal.
               </div>
 
               <div className="space-y-2.5">
                 {/* Feature 1: Modul Ajar AI */}
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-start space-x-3">
-                  <div className="p-2 rounded-xl bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 shrink-0">
+                <div className="p-3.5 rounded-2xl bg-[#f7f9fa] dark:bg-slate-800/60 border border-[#d8e1e6] dark:border-slate-700 flex items-start space-x-3">
+                  <div className="p-2 rounded-xl bg-teal-50 dark:bg-teal-950/80 text-[#0d7480] dark:text-teal-400 shrink-0">
                     <Bot className="w-5 h-5" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="font-bold text-sm text-[#1f3038] dark:text-white">
                         Modul Ajar AI (Deep Learning Approach)
                       </h4>
-                      <span className="text-[10px] bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 font-bold px-2 py-0.5 rounded-full">
-                        Otomatis & Lengkap
+                      <span className="text-[10px] bg-teal-50 dark:bg-teal-900/60 text-[#0d7480] dark:text-teal-300 font-semibold px-2 py-0.5 rounded-full border border-teal-200 dark:border-teal-800">
+                        Otomatis &amp; Lengkap
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                    <p className="text-xs text-[#51636c] dark:text-slate-300 mt-1 leading-relaxed">
                       Cukup masukkan topik materi dan jenjang kelas, AI akan menyusun modul ajar lengkap: Tujuan Pembelajaran, Pemahaman Bermakna, Pertanyaan Pemantik, Langkah Diferensiasi, hingga Asesmen.
                     </p>
                   </div>
                 </div>
 
                 {/* Feature 2: Asisten Guru AI */}
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-start space-x-3">
-                  <div className="p-2 rounded-xl bg-pink-100 dark:bg-pink-950/80 text-pink-600 dark:text-pink-400 shrink-0">
+                <div className="p-3.5 rounded-2xl bg-[#f7f9fa] dark:bg-slate-800/60 border border-[#d8e1e6] dark:border-slate-700 flex items-start space-x-3">
+                  <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 shrink-0">
                     <Sparkles className="w-5 h-5" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h4 className="font-bold text-sm text-slate-900 dark:text-white">
-                      Asisten Guru AI & Generator Soal HOTS
+                    <h4 className="font-bold text-sm text-[#1f3038] dark:text-white">
+                      Asisten Guru AI &amp; Generator Soal HOTS
                     </h4>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                      Konsultasi metode pedagogik, buat butir soal pilihan ganda & uraian berbasis stimulus/HOTS beserta kunci jawaban dan rubrik penilaian secara instan.
+                    <p className="text-xs text-[#51636c] dark:text-slate-300 mt-1 leading-relaxed">
+                      Konsultasi metode pedagogik, buat butir soal pilihan ganda &amp; uraian berbasis stimulus/HOTS beserta kunci jawaban dan rubrik penilaian secara instan.
                     </p>
                   </div>
                 </div>
 
                 {/* Feature 3: Generator LKPD */}
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-start space-x-3">
-                  <div className="p-2 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 shrink-0">
+                <div className="p-3.5 rounded-2xl bg-[#f7f9fa] dark:bg-slate-800/60 border border-[#d8e1e6] dark:border-slate-700 flex items-start space-x-3">
+                  <div className="p-2 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-400 shrink-0">
                     <FileText className="w-5 h-5" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                    <h4 className="font-bold text-sm text-[#1f3038] dark:text-white">
                       Generator LKPD AI (Lembar Kerja Siswa)
                     </h4>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                    <p className="text-xs text-[#51636c] dark:text-slate-300 mt-1 leading-relaxed">
                       Ciptakan Lembar Kerja Peserta Didik interaktif dengan studi kasus kontekstual dan panduan diskusi kelompok siap cetak untuk kegiatan kelas.
                     </p>
                   </div>
                 </div>
 
                 {/* Feature 4: Analisis CP, TP, ATP */}
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-start space-x-3">
-                  <div className="p-2 rounded-xl bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 shrink-0">
+                <div className="p-3.5 rounded-2xl bg-[#f7f9fa] dark:bg-slate-800/60 border border-[#d8e1e6] dark:border-slate-700 flex items-start space-x-3">
+                  <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 shrink-0">
                     <BookOpen className="w-5 h-5" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                    <h4 className="font-bold text-sm text-[#1f3038] dark:text-white">
                       Generator Perangkat Ajar (CP, ATP, Prota, Prosem)
                     </h4>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                    <p className="text-xs text-[#51636c] dark:text-slate-300 mt-1 leading-relaxed">
                       Bedah Capaian Pembelajaran (CP) menjadi Tujuan Pembelajaran (TP), Alur Tujuan Pembelajaran (ATP), dan Kriteria Ketercapaian Tujuan Pembelajaran (KKTP).
                     </p>
                   </div>
@@ -417,13 +417,13 @@ export const WelcomeGuideModal: React.FC<WelcomeGuideModalProps> = ({
               </div>
 
               <div className="pt-1 flex items-center justify-between">
-                <span className="text-xs text-slate-400 dark:text-slate-500">
+                <span className="text-xs text-[#51636c] dark:text-slate-400">
                   Ingin merancang modul ajar dengan AI?
                 </span>
                 <button
                   type="button"
                   onClick={() => handleNavigateAndClose("modulai")}
-                  className="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
+                  className="px-3.5 py-2 rounded-xl bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
                 >
                   <span>Buka Modul Ajar AI</span>
                   <ArrowRight className="w-3.5 h-3.5" />

@@ -320,7 +320,7 @@ export const BackupPenilaianModal: React.FC<BackupPenilaianModalProps> = ({
         className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-auto max-h-[92vh] flex flex-col"
       >
         {/* MODAL HEADER */}
-        <div className="p-4 sm:p-5 bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white flex items-center justify-between gap-3 shrink-0">
+        <div className="p-4 sm:p-5 bg-[#0d7480] dark:bg-slate-900 dark:border-b dark:border-slate-800 text-white flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-amber-300 shadow-xs shrink-0">
               <HardDrive className="w-5 h-5" />
@@ -518,7 +518,7 @@ export const BackupPenilaianModal: React.FC<BackupPenilaianModalProps> = ({
                   </div>
 
                   <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-                    <span className="font-black text-purple-600 block">Langkah 3</span>
+                    <span className="font-bold text-[#0d7480] dark:text-teal-400 block">Langkah 3</span>
                     <p className="text-[11px] leading-snug">
                       Tarik (*drag & drop*) berkas <code>.json</code> tadi ke Google Drive. Salinan penilaian Anda kini aman seumur hidup di Google Drive pribadi!
                     </p>
