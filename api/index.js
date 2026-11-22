@@ -73,6 +73,167 @@ function getDefaultSpiritualisasi(mapel = "", topik = "", customSpiritualisasi) 
   }
   return `<strong>QS. Al-Mujadilah [58]: 11</strong> \u2014 <em>"Allah akan meninggikan orang-orang yang beriman di antaramu dan orang-orang yang diberi ilmu pengetahuan beberapa derajat."</em> &amp; Hadits Nabi SAW: <em>"Sebaik-baik manusia adalah yang paling bermanfaat bagi manusia lainnya."</em> (HR. Ahmad).`;
 }
+function parseMeetingTiming(waktu = "4 x 45 JP", jumlahPertemuan = 2, jenjang, jpPerPertemuanInput) {
+  const safeMeetings = Math.max(1, jumlahPertemuan);
+  const w = String(waktu || "");
+  const menitExplicit = w.match(/(?:@|x|×)\s*(30|35|40|45|50)\s*(?:menit|mnt)/i);
+  const jLower = String(jenjang || "").toLowerCase();
+  const menitPerJp = menitExplicit ? parseInt(menitExplicit[1], 10) : jLower.includes("sd") ? 35 : jLower.includes("smp") ? 40 : 45;
+  let jpPerPertemuan = Number(jpPerPertemuanInput) || 0;
+  if (!jpPerPertemuan) {
+    const perMeetMatch = w.match(/[×x]\s*(\d+)\s*JP/i);
+    if (perMeetMatch) {
+      jpPerPertemuan = parseInt(perMeetMatch[1], 10);
+    } else {
+      const totalJpMatch = w.match(/(\d+)\s*(?:x\s*\d+\s*)?JP/i) || w.match(/^(\d+)/);
+      const totalJp = totalJpMatch ? parseInt(totalJpMatch[1], 10) : safeMeetings * 2;
+      jpPerPertemuan = Math.max(1, Math.min(6, Math.round(totalJp / safeMeetings)));
+    }
+  }
+  const totalMenit = jpPerPertemuan * menitPerJp;
+  const menitPembuka = totalMenit <= 50 ? 10 : 15;
+  const menitPenutup = totalMenit <= 50 ? 10 : 15;
+  const menitInti = Math.max(20, totalMenit - menitPembuka - menitPenutup);
+  const menitMemahami = Math.max(10, Math.round(menitInti * 0.3));
+  const menitMerefleksi = Math.max(5, Math.round(menitInti * 0.2));
+  const menitMengaplikasi = Math.max(10, menitInti - menitMemahami - menitMerefleksi);
+  return {
+    jpPerPertemuan,
+    menitPerJp,
+    totalMenit,
+    menitPembuka,
+    menitInti,
+    menitMemahami,
+    menitMengaplikasi,
+    menitMerefleksi,
+    menitPenutup
+  };
+}
+var MEETING_SUB_FOCUS_POOL = [
+  "Konsep Fundamental, Observasi Fenomena Kontekstual & Identifikasi Masalah Awal",
+  "Eksplorasi Mendalam, Pemetaan Prinsip Kerja & Analisis Data Terbimbing",
+  "Investigasi Studi Kasus Nyata, Pemodelan & Pemecahan Masalah Kolaboratif",
+  "Elaborasi Kasus Lanjutan, Verifikasi Bukti & Unjuk Kerja Public Speaking",
+  "Pendalaman Aplikasi Lintas Konteks, Pengujian Alternatif Solusi & Argumentasi",
+  "Pengembangan Karya / Produk Belajar, Uji Validitas & Umpan Balik Sejawat",
+  "Simulasi Pemecahan Masalah Kompleks (HOTS) & Diskusi Panel Terbuka",
+  "Penguatan Kompetensi Esensial, Integrasi Nilai & Presentasi Reflektif",
+  "Analisis Studi Kasus Kritis Lanjutan & Penyusunan Rekomendasi Solutif",
+  "Praktik Terapan Mandiri, Kolaborasi Tutor Sebaya & Klinik Konsep",
+  "Gelar Karya Argumentatif, Pemaparan Publik & Evaluasi Kinerja Lisan",
+  "Sintesis Menyeluruh Akhir Bab, Asesmen Sumatif & Refleksi Metakognitif"
+];
+function getMeetingSubFocus(p, totalPertemuan) {
+  if (totalPertemuan > 1 && p === totalPertemuan) {
+    return "Sintesis Menyeluruh Materi Bab, Unjuk Kerja Public Speaking, Evaluasi & Refleksi Akhir";
+  }
+  return MEETING_SUB_FOCUS_POOL[(p - 1) % MEETING_SUB_FOCUS_POOL.length];
+}
+function getModelSyntaxInfo(model = "Problem Based Learning (PBL)") {
+  const m = (model || "").toLowerCase();
+  if (m.includes("pjbl") || m.includes("project")) {
+    return {
+      tahapMemahami: "Penentuan Pertanyaan Mendasar & Pemahaman Konsep Proyek",
+      tahapOrganisasi: "Perancangan Rencana Produk/Proyek & Pembagian Peran Tim",
+      tahapInvestigasi: "Pelaksanaan Penyusunan Produk/Proyek & Pemantauan Kemajuan",
+      tahapPenyajian: "Uji Hasil Karya & Presentasi Publik (Public Speaking)",
+      tahapEvaluasi: "Evaluasi Pengalaman Belajar & Penguatan Konsep Proyek"
+    };
+  }
+  if (m.includes("discovery")) {
+    return {
+      tahapMemahami: "Pemberian Rangsangan (Stimulation) & Identifikasi Masalah (Problem Statement)",
+      tahapOrganisasi: "Pengorganisasian Kelompok & Perencanaan Pengumpulan Data",
+      tahapInvestigasi: "Pengumpulan Data (Data Collection) & Pengolahan Data (Data Processing)",
+      tahapPenyajian: "Pembuktian (Verification) & Pemaparan Temuan (Public Speaking)",
+      tahapEvaluasi: "Penarikan Simpulan (Generalization) & Konfirmasi Konsep"
+    };
+  }
+  if (m.includes("inquiry")) {
+    return {
+      tahapMemahami: "Orientasi Fenomena, Perumusan Masalah & Pengajuan Hipotesis Awal",
+      tahapOrganisasi: "Pengorganisasian Tim Penyelidikan & Strategi Uji Hipotesis",
+      tahapInvestigasi: "Eksplorasi Bukti, Pengumpulan Data & Analisis Uji Hipotesis",
+      tahapPenyajian: "Penyajian Argumentasi Berbasis Bukti (Public Speaking)",
+      tahapEvaluasi: "Verifikasi Hipotesis, Perumusan Simpulan & Refleksi Ilmiah"
+    };
+  }
+  if (m.includes("cooperative")) {
+    return {
+      tahapMemahami: "Penyajian Informasi Esensial & Pemahaman Konsep Dasar",
+      tahapOrganisasi: "Pengorganisasian Tim Kooperatif Heterogen & Pembagian Tanggung Jawab",
+      tahapInvestigasi: "Kerja Tim Terbimbing, Diskusi Saling Mengajar & Pemecahan Tugas LKPD",
+      tahapPenyajian: "Presentasi Hasil Kelompok (Public Speaking) & Saling Memberi Tanggapan",
+      tahapEvaluasi: "Penghargaan Kelompok, Konfirmasi Konsep & Evaluasi Individu"
+    };
+  }
+  if (m.includes("tarl") || m.includes("right level") || m.includes("diferensiasi") || m.includes("differentiated")) {
+    return {
+      tahapMemahami: "Eksplorasi Materi Berdiferensiasi Sesuai Tingkat Kesiapan Belajar",
+      tahapOrganisasi: "Pengelompokan Fleksibel (Fondasi, Cakap, Mahir) & Penetapan Target Kerja",
+      tahapInvestigasi: "Aktivitas Berjenjang pada LKPD dengan Pendampingan Terfokus (Scaffolding)",
+      tahapPenyajian: "Berbagi Hasil Karya Lintas Kelompok melalui Praktik Public Speaking",
+      tahapEvaluasi: "Umpan Balik Individual, Penguatan Konsep & Pemetaan Progres Belajar"
+    };
+  }
+  return {
+    tahapMemahami: "Orientasi Peserta Didik pada Masalah Autentik & Eksplorasi Konsep",
+    tahapOrganisasi: "Mengorganisasikan Peserta Didik untuk Belajar Kolaboratif",
+    tahapInvestigasi: "Membimbing Penyelidikan Individu maupun Kelompok pada LKPD",
+    tahapPenyajian: "Mengembangkan & Menyajikan Hasil Karya melalui Public Speaking",
+    tahapEvaluasi: "Menganalisis & Mengevaluasi Proses Pemecahan Masalah"
+  };
+}
+function buildDetailedMeetingPlan(p, totalPertemuan, ctx) {
+  const { topik, mapel, model, programKhas, karakteristik, tujuanPertemuan, timing } = ctx;
+  const subFokus = getMeetingSubFocus(p, totalPertemuan);
+  const syntax = getModelSyntaxInfo(model);
+  const isFirst = p === 1;
+  const isLast = p === totalPertemuan;
+  const pembukaPoints = [
+    `<strong>Orientasi, Doa &amp; Pengondisian Kelas (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru membuka pembelajaran dengan salam hangat, memimpin doa bersama agar ilmu yang dipelajari membawa keberkahan, memeriksa kehadiran serta kerapian lingkungan kelas, dan mengajak peserta didik melakukan jeda fokus singkat sambil mentadabburi nilai spiritualisasi yang berkaitan dengan materi <em>${topik}</em>.`,
+    isFirst ? `<strong>Asesmen Awal &amp; Pemetaan Kesiapan Belajar (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru mengajukan 2\u20133 pertanyaan diagnostik lisan maupun kuis cepat mengenai pengetahuan prasyarat mata pelajaran ${mapel} untuk memetakan kesiapan awal, minat, dan kebutuhan belajar peserta didik (${karakteristik}) sebagai dasar pendampingan berdiferensiasi.` : `<strong>Reviu Pertemuan Sebelumnya &amp; Penguatan Prasyarat (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru mengajak peserta didik mengingat kembali konsep kunci dan temuan penting dari Pertemuan Ke-${p - 1} melalui tanya jawab cepat, meluruskan hal yang masih keliru, lalu menghubungkannya sebagai jembatan menuju sub-fokus Pertemuan Ke-${p}.`,
+    `<strong>Apersepsi Kontekstual &amp; Pertanyaan Pemantik (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru menampilkan fenomena nyata, cuplikan kasus sehari-hari, atau ilustrasi visual yang relevan dengan <em>${subFokus.toLowerCase()}</em> pada bab <strong>${topik}</strong>, kemudian mengajukan pertanyaan pemantik terbuka untuk membangkitkan rasa ingin tahu dan nalar kritis peserta didik.`,
+    `<strong>Penyampaian Tujuan, Skenario &amp; Target ${programKhas} (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru menjelaskan tujuan pembelajaran Pertemuan Ke-${p} (<em>${tujuanPertemuan}</em>), memaparkan alur kegiatan berbasis model <em>${model}</em>, membagikan <strong>LKPD Pertemuan Ke-${p}</strong>, serta menyampaikan kriteria penilaian dan tantangan unjuk kerja <strong>${programKhas}</strong>.`
+  ];
+  const intiMemahamiPoints = [
+    `<strong>${syntax.tahapMemahami} (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru menyajikan bahan stimulus utama (tayangan interaktif, bacaan kontekstual, atau studi kasus) terkait <em>${subFokus}</em> pada topik <strong>${topik}</strong>. Peserta didik mengamati secara saksama, mencatat kata kunci penting, dan menandai informasi pokok yang ditemukan.`,
+    `<strong>Eksplorasi Konsep pada LKPD Pertemuan Ke-${p} \u2014 Aktivitas 1 (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Peserta didik membaca panduan eksplorasi dan mengerjakan Aktivitas 1 pada <strong>LKPD Pertemuan Ke-${p}</strong> untuk menguraikan pengertian, prinsip dasar, serta keterkaitan antar-konsep <em>${topik}</em> dengan kehidupan nyata secara mandiri terlebih dahulu.`,
+    `<strong>Perumusan Pertanyaan Kritis &amp; Diskusi Terbimbing (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Peserta didik merumuskan minimal satu pertanyaan investigatif berdasarkan pengamatan awal, lalu guru memfasilitasi tanya jawab sokratik untuk memperdalam pemahaman konseptual sekaligus meluruskan potensi miskonsepsi sejak awal.`,
+    `<strong>Diferensiasi Konten &amp; Scaffolding Awal (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru menyediakan dukungan belajar berjenjang sesuai hasil pemetaan awal\u2014berupa panduan langkah visual/contoh konkret bagi peserta didik yang membutuhkan bimbingan tambahan serta bahan bacaan analitis bagi peserta didik berkemampuan mahir agar semua siap melangkah ke tahap aplikasi.`
+  ];
+  const intiMengaplikasiPoints = [
+    `<strong>${syntax.tahapOrganisasi} (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru mengelompokkan peserta didik secara heterogen (3\u20135 orang per kelompok) untuk menjalankan sintaks <em>${model}</em>. Setiap anggota membagi peran secara adil (ketua diskusi, analis data/konsep, pencatat temuan, dan juru bicara presentasi) agar seluruh siswa berkontribusi aktif.`,
+    `<strong>${syntax.tahapInvestigasi} (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Secara kolaboratif, peserta didik mengerjakan studi kasus dan tantangan pemecahan masalah pada <strong>LKPD Pertemuan Ke-${p} (Aktivitas 2)</strong> dengan mengumpulkan data/bukti dari buku sumber maupun media digital, menganalisis hubungan sebab-akibat, dan menyusun penyelesaian secara sistematis.`,
+    `<strong>Pendampingan Berdiferensiasi &amp; Observasi Proses (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Guru berkeliling memantau dinamika setiap kelompok, memberikan pertanyaan pemandu (<em>scaffolding</em>) saat kelompok mengalami kebuntuan berpikir, mendorong partisipasi anggota yang pasif, serta mencatat perkembangan penalaran kritis dan kerja sama pada lembar observasi formatif.`,
+    `<strong>Verifikasi Solusi &amp; Penyusunan Kerangka Bicara (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Setiap kelompok memeriksa ulang ketepatan langkah analisis dan keabsahan bukti pada <strong>LKPD Pertemuan Ke-${p}</strong>, merumuskan simpulan solusi, lalu menyusun kerangka presentasi lisan (<em>speech outline</em>: pembuka menarik, isi argumen terstruktur, dan penutup bernilai hikmah) pada Aktivitas 3.`,
+    `<strong>${syntax.tahapPenyajian} \u2014 Integrasi Program Khas ${programKhas} (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Perwakilan kelompok tampil di depan kelas menyampaikan hasil analisis <strong>LKPD Pertemuan Ke-${p}</strong> selama 2\u20133 menit menggunakan teknik <strong>${programKhas}</strong> (artikulasi jelas, intonasi teratur, kontak mata merata, dan bahasa tubuh percaya diri), dilanjutkan sesi tanya jawab serta tanggapan konstruktif antar-kelompok secara santun.`
+  ];
+  const intiMerefleksiPoints = [
+    `<strong>${syntax.tahapEvaluasi} (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru bersama peserta didik meninjau kembali paparan seluruh kelompok, mengonfirmasi kebenaran konsep <em>${topik}</em> pada sub-fokus Pertemuan Ke-${p}, serta menyelaraskan variasi strategi pemecahan masalah yang muncul di kelas.`,
+    `<strong>Apresiasi &amp; Umpan Balik Terarah ${programKhas} (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru dan rekan sejawat memberikan apresiasi atas keberanian tampil serta umpan balik spesifik terhadap empat indikator <strong>${programKhas}</strong> (vokal/artikulasi, penguasaan materi, kepercayaan diri, dan adab menjawab pertanyaan) agar performa komunikasi terus meningkat pada pertemuan selanjutnya.`,
+    isLast ? `<strong>Asesmen Pemahaman Akhir Bab &amp; Integrasi Spiritualisasi (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Peserta didik mengerjakan evaluasi individu pada <strong>LKPD Pertemuan Ke-${p} (Bagian E)</strong> dan soal sumatif lingkup materi <em>${topik}</em> (Formulir 017), kemudian memaknai nilai spiritualisasi dan hikmah keislaman yang tertanam sepanjang pembelajaran bab ini.` : `<strong>Uji Pemahaman Mandiri &amp; Pemaknaan Spiritualisasi (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Peserta didik menjawab soal latihan mandiri singkat pada <strong>LKPD Pertemuan Ke-${p} (Bagian E)</strong> untuk mengecek ketercapaian kompetensi individu, lalu mengaitkan pelajaran hari ini dengan nilai spiritualisasi dan karakter positif dalam kehidupan sehari-hari.`
+  ];
+  const penutupPoints = [
+    `<strong>Penyimpulan Pembelajaran secara Mandiri &amp; Otonom (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru memandu 2\u20133 peserta didik untuk menyampaikan rangkuman konsep inti Pertemuan Ke-${p} dengan bahasa sendiri sebagai bentuk penguatan pemahaman yang utuh dan bertanggung jawab.`,
+    `<strong>Refleksi Metakognitif Siswa &amp; Guru (<span style="color:#0070C0; font-weight:bold;">Berkesadaran / Mindful</span>):</strong> Peserta didik melengkapi catatan refleksi pada LKPD mengenai hal paling bermakna yang dipahami hari ini, bagian materi yang masih memerlukan penguatan, serta evaluasi kepercayaan diri saat praktik <strong>${programKhas}</strong>; guru mencatat hasil refleksi sebagai dasar penyesuaian pembelajaran berikutnya.`,
+    isLast ? `<strong>Tindak Lanjut Remedial/Pengayaan &amp; Persiapan Bab Berikutnya (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru menyampaikan rencana tindak lanjut berupa bimbingan remedial terfokus bagi peserta didik yang belum mencapai KKTP dan tantangan pengayaan bagi peserta didik yang telah mahir, sekaligus memberikan pengantar singkat mengenai bab pembelajaran berikutnya.` : `<strong>Tindak Lanjut &amp; Informasi Pertemuan Ke-${p + 1} (<span style="color:#00B050; font-weight:bold;">Bermakna / Meaningful</span>):</strong> Guru menyampaikan umpan balik umum ketercapaian LKPD Pertemuan Ke-${p}, memberikan arahan bacaan/persiapan ringan untuk <strong>Pertemuan Ke-${p + 1}</strong> (fokus: <em>${getMeetingSubFocus(p + 1, totalPertemuan)}</em>), serta menginformasikan jadwal pendampingan bagi siswa yang memerlukan bantuan tambahan.`,
+    `<strong>Penguatan Motivasi, Doa &amp; Salam Penutup (<span style="color:#ED7D31; font-weight:bold;">Menggembirakan / Joyful</span>):</strong> Guru memberikan motivasi positif atas usaha dan kolaborasi seluruh kelas, mengajak peserta didik merapikan alat belajar, lalu menutup pertemuan secara khidmat dengan doa kafaratul majelis/hamdalah dan salam penutup.`
+  ];
+  return {
+    pertemuan: p,
+    subFokus,
+    timing,
+    pembukaPoints,
+    intiMemahamiPoints,
+    intiMengaplikasiPoints,
+    intiMerefleksiPoints,
+    penutupPoints
+  };
+}
+function renderBulletList(items) {
+  return `<ul style="margin: 3px 0 6px 18px; padding: 0;">${items.map((item) => `<li style="margin-bottom: 3px; text-align: justify;">${item}</li>`).join("")}</ul>`;
+}
 function buildPerMeetingLkpdHtml(formData, optionsOrMeeting, standaloneArg) {
   const options = typeof optionsOrMeeting === "number" ? { selectedMeeting: optionsOrMeeting, standalone: standaloneArg } : optionsOrMeeting || { standalone: standaloneArg };
   const mapel = formData.mataPelajaran || "Mata Pelajaran";
@@ -82,27 +243,18 @@ function buildPerMeetingLkpdHtml(formData, optionsOrMeeting, standaloneArg) {
   const namaSekolah = formData.namaSekolah || "Sekolah Islam Athirah";
   const namaGuru = formData.namaGuru || "Guru Mata Pelajaran";
   const programKhas = formData.programKhas?.trim() || "Public Speaking";
-  const waktu = formData.waktu || "2 x 45 Menit";
-  const totalPertemuan = Math.min(8, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
-  const isAthirah = formData.formatOutput === "sekolah_format1_iso" || formData.templateCategory === "sekolah" || formData.sertakanKop !== false;
-  const subFocusLabels = [
-    "Konsep Fundamental, Observasi Kontekstual & Identifikasi Masalah",
-    "Investigasi Terbimbing, Analisis Data & Pemecahan Masalah Kolaboratif",
-    "Elaborasi Kasus Lanjutan, Sintesis Solusi & Unjuk Kerja Public Speaking",
-    "Evaluasi Komprehensif, Proyek Aksi Nyata & Refleksi Metakognitif",
-    "Pendalaman Aplikasi Lintas Disiplin & Gelar Karya Argumentatif",
-    "Simulasi Pemecahan Masalah Kompleks & Evaluasi Sejawat",
-    "Penguatan Kompetensi Esensial & Presentasi Publik Terbuka",
-    "Asesmen Sumatif Terpadu & Refleksi Akhir Bab"
-  ];
+  const waktu = formData.waktu || "4 x 45 JP";
+  const totalPertemuan = Math.min(12, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const timing = parseMeetingTiming(waktu, totalPertemuan, formData.jenjang, formData.jpPerPertemuan);
+  const isAthirah = formData.formatOutput === "sekolah_format1_iso" || formData.formatOutput === "sekolah_format2_iso" || formData.templateCategory === "sekolah";
   const cellStyle = "border: 1px solid #000000; padding: 6px 8px; font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000000; vertical-align: top; line-height: 1.35;";
   const headerCellStyle = "border: 1px solid #000000; padding: 6px 8px; background-color: #9CC2E5; font-family: 'Times New Roman', Times, serif; font-size: 11pt; font-weight: bold; color: #000000; text-align: center; vertical-align: middle;";
   const lkpdPages = [];
   const startP = options?.selectedMeeting && options.selectedMeeting >= 1 ? options.selectedMeeting : 1;
   const endP = options?.selectedMeeting && options.selectedMeeting >= 1 ? Math.min(totalPertemuan, options.selectedMeeting) : totalPertemuan;
   for (let p = startP; p <= endP; p++) {
-    const subFokus = subFocusLabels[(p - 1) % subFocusLabels.length];
-    const kopHtml = isAthirah ? buildAthirahIsoKopTable({
+    const subFokus = getMeetingSubFocus(p, totalPertemuan);
+    const kopHtml = isAthirah && formData.sertakanKop !== false ? buildAthirahIsoKopTable({
       formTitle: "LEMBAR KERJA PESERTA DIDIK (LKPD)",
       docNumber: `015-LKPD-${p}/F/KUR/00/IX/2025`,
       revisi: "00",
@@ -110,6 +262,7 @@ function buildPerMeetingLkpdHtml(formData, optionsOrMeeting, standaloneArg) {
       halaman: `${p} dari ${totalPertemuan}`
     }) : "";
     const needPageBreak = !(options?.standalone && p === startP);
+    const alokasiPertemuanLabel = `${timing.jpPerPertemuan} JP (${timing.totalMenit} Menit)`;
     lkpdPages.push(`
       ${needPageBreak ? '<div class="page-break" style="page-break-before: always; margin-top: 24px;"></div>' : ""}
       <div class="lkpd-pertemuan-container" style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000000; line-height: 1.35;">
@@ -138,7 +291,7 @@ function buildPerMeetingLkpdHtml(formData, optionsOrMeeting, standaloneArg) {
               <td style="${cellStyle} background-color: #f8fafc;"><strong>Materi Pokok (Bab)</strong></td>
               <td style="${cellStyle}"><strong>${topik}</strong></td>
               <td style="${cellStyle} background-color: #f8fafc;"><strong>Pertemuan / Alokasi</strong></td>
-              <td style="${cellStyle}"><strong>Pertemuan Ke-${p} dari ${totalPertemuan}</strong> (${waktu})</td>
+              <td style="${cellStyle}"><strong>Pertemuan Ke-${p} dari ${totalPertemuan}</strong> (${alokasiPertemuanLabel})</td>
             </tr>
             <tr>
               <td style="${cellStyle} background-color: #f8fafc;"><strong>Sub-Fokus Pertemuan ${p}</strong></td>
@@ -259,7 +412,8 @@ function buildExactAthirahModulHtml(formData) {
   const mapel = formData.mataPelajaran || "Matematika";
   const topik = formData.topik || "Materi Pokok Pembelajaran";
   const waktu = formData.waktu || "4 x 45 JP";
-  const jumlahPertemuan = Math.min(8, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const jumlahPertemuan = Math.min(12, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const karakteristik = formData.karakteristik || "Peserta didik reguler dengan keberagaman kesiapan belajar serta gaya belajar visual, auditori, dan kinestetik.";
   const docNumber015 = formData.docNumberIso || "015/F/KUR/00/IX/2025";
@@ -277,34 +431,46 @@ function buildExactAthirahModulHtml(formData) {
   const mengaplikasiPerPertemuan = [];
   const merefleksiPerPertemuan = [];
   for (let p = 1; p <= jumlahPertemuan; p++) {
+    const tujuanPertemuan = rawTujuan[(p - 1) % rawTujuan.length] || rawTujuan[0];
+    const plan = buildDetailedMeetingPlan(p, jumlahPertemuan, {
+      topik,
+      mapel,
+      model,
+      programKhas,
+      karakteristik,
+      tujuanPertemuan,
+      timing
+    });
+    const dividerStyle = p < jumlahPertemuan ? "margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed #64748b;" : "margin-bottom: 2px;";
     memahamiPerPertemuan.push(`
-      <div style="margin-bottom: ${p < jumlahPertemuan ? "8px" : "2px"};">
-        <strong>Pertemuan Ke-${p}:</strong>
-        <ul style="margin: 2px 0 0 18px; padding: 0;">
-          <li><strong>Kegiatan Pembuka (10 Menit):</strong> Guru membuka kelas dengan salam, doa bersama, tadabbur singkat ayat spiritualisasi, presensi, dan pengecekan kesiapan belajar (<span style="color: #0070C0; font-weight: bold;">Berkesadaran / Mindful Learning</span>).</li>
-          <li><strong>Apersepsi &amp; Pemantik:</strong> Guru menyajikan fenomena kontekstual terkait <em>${topik}</em> (Bagian ${p}) dan memantik rasa ingin tahu peserta didik melalui tanya jawab interaktif (<span style="color: #00B050; font-weight: bold;">Bermakna / Meaningful Learning</span>).</li>
-          <li><strong>Eksplorasi Informasi &amp; Kognitif:</strong> Peserta didik mengamati media pembelajaran, mengidentifikasi konsep kunci pada LKPD Pertemuan Ke-${p} (Aktivitas 1), serta merumuskan pertanyaan investigasi secara antusias (<span style="color: #ED7D31; font-weight: bold;">Menggembirakan / Joyful Learning</span>).</li>
-        </ul>
+      <div style="${dividerStyle}">
+        <div style="font-weight: bold; margin-bottom: 4px;">
+          Pertemuan Ke-${p} dari ${jumlahPertemuan} (${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit) \u2014 <em>Sub-Fokus: ${plan.subFokus}</em>
+        </div>
+        <div style="margin-top: 4px; font-weight: bold;">A. Kegiatan Pembuka / Pendahuluan (${timing.menitPembuka} Menit):</div>
+        ${renderBulletList(plan.pembukaPoints)}
+        <div style="margin-top: 6px; font-weight: bold;">B. Kegiatan Inti \u2014 Fase Memahami (${timing.menitMemahami} Menit):</div>
+        ${renderBulletList(plan.intiMemahamiPoints)}
       </div>
     `);
     mengaplikasiPerPertemuan.push(`
-      <div style="margin-bottom: ${p < jumlahPertemuan ? "8px" : "2px"};">
-        <strong>Pertemuan Ke-${p}:</strong>
-        <ul style="margin: 2px 0 0 18px; padding: 0;">
-          <li><strong>Investigasi &amp; Elaborasi Kelompok:</strong> Peserta didik bekerja dalam kelompok heterogen menggunakan sintaks <em>${model}</em> untuk menganalisis data dan memecahkan masalah kontekstual pada <strong>LKPD Pertemuan Ke-${p}</strong> (<span style="color: #00B050; font-weight: bold;">Bermakna / Meaningful Learning</span>).</li>
-          <li><strong>Transformasi &amp; Asosiatif:</strong> Peserta didik menghubungkan temuan konsep <em>${topik}</em> dengan solusi nyata serta memverifikasi kebenaran langkah penyelesaiannya secara teliti (<span style="color: #0070C0; font-weight: bold;">Berkesadaran / Mindful Learning</span>).</li>
-          <li><strong>Integrasi Program Khas (${programKhas}):</strong> Setiap kelompok menyusun poin bicara dan mempresentasikan hasil karya/analisis LKPD Pertemuan Ke-${p} di depan kelas melalui praktik <strong>${programKhas}</strong> yang komunikatif, terstruktur, dan interaktif (<span style="color: #ED7D31; font-weight: bold;">Menggembirakan / Joyful Learning</span>).</li>
-        </ul>
+      <div style="${dividerStyle}">
+        <div style="font-weight: bold; margin-bottom: 4px;">
+          Pertemuan Ke-${p} dari ${jumlahPertemuan} \u2014 <em>Sub-Fokus: ${plan.subFokus}</em>
+        </div>
+        <div style="margin-top: 4px; font-weight: bold;">Kegiatan Inti \u2014 Fase Mengaplikasi, Elaborasi (${model}) &amp; Unjuk Kerja ${programKhas} (${timing.menitMengaplikasi} Menit):</div>
+        ${renderBulletList(plan.intiMengaplikasiPoints)}
       </div>
     `);
     merefleksiPerPertemuan.push(`
-      <div style="margin-bottom: ${p < jumlahPertemuan ? "8px" : "2px"};">
-        <strong>Pertemuan Ke-${p}:</strong>
-        <ul style="margin: 2px 0 0 18px; padding: 0;">
-          <li><strong>Konfirmasi &amp; Evaluasi Sejawat:</strong> Guru bersama peserta didik memberikan apresiasi dan umpan balik konstruktif terhadap ketepatan konsep serta performa <strong>${programKhas}</strong> tiap kelompok (<span style="color: #ED7D31; font-weight: bold;">Menggembirakan / Joyful Learning</span>).</li>
-          <li><strong>Refleksi Metakognitif &amp; Spiritualisasi:</strong> Peserta didik menuliskan refleksi pemahaman diri pada LKPD Pertemuan Ke-${p} serta mengambil hikmah spiritualisasi dari materi <em>${topik}</em> (<span style="color: #0070C0; font-weight: bold;">Berkesadaran / Mindful Learning</span>).</li>
-          <li><strong>Kegiatan Penutup (10 Menit):</strong> Peserta didik menyimpulkan pembelajaran secara mandiri (otonom), menerima informasi tindak lanjut untuk pertemuan berikutnya, dan menutup kelas dengan doa/hamdalah (<span style="color: #00B050; font-weight: bold;">Bermakna / Meaningful Learning</span>).</li>
-        </ul>
+      <div style="${dividerStyle}">
+        <div style="font-weight: bold; margin-bottom: 4px;">
+          Pertemuan Ke-${p} dari ${jumlahPertemuan} \u2014 <em>Sub-Fokus: ${plan.subFokus}</em>
+        </div>
+        <div style="margin-top: 4px; font-weight: bold;">A. Kegiatan Inti \u2014 Fase Merefleksi &amp; Evaluasi (${timing.menitMerefleksi} Menit):</div>
+        ${renderBulletList(plan.intiMerefleksiPoints)}
+        <div style="margin-top: 6px; font-weight: bold;">B. Kegiatan Penutup (${timing.menitPenutup} Menit):</div>
+        ${renderBulletList(plan.penutupPoints)}
       </div>
     `);
   }
@@ -829,10 +995,12 @@ function buildExactAthirahFormat2Html(formData) {
   const topik = formData.topik || "Materi Pokok Pembelajaran";
   const waktu = formData.waktu || "4 x 45 JP";
   const jumlahPertemuan = Math.min(
-    8,
+    12,
     Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2)
   );
+  const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
+  const karakteristik = formData.karakteristik || "Peserta didik reguler dengan keberagaman kesiapan belajar serta gaya belajar visual, auditori, dan kinestetik.";
   const programKhas = formData.programKhas?.trim() || "Public Speaking";
   const docNumber015 = formData.docNumberIso || "015/F/KUR/00/IX/2025";
   const tujuanRaw = formData.tujuan || `1. Peserta didik mampu memahami konsep esensial pada materi ${topik} secara cermat dan berkesadaran.
@@ -852,27 +1020,65 @@ function buildExactAthirahFormat2Html(formData) {
     tanggalTerbit: "17/09/2025",
     halaman: "2 dari 5"
   }) : "";
-  const memahamiHtml = Array.from({ length: jumlahPertemuan }, (_, idx) => {
-    const p = idx + 1;
-    return `<div style="margin-bottom: 4px;"><strong>Pertemuan ${p}:</strong> Orientasi <span style="color:#0070C0;font-weight:bold;">(Berkesadaran)</span> &amp; eksplorasi konsep <em>${topik}</em> pada <strong>LKPD Pertemuan ${p}</strong> <span style="color:#00B050;font-weight:bold;">(Bermakna)</span>.</div>`;
-  }).join("");
-  const mengaplikasiHtml = Array.from({ length: jumlahPertemuan }, (_, idx) => {
-    const p = idx + 1;
-    return `<div style="margin-bottom: 4px;"><strong>Pertemuan ${p}:</strong> Investigasi studi kasus dengan model <em>${model}</em> <span style="color:#00B050;font-weight:bold;">(Bermakna)</span> &amp; presentasi lisan <strong>${programKhas}</strong> di depan kelas <span style="color:#ED7D31;font-weight:bold;">(Menggembirakan)</span>.</div>`;
-  }).join("");
-  const merefleksiHtml = Array.from({ length: jumlahPertemuan }, (_, idx) => {
-    const p = idx + 1;
-    return `<div style="margin-bottom: 4px;"><strong>Pertemuan ${p}:</strong> Konfirmasi konsep, evaluasi umpan balik <strong>${programKhas}</strong> <span style="color:#0070C0;font-weight:bold;">(Berkesadaran)</span>, dan refleksi spiritualisasi.</div>`;
-  }).join("");
+  const memahamiBlocks = [];
+  const mengaplikasiBlocks = [];
+  const merefleksiBlocks = [];
+  for (let p = 1; p <= jumlahPertemuan; p++) {
+    const tujuanPertemuan = tujuanLines[(p - 1) % Math.max(1, tujuanLines.length)] || tujuanRaw;
+    const plan = buildDetailedMeetingPlan(p, jumlahPertemuan, {
+      topik,
+      mapel,
+      model,
+      programKhas,
+      karakteristik,
+      tujuanPertemuan,
+      timing
+    });
+    const dividerStyle = p < jumlahPertemuan ? "margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed #64748b;" : "margin-bottom: 2px;";
+    memahamiBlocks.push(`
+      <div style="${dividerStyle}">
+        <div style="font-weight: bold; margin-bottom: 3px;">
+          Pertemuan Ke-${p} dari ${jumlahPertemuan} (${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit) \u2014 <em>${plan.subFokus}</em>
+        </div>
+        <div style="margin-top: 3px; font-weight: bold;">A. Kegiatan Pembuka / Pendahuluan (${timing.menitPembuka} Menit):</div>
+        ${renderBulletList(plan.pembukaPoints)}
+        <div style="margin-top: 4px; font-weight: bold;">B. Kegiatan Inti \u2014 Fase Memahami (${timing.menitMemahami} Menit):</div>
+        ${renderBulletList(plan.intiMemahamiPoints)}
+      </div>
+    `);
+    mengaplikasiBlocks.push(`
+      <div style="${dividerStyle}">
+        <div style="font-weight: bold; margin-bottom: 3px;">
+          Pertemuan Ke-${p} dari ${jumlahPertemuan} \u2014 <em>${plan.subFokus}</em>
+        </div>
+        <div style="margin-top: 3px; font-weight: bold;">Kegiatan Inti \u2014 Fase Mengaplikasi (${model}) &amp; ${programKhas} (${timing.menitMengaplikasi} Menit):</div>
+        ${renderBulletList(plan.intiMengaplikasiPoints)}
+      </div>
+    `);
+    merefleksiBlocks.push(`
+      <div style="${dividerStyle}">
+        <div style="font-weight: bold; margin-bottom: 3px;">
+          Pertemuan Ke-${p} dari ${jumlahPertemuan} \u2014 <em>${plan.subFokus}</em>
+        </div>
+        <div style="margin-top: 3px; font-weight: bold;">A. Kegiatan Inti \u2014 Fase Merefleksi &amp; Evaluasi (${timing.menitMerefleksi} Menit):</div>
+        ${renderBulletList(plan.intiMerefleksiPoints)}
+        <div style="margin-top: 4px; font-weight: bold;">B. Kegiatan Penutup (${timing.menitPenutup} Menit):</div>
+        ${renderBulletList(plan.penutupPoints)}
+      </div>
+    `);
+  }
+  const memahamiHtml = memahamiBlocks.join("");
+  const mengaplikasiHtml = mengaplikasiBlocks.join("");
+  const merefleksiHtml = merefleksiBlocks.join("");
   const full015 = buildExactAthirahModulHtml({
     ...formData,
-    sertakanKop: false,
+    sertakanKop: formData.sertakanKop,
     sertakanTtd: formData.sertakanTtd,
     sertakanLampiran017: formData.sertakanLampiran017,
     sertakanLkpd: formData.sertakanLkpd
   });
   const ttdIndex = full015.indexOf('<table class="ttd-table"');
-  const lampiranIndex = full015.indexOf('<div style="page-break-before: always;');
+  const lampiranIndex = full015.indexOf('<div class="page-break"');
   const tailStart = ttdIndex !== -1 ? ttdIndex : lampiranIndex;
   const tailHtml = tailStart !== -1 ? full015.slice(tailStart) : "</div>";
   return `
@@ -1002,31 +1208,55 @@ function buildCompleteModulAjarHtml(formData) {
   const fase = formData.fase || "Fase D";
   const topik = formData.topik || "Materi Pokok";
   const waktu = formData.waktu || "4 x 45 JP";
-  const jumlahPertemuan = Math.min(8, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const jumlahPertemuan = Math.min(12, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const programKhas = formData.programKhas?.trim() || "Public Speaking";
-  const tujuan = formData.tujuan || `Peserta didik mampu memahami dan menerapkan konsep ${topik} untuk memecahkan masalah kontekstual serta mempresentasikannya melalui ${programKhas}.`;
+  const karakteristik = formData.karakteristik || "Peserta didik reguler dengan keberagaman kesiapan belajar serta gaya belajar visual, auditori, dan kinestetik.";
+  const tujuan = formData.tujuan || `1. Peserta didik mampu memahami dan menganalisis konsep fundamental ${topik} secara mendalam dan bernalar kritis.
+2. Peserta didik mampu menerapkan konsep ${topik} untuk memecahkan masalah kontekstual serta mempresentasikannya melalui ${programKhas}.`;
+  const tujuanLines = tujuan.split(/\n+/).map((s) => s.replace(/^\d+[\.\)]\s*/, "").trim()).filter(Boolean);
   const thStyle = "border: 1px solid #1e293b; padding: 7px 10px; background-color: #9CC2E5; color: #000000; font-weight: bold; text-align: center;";
   const tdStyle = "border: 1px solid #1e293b; padding: 7px 10px; vertical-align: top; color: #000000;";
   const pertemuanRows = Array.from({ length: jumlahPertemuan }, (_, idx) => {
     const p = idx + 1;
+    const tujuanPertemuan = tujuanLines[idx % Math.max(1, tujuanLines.length)] || tujuan;
+    const plan = buildDetailedMeetingPlan(p, jumlahPertemuan, {
+      topik,
+      mapel,
+      model,
+      programKhas,
+      karakteristik,
+      tujuanPertemuan,
+      timing
+    });
     return `
       <tr>
-        <td style="${tdStyle} text-align: center; font-weight: bold;">Pertemuan Ke-${p}</td>
+        <td style="${tdStyle} text-align: center; font-weight: bold;">
+          Pertemuan Ke-${p}<br/>
+          <span style="font-size: 9.5pt; font-weight: normal;">(${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit)</span><br/>
+          <div style="margin-top: 6px; font-size: 9.5pt; font-weight: normal; text-align: left; background-color: #f8fafc; padding: 4px 6px; border: 1px solid #cbd5e1;">
+            <strong>Sub-Fokus:</strong><br/>${plan.subFokus}
+          </div>
+        </td>
         <td style="${tdStyle}">
-          <strong>1. Kegiatan Pendahuluan (15 Menit) \u2014 <span style="color:#0070C0;">Mindful Learning</span>:</strong>
-          <ul style="margin: 3px 0 6px 18px;">
-            <li>Salam, doa, presensi, pengondisian kesiapan belajar, dan apersepsi kontekstual materi <em>${topik}</em>.</li>
-          </ul>
-          <strong>2. Kegiatan Inti (60 Menit) \u2014 <span style="color:#00B050;">Meaningful</span> &amp; <span style="color:#ED7D31;">Joyful Learning</span>:</strong>
-          <ul style="margin: 3px 0 6px 18px;">
-            <li>Eksplorasi konsep &amp; pengerjaan <strong>LKPD Pertemuan Ke-${p}</strong> dengan model <em>${model}</em>.</li>
-            <li>Praktik <strong>Program Khas (${programKhas})</strong>: Presentasi lisan dan diskusi tanya jawab hasil investigasi kelompok.</li>
-          </ul>
-          <strong>3. Kegiatan Penutup (15 Menit):</strong>
-          <ul style="margin: 3px 0 0 18px;">
-            <li>Refleksi hasil belajar, simpulan bersama, umpan balik <em>${programKhas}</em>, dan penutup doa.</li>
-          </ul>
+          <div style="margin-bottom: 8px;">
+            <strong>1. Kegiatan Pembuka / Pendahuluan (${timing.menitPembuka} Menit):</strong>
+            ${renderBulletList(plan.pembukaPoints)}
+          </div>
+          <div style="margin-bottom: 8px;">
+            <strong>2. Kegiatan Inti (${timing.menitInti} Menit) \u2014 Model <em>${model}</em> &amp; Pembelajaran Mendalam:</strong>
+            <div style="margin: 4px 0 2px 6px; font-weight: bold;">a. Tahap Memahami (${timing.menitMemahami} Menit):</div>
+            ${renderBulletList(plan.intiMemahamiPoints)}
+            <div style="margin: 6px 0 2px 6px; font-weight: bold;">b. Tahap Mengaplikasi &amp; Unjuk Kerja ${programKhas} (${timing.menitMengaplikasi} Menit):</div>
+            ${renderBulletList(plan.intiMengaplikasiPoints)}
+            <div style="margin: 6px 0 2px 6px; font-weight: bold;">c. Tahap Merefleksi &amp; Evaluasi (${timing.menitMerefleksi} Menit):</div>
+            ${renderBulletList(plan.intiMerefleksiPoints)}
+          </div>
+          <div>
+            <strong>3. Kegiatan Penutup (${timing.menitPenutup} Menit):</strong>
+            ${renderBulletList(plan.penutupPoints)}
+          </div>
         </td>
       </tr>
     `;
@@ -1034,11 +1264,12 @@ function buildCompleteModulAjarHtml(formData) {
   const lkpdHtml = formData.sertakanLkpd !== false ? buildPerMeetingLkpdHtml({ ...formData, programKhas }) : "";
   return `
     <div style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000000; line-height: 1.4;">
+      ${formData.sertakanKop !== false ? `
       <div style="text-align: center; border-bottom: 3px double #000000; padding-bottom: 10px; margin-bottom: 14px;">
         <div style="font-size: 13pt; font-weight: bold; text-transform: uppercase;">${namaSekolah}</div>
         <div style="font-size: 12pt; font-weight: bold; margin-top: 2px;">MODUL AJAR KURIKULUM MERDEKA (${formatOutput.toUpperCase()})</div>
         <div style="font-size: 10pt; margin-top: 2px;">Mata Pelajaran: ${mapel} | Kelas/Fase: ${kelas} (${fase}) | Tahun Pelajaran: ${formData.tahunAjaran || "2025/2026"}</div>
-      </div>
+      </div>` : ""}
 
       <h3 style="font-size: 11.5pt; font-weight: bold; margin: 10px 0 6px 0;">I. INFORMASI UMUM &amp; IDENTIFIKASI</h3>
       <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px;">
@@ -1054,6 +1285,10 @@ function buildCompleteModulAjarHtml(formData) {
             <td style="${tdStyle}"><strong>${topik}</strong></td>
             <td style="${tdStyle} font-weight: bold;">Model &amp; Program Khas</td>
             <td style="${tdStyle}">${model} &bull; <strong>${programKhas}</strong></td>
+          </tr>
+          <tr>
+            <td style="${tdStyle} font-weight: bold;">Dimensi Profil Lulusan</td>
+            <td colspan="3" style="${tdStyle}">Keimanan &amp; Ketakwaan terhadap Tuhan YME, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Komunikasi.</td>
           </tr>
         </tbody>
       </table>
@@ -1292,7 +1527,7 @@ function buildKbcFallbackDocument(docType, formData = {}) {
     ];
     const agendaList = rme.agenda && rme.agenda.length ? rme.agenda : [
       { kegiatan: "Masa Pengenalan Lingkungan Sekolah (MPLS)", waktu: "13 - 24 Juli 2026", semester: "Ganjil", kategori: "Kurikuler" },
-      { kegiatan: "Peringatan HUT RI Ke-81", waktu: "17 Agustus 2026", semester: "Ganjil", kategori: "Karakter/P5" },
+      { kegiatan: "Peringatan HUT RI Ke-81", waktu: "17 Agustus 2026", semester: "Ganjil", kategori: "Karakter" },
       { kegiatan: "Penilaian Sumatif Tengah Semester (STS) Ganjil", waktu: "21 - 26 September 2026", semester: "Ganjil", kategori: "Asesmen" },
       { kegiatan: "Sumatif Akhir Semester (SAS) Ganjil", waktu: "30 Nov - 11 Des 2026", semester: "Ganjil", kategori: "Asesmen" },
       { kegiatan: "Penerimaan Rapor & Libur Semester Ganjil", waktu: "18 Des 2026 - 3 Jan 2027", semester: "Ganjil", kategori: "Libur" },
@@ -1334,8 +1569,7 @@ function buildKbcFallbackDocument(docType, formData = {}) {
     }).join("");
     const totEffYear = totG1Eff + totG2Eff;
     const totJpYear = totEffYear * jpNum;
-    const jpIntra = Math.round(totJpYear * 0.75);
-    const jpP5 = totJpYear - jpIntra;
+    const jpIntra = totJpYear;
     let rowsAgenda = agendaList.map((a, idx) => `
       <tr>
         <td style="text-align:center;">${idx + 1}</td>
@@ -1437,15 +1671,9 @@ ${kop}
     </tr>
     <tr>
       <td style="text-align:center;">4</td>
-      <td>Alokasi Tatap Muka Intrakurikuler (75%)</td>
-      <td style="text-align:center;">${Math.round(totEffYear * 0.75)} Pekan</td>
+      <td>Alokasi Tatap Muka Intrakurikuler Penuh (100%)</td>
+      <td style="text-align:center;">${totEffYear} Pekan</td>
       <td style="text-align:center; font-weight:bold; color:#166534;">${jpIntra} JP</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">5</td>
-      <td>Alokasi Projek Penguatan Profil Pelajar (P5) / Karakter (25%)</td>
-      <td style="text-align:center;">${totEffYear - Math.round(totEffYear * 0.75)} Pekan</td>
-      <td style="text-align:center; font-weight:bold; color:#9a3412;">${jpP5} JP</td>
     </tr>
   </tbody>
 </table>
@@ -2153,39 +2381,95 @@ ${kop}
 ${ttd}
 `;
   }
-  const pertemuanCount = Number(d.jumlahPertemuan) || 3;
+  const pertemuanCount = Math.min(12, Math.max(1, Number(d.jumlahPertemuan) || 3));
   const jp = Number(d.jpPerPertemuan) || 2;
   const totalMenit = jp * 45;
+  const menitPembuka = totalMenit <= 50 ? 10 : 15;
+  const menitPenutup = totalMenit <= 50 ? 10 : 15;
+  const menitInti = Math.max(20, totalMenit - menitPembuka - menitPenutup);
+  const subFokusList = [
+    "Konsep Fundamental, Pemetaan Pemahaman Awal & Tadabbur Nilai",
+    "Eksplorasi Mendalam, Analisis Dalil & Diskusi Kolaboratif Terbimbing",
+    "Investigasi Studi Kasus Kontekstual & Unjuk Kerja Public Speaking",
+    "Elaborasi Solusi Lanjutan, Pembuktian Argumen & Evaluasi Sejawat",
+    "Penerapan Lintas Konteks & Pendalaman Karakter Keteladanan",
+    "Sintesis Menyeluruh Akhir Bab, Evaluasi Sumatif & Refleksi Metakognitif"
+  ];
   let pertemuanHtml = "";
   for (let i = 1; i <= pertemuanCount; i++) {
+    const subFokus = i === pertemuanCount && pertemuanCount > 1 ? subFokusList[subFokusList.length - 1] : subFokusList[(i - 1) % subFokusList.length];
     pertemuanHtml += `
 <div style="background-color:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:12px; margin-bottom:16px;">
-  <h4 style="margin:0 0 8px; color:#1a3a5c; font-size:11.5pt;">Pertemuan ${i}: Eksplorasi Sintak Model ${d.learningModel} (${jp} JP / ${totalMenit} Menit)</h4>
-  <p style="font-size:10pt; margin:0 0 8px;"><strong>Tujuan Pertemuan:</strong> Peserta didik mampu menganalisis tahapan materi ${i}, mengeksplorasi konsep esensial, dan menumbuhkan karakter Qudwah serta Ta'addub.</p>
+  <h4 style="margin:0 0 6px; color:#1a3a5c; font-size:11.5pt;">Pertemuan Ke-${i} dari ${pertemuanCount}: ${subFokus} (${jp} JP / ${totalMenit} Menit)</h4>
+  <p style="font-size:10pt; margin:0 0 8px;"><strong>Model &amp; Fokus Pertemuan:</strong> Menerapkan sintaks <em>${d.learningModel}</em> pada topik <em>${d.topikLokal}</em> dengan integrasi Program Khas <strong>Public Speaking</strong> serta nilai keteladanan <em>Qudwah</em> dan <em>Ta'addub</em>.</p>
   
   <table class="kbc-table" style="font-size:10pt; margin-bottom:8px;">
     <thead>
       <tr>
-        <th style="width:20%;">Tahapan Belajar</th>
-        <th style="width:40%;">Aktivitas Pendidik (Guru)</th>
-        <th>Aktivitas Peserta Didik (Murid)</th>
+        <th style="width:18%;">Tahapan Belajar</th>
+        <th style="width:41%;">Aktivitas Pendidik (Guru)</th>
+        <th style="width:41%;">Aktivitas Peserta Didik (Murid)</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td><strong>Pembuka (15 Menit)</strong><br><span class="highlight-badge">Mindful Learning</span></td>
-        <td>1. Membuka kelas dengan salam santun dan tadarus bersama (PC: Cinta Allah | PPRA: Ta'addub).<br>2. Menyapa kabar siswa dan asesmen diagnostik singkat.<br>3. Menyampaikan tujuan dan apersepsi kontekstual.</td>
-        <td>1. Merespons salam, berdoa dengan khusyuk, dan mempersiapkan perangkat belajar.<br>2. Menyimak pemantik guru dengan rasa ingin tahu tinggi.</td>
+        <td><strong>1. Kegiatan Pembuka (${menitPembuka} Menit)</strong><br><span class="highlight-badge">Mindful Learning</span></td>
+        <td>
+          <ol style="margin:0 0 0 16px; padding:0;">
+            <li style="margin-bottom:4px;">Membuka kelas dengan salam santun, doa bersama, tadarus/tadabbur singkat, serta memeriksa kehadiran dan kesiapan ruang belajar agar suasana hati murid tenang dan siap fokus.</li>
+            <li style="margin-bottom:4px;">${i === 1 ? "Melakukan asesmen diagnostik awal melalui pertanyaan pemantik lisan untuk memetakan pengetahuan prasyarat dan profil kesiapan belajar murid." : `Melakukan reviu terarah atas temuan kunci Pertemuan Ke-${i - 1} serta mengaitkannya dengan materi lanjutan pada Pertemuan Ke-${i}.`}</li>
+            <li style="margin-bottom:4px;">Menyajikan apersepsi kontekstual berupa fenomena nyata terkait <em>${d.topikLokal}</em> untuk menumbuhkan rasa ingin tahu dan nalar kritis.</li>
+            <li>Menyampaikan tujuan pembelajaran Pertemuan Ke-${i}, alur sintaks <em>${d.learningModel}</em>, pembagian LKPD, serta kriteria penilaian unjuk kerja <strong>Public Speaking</strong>.</li>
+          </ol>
+        </td>
+        <td>
+          <ol style="margin:0 0 0 16px; padding:0;">
+            <li style="margin-bottom:4px;">Menjawab salam dengan santun, berdoa khusyuk, merapikan alat tulis, dan menyiapkan kondisi diri secara penuh kesadaran.</li>
+            <li style="margin-bottom:4px;">${i === 1 ? "Menjawab pertanyaan diagnostik awal secara jujur sesuai pengalaman belajar yang telah dimiliki sebelumnya." : `Menyampaikan kembali intisari materi Pertemuan Ke-${i - 1} dan mengajukan klarifikasi apabila masih terdapat kendala pemahaman.`}</li>
+            <li style="margin-bottom:4px;">Mengamati fenomena apersepsi yang ditampilkan guru serta merespons pertanyaan pemantik dengan pendapat awal yang logis.</li>
+            <li>Mencermati tujuan pembelajaran, langkah kerja kelompok pada LKPD Pertemuan Ke-${i}, dan target penampilan lisan yang akan dicapai.</li>
+          </ol>
+        </td>
       </tr>
       <tr>
-        <td><strong>Inti Sintak ${i} (${totalMenit - 30} Menit)</strong><br><span class="highlight-badge">Meaningful & Joyful</span></td>
-        <td>1. Mengarahkan peserta didik membentuk kelompok diskusi (PPRA: Sy\u016Br\u0101).<br>2. Memberikan lembar kerja kasus ${d.topikLokal}.<br>3. Mendampingi kelompok dengan bimbingan diferensiasi.<br>4. Memfasilitasi presentasi interaktif dan apresiasi.</td>
-        <td>1. Duduk bersama kelompok dan membagi peran tugas (PPRA: Mus\u0101wah).<br>2. Mengkaji referensi dan mendiskusikan pemecahan masalah.<br>3. Mempresentasikan hasil temuan di depan kelas dengan percaya diri.</td>
+        <td><strong>2. Kegiatan Inti (${menitInti} Menit)</strong><br><span class="highlight-badge">Meaningful &amp; Joyful</span></td>
+        <td>
+          <ol style="margin:0 0 0 16px; padding:0;">
+            <li style="margin-bottom:4px;"><strong>Tahap Memahami:</strong> Menyajikan stimulus bacaan/kasus inti terkait <em>${subFokus.toLowerCase()}</em>, membimbing eksplorasi konsep kunci pada LKPD Aktivitas 1, dan meluruskan miskonsepsi.</li>
+            <li style="margin-bottom:4px;"><strong>Pengorganisasian Kelompok:</strong> Membagi murid ke dalam kelompok heterogen (3\u20135 siswa) dengan pembagian peran jelas (ketua, analis, pencatat, juru bicara) untuk menjalankan sintaks <em>${d.learningModel}</em>.</li>
+            <li style="margin-bottom:4px;"><strong>Bimbingan Investigasi Berdiferensiasi:</strong> Berkeliling mendampingi setiap kelompok dalam memecahkan studi kasus <em>${d.topikLokal}</em> pada LKPD Aktivitas 2, memberikan <em>scaffolding</em> sesuai tingkat kesiapan belajar, dan mencatat observasi sikap.</li>
+            <li style="margin-bottom:4px;"><strong>Fasilitasi Unjuk Kerja Public Speaking:</strong> Mengarahkan perwakilan kelompok mempresentasikan hasil analisis di depan kelas secara terstruktur (pembuka, isi bukti, penutup) serta mengelola sesi tanya jawab antar-kelompok.</li>
+            <li><strong>Konfirmasi &amp; Penguatan:</strong> Menegaskan konsep esensial yang benar, memberikan apresiasi positif terhadap kualitas paparan lisan, serta memandu latihan cek pemahaman individu.</li>
+          </ol>
+        </td>
+        <td>
+          <ol style="margin:0 0 0 16px; padding:0;">
+            <li style="margin-bottom:4px;"><strong>Tahap Memahami:</strong> Mengamati stimulus secara cermat, mencatat konsep penting dan dalil pendukung, lalu merumuskan pertanyaan investigasi pada LKPD Pertemuan Ke-${i}.</li>
+            <li style="margin-bottom:4px;"><strong>Kolaborasi Tim:</strong> Duduk bersama kelompok, menyepakati pembagian tugas secara adil, dan mulai mengumpulkan data/argumen dari buku sumber serta referensi terpercaya.</li>
+            <li style="margin-bottom:4px;"><strong>Pemecahan Masalah &amp; Verifikasi:</strong> Menganalisis studi kasus kontekstual secara sistematis, mendiskusikan alternatif solusi, serta memeriksa ketepatan jawaban kelompok sebelum dipaparkan.</li>
+            <li style="margin-bottom:4px;"><strong>Praktik Public Speaking:</strong> Menyusun kerangka bicara (<em>speech outline</em>) dan tampil mempresentasikan hasil kerja kelompok dengan artikulasi jelas, kontak mata, serta menanggapi pertanyaan teman secara santun.</li>
+            <li><strong>Uji Pemahaman Mandiri:</strong> Mengerjakan soal latihan individu pada bagian akhir LKPD untuk mengonfirmasi penguasaan konsep Pertemuan Ke-${i}.</li>
+          </ol>
+        </td>
       </tr>
       <tr>
-        <td><strong>Penutup (15 Menit)</strong><br><span class="highlight-badge">Reflektif Berkelanjutan</span></td>
-        <td>1. Bersama murid merumuskan simpulan esensial.<br>2. Memberikan umpan balik positif penuh kasih sayang.<br>3. Doa penutup dan salam keteladanan.</td>
-        <td>1. Melakukan refleksi mandiri atas pembelajaran hari ini.<br>2. Mencatat penugasan lanjutan dan berdoa bersama.</td>
+        <td><strong>3. Kegiatan Penutup (${menitPenutup} Menit)</strong><br><span class="highlight-badge">Reflektif Berkelanjutan</span></td>
+        <td>
+          <ol style="margin:0 0 0 16px; padding:0;">
+            <li style="margin-bottom:4px;">Memfasilitasi murid merumuskan simpulan utama materi Pertemuan Ke-${i} secara mandiri dengan bahasa mereka sendiri.</li>
+            <li style="margin-bottom:4px;">Memandu refleksi metakognitif tentang kebermaknaan materi, hikmah spiritualisasi, dan umpan balik perkembangan keberanian tampil <strong>Public Speaking</strong>.</li>
+            <li style="margin-bottom:4px;">${i === pertemuanCount ? "Menyampaikan rencana tindak lanjut remedial bagi murid yang memerlukan penguatan, tugas pengayaan bagi yang mahir, serta pengantar singkat bab berikutnya." : `Memberikan informasi ringkas mengenai agenda dan persiapan untuk Pertemuan Ke-${i + 1} serta arahan pendampingan bagi murid yang membutuhkan bantuan tambahan.`}</li>
+            <li>Memberikan motivasi penutup dan memimpin doa kafaratul majelis serta salam penutup dengan penuh keteladanan.</li>
+          </ol>
+        </td>
+        <td>
+          <ol style="margin:0 0 0 16px; padding:0;">
+            <li style="margin-bottom:4px;">Menyampaikan rangkuman konsep pokok yang telah dipelajari hari ini secara lisan maupun tertulis pada buku catatan.</li>
+            <li style="margin-bottom:4px;">Mengisi kolom refleksi diri mengenai hal paling bermakna yang dipahami, kendala belajar yang dialami, dan target perbaikan pada sesi berikutnya.</li>
+            <li style="margin-bottom:4px;">Mencatat informasi tindak lanjut, pengayaan/remedial, serta bahan bacaan awal untuk pertemuan selanjutnya.</li>
+            <li>Merapikan meja dan perlengkapan belajar, kemudian berdoa bersama dan menjawab salam guru dengan takzim.</li>
+          </ol>
+        </td>
       </tr>
     </tbody>
   </table>
@@ -2462,6 +2746,7 @@ function renderSignatures2(d) {
 }
 function buildKurikulumMerdekaDocument(docType, formData = {}) {
   const d = {
+    ...formData,
     school: formData.school || formData.schoolName || "SMA Negeri 1 Jambi",
     subject: formData.subject || "Bahasa Indonesia",
     singkatanMapel: formData.singkatanMapel || "BI",
@@ -2831,18 +3116,55 @@ ${ttd}
 `;
   }
   if (docType === "prota") {
+    const jpPerMingguNum = Math.max(1, parseInt(String(d.jpPerMinggu || "3").match(/\d+/)?.[0] || "3", 10) || 3);
+    const pekanGanjil = Number(d.rme?.summary?.pekanGanjil) || 20;
+    const pekanGenap = Number(d.rme?.summary?.pekanGenap) || 18;
+    const jpGanjilTotal = Number(d.rme?.summary?.jpGanjil) || pekanGanjil * jpPerMingguNum;
+    const jpGenapTotal = Number(d.rme?.summary?.jpGenap) || pekanGenap * jpPerMingguNum;
+    const totalPekanAll = pekanGanjil + pekanGenap;
+    const totalJpAll = jpGanjilTotal + jpGenapTotal;
+    const half = Math.max(1, Math.ceil(parsedElemenList.length / 2));
+    const sem1Elemen = parsedElemenList.slice(0, half);
+    const sem2Elemen = parsedElemenList.slice(half).length > 0 ? parsedElemenList.slice(half) : parsedElemenList.slice(-1);
+    const distributeJp = (total, count) => {
+      const base = Math.floor(total / count);
+      const rem = total - base * count;
+      return Array.from({ length: count }, (_, i) => base + (i < rem ? 1 : 0));
+    };
+    const sem1Jp = distributeJp(jpGanjilTotal, sem1Elemen.length);
+    const sem2Jp = distributeJp(jpGenapTotal, sem2Elemen.length);
+    const sem1Rows = sem1Elemen.map(
+      (e, i) => `
+    <tr>
+      <td style="text-align:center;">1</td>
+      <td>TP.${d.singkatanMapel}.0${i + 1}.01</td>
+      <td><strong>Bab ${i + 1}: ${e.name}</strong> \u2014 ${e.desc}</td>
+      <td style="text-align:center; font-weight:bold;">${sem1Jp[i]} JP</td>
+      <td>Tatap Muka Intrakurikuler &amp; Asesmen Formatif/Sumatif</td>
+    </tr>`
+    ).join("");
+    const sem2Rows = sem2Elemen.map(
+      (e, i) => `
+    <tr>
+      <td style="text-align:center;">2</td>
+      <td>TP.${d.singkatanMapel}.0${sem1Elemen.length + i + 1}.01</td>
+      <td><strong>Bab ${sem1Elemen.length + i + 1}: ${e.name}</strong> \u2014 ${e.desc}</td>
+      <td style="text-align:center; font-weight:bold;">${sem2Jp[i]} JP</td>
+      <td>Tatap Muka Intrakurikuler &amp; Asesmen Formatif/Sumatif</td>
+    </tr>`
+    ).join("");
     return `
 ${COMMON_CSS2}
 ${kop}
 <div class="doc-title">PROGRAM TAHUNAN (PROTA)</div>
-<div class="doc-subtitle">Distribusi Alokasi Waktu Pembelajaran 1 Tahun Ajaran | Tahun Pelajaran ${d.year}</div>
+<div class="doc-subtitle">Distribusi Alokasi Waktu Pembelajaran Intrakurikuler 1 Tahun Ajaran | Tahun Pelajaran ${d.year}</div>
 
 <div class="section-title">A. IDENTITAS PROGRAM</div>
 <table class="adm-table">
   <tr><td style="width:25%; font-weight:bold; background-color:#f1f5f9;">Satuan Pendidikan</td><td>${d.school}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td><td>${d.subject} (${d.singkatanMapel})</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td><td>${d.level}</td></tr>
-  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Alokasi Jam Mengajar</td><td>${d.totalJp} (${d.jpPerMinggu})</td></tr>
+  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Alokasi Jam Mengajar</td><td>${totalJpAll} JP / Tahun (${d.jpPerMinggu})</td></tr>
 </table>
 
 <div class="section-title">B. MATRIKS ALOKASI WAKTU PROGRAM TAHUNAN</div>
@@ -2853,88 +3175,34 @@ ${kop}
       <th style="width:14%;">Kode TP</th>
       <th>Tujuan Pembelajaran & Ruang Lingkup Materi</th>
       <th style="width:14%;">Alokasi JP</th>
-      <th style="width:18%;">Keterangan</th>
+      <th style="width:22%;">Keterangan</th>
     </tr>
   </thead>
   <tbody>
     <tr style="background-color:#eff6ff; font-weight:bold;">
       <td colspan="5">SEMESTER 1 (GANJIL)</td>
     </tr>
-    <tr>
-      <td style="text-align:center;">1</td>
-      <td>TP.${d.singkatanMapel}.01.01</td>
-      <td>Pemahaman Konsep Fundamental dan Analisis Fenomena Dasar</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Tatap Muka & Asesmen</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">1</td>
-      <td>TP.${d.singkatanMapel}.01.02</td>
-      <td>Analisis Data Kualitatif/Kuantitatif dan Pemecahan Masalah</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Diskusi & Praktikum</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">1</td>
-      <td>TP.${d.singkatanMapel}.02.01</td>
-      <td>Evaluasi dan Pembuktian Hipotesis Berbasis Kasus Nyata</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Kolaborasi Kelompok</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">1</td>
-      <td>TP.${d.singkatanMapel}.02.02</td>
-      <td>Pengembangan Proyek Kreatif dan Presentasi Gagasan</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Gelar Portofolio</td>
-    </tr>
+    ${sem1Rows}
     <tr style="background-color:#f1f5f9; font-weight:bold;">
       <td colspan="3" style="text-align:right;">Subtotal Alokasi Semester 1:</td>
-      <td style="text-align:center; color:#1a3a5c;">60 JP</td>
-      <td>20 Pekan Efektif</td>
+      <td style="text-align:center; color:#1a3a5c;">${jpGanjilTotal} JP</td>
+      <td>${pekanGanjil} Pekan Efektif</td>
     </tr>
 
     <tr style="background-color:#eff6ff; font-weight:bold;">
       <td colspan="5">SEMESTER 2 (GENAP)</td>
     </tr>
-    <tr>
-      <td style="text-align:center;">2</td>
-      <td>TP.${d.singkatanMapel}.03.01</td>
-      <td>Pendalaman Materi Lanjutan dan Integrasi Interdisipliner</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Tatap Muka & Riset</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">2</td>
-      <td>TP.${d.singkatanMapel}.03.02</td>
-      <td>Investigasi Mandiri dan Penulisan Karya Ilmiah Populer</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Proyek Berdiferensiasi</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">2</td>
-      <td>TP.${d.singkatanMapel}.04.01</td>
-      <td>Inovasi dan Aplikasi Praktis Konsep Terhadap Isu Komunitas</td>
-      <td style="text-align:center; font-weight:bold;">12 JP</td>
-      <td>Aksi Nyata</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">2</td>
-      <td>TP.${d.singkatanMapel}.04.02</td>
-      <td>Refleksi Metakognitif dan Evaluasi Sumatif Akhir Tahun</td>
-      <td style="text-align:center; font-weight:bold;">12 JP</td>
-      <td>Asesmen Sumatif (SAT)</td>
-    </tr>
+    ${sem2Rows}
     <tr style="background-color:#f1f5f9; font-weight:bold;">
       <td colspan="3" style="text-align:right;">Subtotal Alokasi Semester 2:</td>
-      <td style="text-align:center; color:#1a3a5c;">54 JP</td>
-      <td>18 Pekan Efektif</td>
+      <td style="text-align:center; color:#1a3a5c;">${jpGenapTotal} JP</td>
+      <td>${pekanGenap} Pekan Efektif</td>
     </tr>
 
     <tr style="background-color:#1a3a5c; color:#ffffff; font-weight:bold;">
-      <td colspan="3" style="text-align:right;">TOTAL ALOKASI WAKTU 1 TAHUN AJARAN:</td>
-      <td style="text-align:center; color:#ffffff;">114 JP</td>
-      <td>38 Pekan Efektif</td>
+      <td colspan="3" style="text-align:right;">TOTAL ALOKASI WAKTU INTRAKURIKULER 1 TAHUN AJARAN:</td>
+      <td style="text-align:center; color:#ffffff;">${totalJpAll} JP</td>
+      <td>${totalPekanAll} Pekan Efektif</td>
     </tr>
   </tbody>
 </table>
@@ -3369,14 +3637,18 @@ ATURAN FORMAT DOKUMEN HTML:
 2. TAMPILAN TABEL: Setiap elemen <th> WAJIB memiliki styling inline: style="background-color:#1a3a5c; color:#ffffff; font-weight:bold; text-align:center; padding:8px 10px; border:1px solid #1a3a5c;"
 3. TAMPILAN CELL: Setiap elemen <td> WAJIB memiliki styling inline: style="border:1px solid #cbd5e1; padding:6px 10px; font-size:11pt; color:#1e293b;"
 4. DILARANG KERAS MENAMBAHKAN TEKS WATERMARK ATAU HAK CIPTA SEPERTI "Hak Cipta EdAdmin Pro" DI AKHIR DOKUMEN.
-5. JANGAN MENYINGKAT PENJELASAN. Berikan penjabaran operasional, mendalam, dan siap digunakan mengajar di kelas.
-6. ${sertakanKop ? `Sertakan Kop Satuan Pendidikan Resmi di bagian atas:
+5. DILARANG KERAS MENYINGKAT PENJELASAN ATAU MENULIS SATU KALIMAT SAJA PADA KEGIATAN PEMBELAJARAN. Pada SETIAP PERTEMUAN (Pertemuan 1 s.d. ${formData.jumlahPertemuan || "2"}), WAJIB jabarkan secara LENGKAP, OPERASIONAL, dan BERBEDA SUB-FOKUS ANTAR PERTEMUAN dalam 3 bagian terpisah:
+   a) Kegiatan Pembuka / Pendahuluan: minimal 4 poin penjelasan lengkap (masing-masing 2\u20133 kalimat operasional meliputi salam/doa/pengondisian mindful, asesmen awal/reviu pertemuan sebelumnya, apersepsi kontekstual & pertanyaan pemantik, serta penyampaian tujuan/alur/target Public Speaking).
+   b) Kegiatan Inti: minimal 6 poin penjelasan lengkap (masing-masing 2\u20133 kalimat operasional mengikuti sintaks model pembelajaran ${formData.model || "PBL"}, fase Memahami\u2013Mengaplikasi\u2013Merefleksi, diferensiasi belajar, pengerjaan LKPD Pertemuan Ke-p, serta integrasi Program Khas ${formData.programKhas || "Public Speaking"}).
+   c) Kegiatan Penutup: minimal 4 poin penjelasan lengkap (masing-masing 2\u20133 kalimat operasional meliputi penyimpulan mandiri, refleksi metakognitif guru & siswa, tindak lanjut/informasi pertemuan berikutnya, serta doa & salam penutup).
+6. DILARANG MENCANTUMKAN KEGIATAN P5 (Projek Penguatan Profil Pelajar Pancasila). Fokuskan penuh pada pembelajaran intrakurikuler, 8 Dimensi Profil Lulusan (Keimanan & Ketakwaan, Kewargaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Kesehatan, Komunikasi), dan Program Khas ${formData.programKhas || "Public Speaking"}.
+7. ${sertakanKop ? `Sertakan Kop Satuan Pendidikan Resmi di bagian atas:
 <div style="text-align:center; border-bottom:3px double #000000; padding-bottom:10px; margin-bottom:20px;">
   <h3 style="margin:0; font-size:12pt; text-transform:uppercase; font-weight:bold; letter-spacing:0.5px;">${pemerintah}</h3>
   <h2 style="margin:2px 0; font-size:14pt; text-transform:uppercase; font-weight:bold; letter-spacing:1px; color:#1a3a5c;">${namaSekolah}</h2>
   <p style="margin:0; font-size:9.5pt; color:#475569;">${alamatSekolah}</p>
 </div>` : ""}
-7. ${sertakanTtd ? `Di bagian paling bawah modul ajar, sertakan Lembar Pengesahan Tanda Tangan Sejajar:
+8. ${sertakanTtd ? `Di bagian paling bawah modul ajar, sertakan Lembar Pengesahan Tanda Tangan Sejajar:
 <table style="width:100%; border:none; margin-top:35px; page-break-inside:avoid;">
   <tr>
     <td style="border:none; text-align:center; width:50%; vertical-align:top; font-size:11pt;">
@@ -3439,8 +3711,8 @@ ${commonRules}`;
 <h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px; margin-top:14px;">I. TUJUAN PEMBELAJARAN</h2>
 <p style="margin-bottom:8px;">Tuliskan tujuan pembelajaran terukur (ABCD / HOTS) yang jelas dan kontekstual.</p>
 
-<h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px; margin-top:14px;">II. LANGKAH-LANGKAH PEMBELAJARAN</h2>
-(Jabarkan secara ringkas per pertemuan untuk ${formData.jumlahPertemuan} pertemuan: Pendahuluan X menit, Inti dengan sintak ${formData.model} X menit, Penutup X menit).
+<h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px; margin-top:14px;">II. LANGKAH-LANGKAH PEMBELAJARAN LENGKAP PER PERTEMUAN</h2>
+(WAJIB jabarkan secara lengkap dan operasional untuk seluruh ${formData.jumlahPertemuan} pertemuan \u2014 Pertemuan 1 s.d. ${formData.jumlahPertemuan}. Setiap pertemuan wajib memuat: 1. Kegiatan Pembuka minimal 4 poin penjelasan lengkap, 2. Kegiatan Inti dengan sintak ${formData.model} & Program Khas ${formData.programKhas || "Public Speaking"} minimal 6 poin penjelasan lengkap, 3. Kegiatan Penutup minimal 4 poin penjelasan lengkap. JANGAN menulis satu kalimat singkat saja, dan DILARANG menyertakan kegiatan P5).
 
 <h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px; margin-top:14px;">III. ASESMEN PEMBELAJARAN</h2>
 <table style="width:100%; border-collapse:collapse; margin-bottom:14px;">
@@ -3453,7 +3725,7 @@ ${commonRules}`;
     </tr>
   </thead>
   <tbody>
-    <tr><td>Sikap (Profil Pelajar)</td><td>Observasi</td><td>Jurnal Pengamatan Sikap</td><td>Kritis, Kolaboratif, Mandiri</td></tr>
+    <tr><td>Sikap (8 Dimensi Profil Lulusan)</td><td>Observasi</td><td>Jurnal Pengamatan Sikap</td><td>Kritis, Kolaboratif, Mandiri, Komunikatif</td></tr>
     <tr><td>Pengetahuan</td><td>Tes Tertulis / Lisan</td><td>Soal HOTS & Kuis</td><td>Pemahaman Konsep</td></tr>
     <tr><td>Keterampilan</td><td>Kinerja / Portofolio</td><td>Rubrik Penilaian Unjuk Kerja</td><td>Aplikasi Praktis</td></tr>
   </tbody>
@@ -3488,8 +3760,8 @@ ${commonRules}`;
 <p>Tujuan pembelajaran yang mengintegrasikan kompetensi kognitif/keterampilan dan internalisasi nilai kasih sayang.</p>
 <h3>2. Pemahaman Bermakna</h3>
 <h3>3. Pertanyaan Pemantik Berorientasi Hikmah</h3>
-<h3>4. Kegiatan Pembelajaran Bermakna per Pertemuan (1 sampai ${formData.jumlahPertemuan})</h3>
-(Jabarkan kegiatan Guru dan Siswa yang mencerminkan keteladanan dan interaksi penuh kasih sayang).
+<h3>4. Kegiatan Pembelajaran Bermakna per Pertemuan (Pertemuan 1 sampai ${formData.jumlahPertemuan})</h3>
+(WAJIB jabarkan secara detail setiap pertemuan dari Pertemuan 1 s.d. ${formData.jumlahPertemuan} dengan sub-fokus materi berbeda. Setiap pertemuan WAJIB memuat Kegiatan Pembuka minimal 4 poin lengkap, Kegiatan Inti minimal 6 poin lengkap sesuai sintak ${formData.model} & praktik ${formData.programKhas || "Public Speaking"}, serta Kegiatan Penutup minimal 4 poin lengkap. DILARANG menyingkat jadi 1 kalimat dan DILARANG memasukkan kegiatan P5).
 
 <h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px;">C. ASESMEN & EVALUASI</h2>
 <table style="width:100%; border-collapse:collapse; margin-bottom:14px;">
@@ -3563,8 +3835,8 @@ ${commonRules}`;
   </tbody>
 </table>
 
-<h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px;">D. SKENARIO PENGALAMAN BELAJAR PERTEMUAN</h2>
-<p><em>(Uraikan secara detail tanpa tabel, gunakan <h3>, <h4>, <ul>, <li>, dan <strong> per pertemuan dari Pertemuan 1 sampai ${formData.jumlahPertemuan}. Sertakan contoh perkataan/dialog guru dan aktivitas aktif murid dalam 3 Fase: Memahami, Mengaplikasi, dan Merefleksi).</em></p>
+<h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px;">D. SKENARIO PENGALAMAN BELAJAR LENGKAP PER PERTEMUAN (PERTEMUAN 1 s.d. ${formData.jumlahPertemuan})</h2>
+<p><em>(WAJIB uraikan secara mendalam dan operasional per pertemuan dari Pertemuan 1 sampai ${formData.jumlahPertemuan} dengan sub-fokus materi berjenjang. Setiap pertemuan WAJIB terdiri dari: 1. Kegiatan Pembuka minimal 4 poin penjelasan lengkap, 2. Kegiatan Inti meliputi Fase Memahami, Fase Mengaplikasi dengan sintak ${formData.model} & unjuk kerja ${formData.programKhas || "Public Speaking"}, serta Fase Merefleksi minimal 6 poin penjelasan lengkap, dan 3. Kegiatan Penutup minimal 4 poin penjelasan lengkap. JANGAN menulis satu kalimat singkat saja dan DILARANG mencantumkan kegiatan P5).</em></p>
 
 <h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px;">E. ASESMEN AUTENTIK & RUBRIK</h2>
 <table style="width:100%; border-collapse:collapse; margin-bottom:14px;">
@@ -3597,7 +3869,8 @@ Modul Ajar harus memuat 3 Bagian Utama yang lengkap dan berbobot:
 BAGIAN I: INFORMASI UMUM
 - Identitas Modul (Penyusun, NIP, Satuan Pendidikan, Tahun Ajaran, Jenjang/Fase/Kelas, Alokasi Waktu).
 - Kompetensi Awal.
-- Profil Pelajar Pancasila (8 Dimensi Profil Kelulusan: Beriman, Mandiri, Gotong Royong, Bernalar Kritis, Kreatif, Kebinekaan Global).
+- 8 Dimensi Profil Lulusan (Keimanan & Ketakwaan terhadap Tuhan YME, Kewargaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Kesehatan, Komunikasi). TANPA kegiatan P5.
+- Program Khas Sekolah: ${formData.programKhas || "Public Speaking"}.
 - Sarana dan Prasarana Pembelajaran.
 - Target Peserta Didik (Reguler/Tipikal, Kesulitan Belajar, Pencapaian Tinggi).
 - Model & Metode Pembelajaran yang Digunakan.
@@ -3607,11 +3880,11 @@ BAGIAN II: KOMPONEN INTI
 - Pemahaman Bermakna (Relevansi Konsep dalam Dunia Nyata).
 - Pertanyaan Pemantik (Memicu Rasa Ingin Tahu dan Nalar Kritis).
 - Persiapan Pembelajaran.
-- Kegiatan Pembelajaran Rinci per Pertemuan (Pertemuan 1 sampai ${formData.jumlahPertemuan}):
-  Setiap pertemuan memuat:
-  a. Kegiatan Pendahuluan (Orientasi, Apersepsi, Motivasi, Acuan).
-  b. Kegiatan Inti (Sintak Model ${formData.model}, Diferensiasi Pembelajaran, Poin-poin kegiatan guru dan murid aktif).
-  c. Kegiatan Penutup (Refleksi, Simpulan, Umpan Balik, Rencana Pertemuan Berikutnya).
+- Kegiatan Pembelajaran Rinci & Lengkap per Pertemuan (Pertemuan 1 sampai ${formData.jumlahPertemuan}):
+  Setiap pertemuan WAJIB berbeda sub-fokus materinya dan memuat 3 bagian lengkap dengan banyak poin penjelasan operasional (TIDAK boleh hanya satu kalimat):
+  a. Kegiatan Pembuka / Pendahuluan (minimal 4 poin penjelasan lengkap: Orientasi & Doa/Mindful, Asesmen Awal/Reviu Pertemuan Sebelumnya, Apersepsi Kontekstual & Pertanyaan Pemantik, Penyampaian Tujuan & Target ${formData.programKhas || "Public Speaking"}).
+  b. Kegiatan Inti (minimal 6 poin penjelasan lengkap mengikuti sintak Model ${formData.model}, tahap Memahami\u2013Mengaplikasi\u2013Merefleksi, Diferensiasi Pembelajaran, pengerjaan LKPD Pertemuan Ke-p, dan Unjuk Kerja ${formData.programKhas || "Public Speaking"}).
+  c. Kegiatan Penutup (minimal 4 poin penjelasan lengkap: Penyimpulan Mandiri, Refleksi Metakognitif Guru & Siswa, Umpan Balik & Tindak Lanjut Pertemuan Berikutnya, Doa & Salam Penutup).
 - Asesmen Pembelajaran (Diagnostik, Formatif, Sumatif) disertai tabel rubrik.
 - Pengayaan dan Remedial.
 - Refleksi Guru dan Peserta Didik.
@@ -3662,8 +3935,12 @@ ${commonRules}`;
     <td>Kemampuan prasyarat yang perlu dikuasai peserta didik sebelum mempelajari materi ini.</td>
   </tr>
   <tr>
-    <td style="font-weight:bold; background-color:#f8fafc;">Profil Pelajar Pancasila</td>
-    <td>Bernalar Kritis, Gotong Royong, Mandiri, dan Kreatif.</td>
+    <td style="font-weight:bold; background-color:#f8fafc;">Dimensi Profil Lulusan</td>
+    <td>Keimanan &amp; Ketakwaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Komunikasi.</td>
+  </tr>
+  <tr>
+    <td style="font-weight:bold; background-color:#f8fafc;">Program Khas Sekolah</td>
+    <td><strong>${formData.programKhas || "Public Speaking"}</strong></td>
   </tr>
   <tr>
     <td style="font-weight:bold; background-color:#f8fafc;">Sarana & Prasarana</td>
@@ -3689,8 +3966,8 @@ ${commonRules}`;
 <h3>C. Pertanyaan Pemantik</h3>
 <p>3-4 butir pertanyaan terbuka untuk menumbuhkan nalar kritis dan rasa ingin tahu.</p>
 
-<h3>D. Kegiatan Pembelajaran Berdiferensiasi</h3>
-(Jabarkan kegiatan secara terstruktur untuk tiap pertemuan dari Pertemuan 1 sampai ${formData.jumlahPertemuan}. Setiap pertemuan wajib memuat Pendahuluan, Inti sesuai sintak model ${formData.model}, dan Penutup secara rinci dengan poin-poin kegiatan guru dan siswa).
+<h3>D. Kegiatan Pembelajaran Berdiferensiasi Lengkap per Pertemuan (Pertemuan 1 s.d. ${formData.jumlahPertemuan})</h3>
+(WAJIB jabarkan secara lengkap, detail, dan terstruktur untuk setiap pertemuan dari Pertemuan 1 sampai ${formData.jumlahPertemuan} dengan sub-fokus materi yang progresif. Setiap pertemuan WAJIB memiliki: 1. Kegiatan Pembuka minimal 4 poin penjelasan lengkap, 2. Kegiatan Inti sesuai sintak model ${formData.model} & praktik ${formData.programKhas || "Public Speaking"} minimal 6 poin penjelasan lengkap, dan 3. Kegiatan Penutup minimal 4 poin penjelasan lengkap. JANGAN disingkat menjadi satu kalimat dan DILARANG memasukkan kegiatan P5).
 
 <h3>E. Asesmen Pembelajaran</h3>
 <table style="width:100%; border-collapse:collapse; margin-bottom:14px;">
@@ -3755,8 +4032,9 @@ ${sertakanLkpd ? `
 - Karakteristik Murid: ${formData.karakteristik || "Heterogen, siap belajar aktif."}
 
 INSTRUKSI KHUSUS CAKUPAN 1 BAB PENUH:
-- Modul Ajar ini mencakup 1 Bab penuh dari awal sampai akhir materi.
-- Seluruh pertemuan (Pertemuan 1 s.d. ${formData.jumlahPertemuan || "2"}) harus dijabarkan detail langkah pembelajarannya (Kegiatan Pendahuluan, Kegiatan Inti Mindful-Meaningful-Joyful, dan Kegiatan Penutup Reflektif).
+- Modul Ajar ini mencakup 1 Bab penuh dari awal sampai akhir materi sesuai alokasi waktu perangkat ajar (${formData.waktu || "4 x 45 JP"}, ${formData.jumlahPertemuan || "2"} Pertemuan).
+- Seluruh pertemuan (Pertemuan 1 s.d. ${formData.jumlahPertemuan || "2"}) WAJIB dijabarkan lengkap, operasional, dan detail \u2014 BUKAN satu kalimat ringkas. Setiap pertemuan wajib memuat Kegiatan Pembuka (min. 4 poin lengkap), Kegiatan Inti (min. 6 poin lengkap sesuai sintaks model ${formData.model || "PBL"}, prinsip Mindful-Meaningful-Joyful, dan Program Khas ${formData.programKhas || "Public Speaking"}), serta Kegiatan Penutup (min. 4 poin lengkap).
+- DILARANG menyertakan kegiatan P5 / Projek Penguatan Profil Pelajar Pancasila. Gunakan 8 Dimensi Profil Lulusan.
 - Lengkapi dengan asesmen formatif berkala dan asesmen sumatif penutup bab.
 
 FORMAT WAJIB LAYOUT HTML:
@@ -4175,8 +4453,7 @@ ${ganjilStr}
 ${genapStr}
 
 - Total Pekan Efektif Tahunan: ${sm.totalPekan || 38} Pekan Efektif (${sm.totalJp || 114} JP)
-  * Alokasi Tatap Muka Intrakurikuler (75%): ${sm.jpIntrakurikuler || 86} JP
-  * Alokasi Projek P5 / Penguatan Karakter (25%): ${sm.jpP5 || 28} JP
+  * Alokasi Tatap Muka Intrakurikuler Penuh (100%): ${sm.jpIntrakurikuler || sm.totalJp || 114} JP (TANPA alokasi P5)
 
 - Agenda Utama Kalender Pendidikan Sekolah:
 ${agendaStr}
@@ -4215,7 +4492,7 @@ STRUKTUR DOKUMEN HTML WAJIB:
 2. BAGIAN A \u2014 IDENTITAS SATUAN PENDIDIKAN & PROGRAM (Tabel 2 Kolom)
 3. BAGIAN B \u2014 ANALISIS MINGGU EFEKTIF SEMESTER GANJIL (Tabel 6 kolom: No | Nama Bulan | Jumlah Minggu | Minggu Tdk Efektif | Minggu Efektif | Keterangan / Agenda Kegiatan Sekolah) beserta baris Total Jumlah Semester Ganjil.
 4. BAGIAN C \u2014 ANALISIS MINGGU EFEKTIF SEMESTER GENAP (Tabel 6 kolom: No | Nama Bulan | Jumlah Minggu | Minggu Tdk Efektif | Minggu Efektif | Keterangan / Agenda Kegiatan Sekolah) beserta baris Total Jumlah Semester Genap.
-5. BAGIAN D \u2014 REKAPITULASI RENCANA PEKAN EFEKTIF (RPE) & DISTRIBUSI JAM PELAJARAN (Tabel ringkasan: Pekan Efektif Ganjil, Pekan Efektif Genap, Total Pekan Tahunan, Total Jam Pelajaran, Alokasi Tatap Muka Intrakurikuler 75%, Alokasi Projek P5 / Penguatan Karakter 25%).
+5. BAGIAN D \u2014 REKAPITULASI RENCANA PEKAN EFEKTIF (RPE) & DISTRIBUSI JAM PELAJARAN (Tabel ringkasan: Pekan Efektif Ganjil, Pekan Efektif Genap, Total Pekan Tahunan, Total Jam Pelajaran Intrakurikuler 100% \u2014 TANPA pemotongan P5).
 6. BAGIAN E \u2014 MATRIKS AGENDA UTAMA KALENDER PENDIDIKAN SEKOLAH (Tabel 5 kolom: No | Agenda / Kegiatan Sekolah | Rentang Waktu / Tanggal | Semester | Kategori).
 7. Catatan Pedoman Kalender Pendidikan Sekolah.
 8. BAGIAN PENUTUP \u2014 TANDA TANGAN SEJAJAR KEPSEK & GURU DENGAN TABEL TAK TERLIHAT (BORDER 0).

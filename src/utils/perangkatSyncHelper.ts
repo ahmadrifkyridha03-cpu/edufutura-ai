@@ -13,7 +13,154 @@ export interface PerangkatBabItem {
   tujuanPembelajaran: string;
   alokasiWaktu: string;
   jumlahPertemuan: string;
+  totalJpBab?: number;
+  jpPerPertemuan?: number;
   semester: "1" | "2" | "Ganjil" | "Genap";
+}
+
+/**
+ * Ekstraksi angka JP per minggu dan JP per pertemuan dari input perangkat ajar
+ */
+function parseJpMetrics(formData: any): {
+  jpPerMinggu: number;
+  jpPerPertemuan: number;
+  jpGanjil: number;
+  jpGenap: number;
+  menitPerJp: number;
+} {
+  const jpPerMingguMatch = String(formData?.jpPerMinggu || "3").match(/\d+/);
+  const jpPerMinggu = Math.max(1, parseInt(jpPerMingguMatch?.[0] || "3", 10) || 3);
+
+  // Standar pertemuan tatap muka: 2 JP jika 2 atau 4 JP/minggu, 3 JP jika 3 atau 5+ JP/minggu
+  const jpPerPertemuan =
+    jpPerMinggu === 1 ? 1 : jpPerMinggu === 2 || jpPerMinggu === 4 ? 2 : 3;
+
+  const levelStr = String(formData?.level || "").toLowerCase();
+  const menitPerJp =
+    levelStr.includes("fase a") || levelStr.includes("fase b") || levelStr.includes("fase c") || levelStr.includes("sd")
+      ? 35
+      : levelStr.includes("fase d") || levelStr.includes("smp") || levelStr.includes("vii") || levelStr.includes("viii") || levelStr.includes("ix")
+      ? 40
+      : 45;
+
+  const summary = formData?.rme?.summary;
+  const totalJpMatch = String(formData?.totalJp || "").match(/\d+/);
+  const totalJpFallback = parseInt(totalJpMatch?.[0] || "", 10) || jpPerMinggu * 36;
+
+  const jpGanjil = Number(summary?.jpGanjil) > 0
+    ? Number(summary.jpGanjil)
+    : Math.round(totalJpFallback * 0.52);
+  const jpGenap = Number(summary?.jpGenap) > 0
+    ? Number(summary.jpGenap)
+    : Math.max(jpPerPertemuan, totalJpFallback - jpGanjil);
+
+  return { jpPerMinggu, jpPerPertemuan, jpGanjil, jpGenap, menitPerJp };
+}
+
+/**
+ * Coba ekstrak alokasi JP per baris bab dari dokumen Prota / ATP yang sudah digenerate
+ */
+function extractJpPerBabFromDocs(
+  babList: PerangkatBabItem[],
+  generatedDocs?: Record<string, string>
+): number[] | null {
+  const sourceHtml = generatedDocs?.prota || generatedDocs?.atp || "";
+  if (!sourceHtml) return null;
+
+  // Cari baris <tr> yang memuat teks "XX JP" (bukan baris subtotal/total)
+  const trMatches = sourceHtml.match(/<tr[\s\S]*?<\/tr>/gi) || [];
+  const extracted: number[] = [];
+
+  for (const row of trMatches) {
+    const plain = row.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    if (/subtotal|total\s+alokasi|jumlah\s+semester|pekan\s+efektif|alokasi\s+jam\s+mengajar|beban\s+tatap\s+muka|jp\s*\/\s*(minggu|tahun)/i.test(plain)) {
+      continue;
+    }
+    const jpMatch = plain.match(/\b(\d{1,2})\s*JP\b(?!\s*\/)/i);
+    if (jpMatch) {
+      const val = parseInt(jpMatch[1], 10);
+      if (val >= 2 && val <= 40) {
+        extracted.push(val);
+      }
+    }
+  }
+
+  if (extracted.length === 0) return null;
+
+  // Jika jumlah baris TP/Prota kelipatan jumlah bab (mis. 2 TP per bab), jumlahkan per kelompok
+  if (extracted.length === babList.length) {
+    return extracted;
+  }
+  if (extracted.length > babList.length && babList.length > 0) {
+    const perBab = Math.floor(extracted.length / babList.length);
+    const grouped: number[] = [];
+    for (let i = 0; i < babList.length; i++) {
+      const start = i * perBab;
+      const end = i === babList.length - 1 ? extracted.length : (i + 1) * perBab;
+      const sum = extracted.slice(start, end).reduce((a, b) => a + b, 0);
+      grouped.push(sum);
+    }
+    return grouped;
+  }
+
+  return null;
+}
+
+/**
+ * Sesuaikan alokasiWaktu dan jumlahPertemuan setiap bab secara proporsional
+ * terhadap RME (100% intrakurikuler, tanpa potongan P5) dan dokumen Prota/ATP.
+ */
+function syncBabAllocationsWithRme(
+  babList: PerangkatBabItem[],
+  formData: any,
+  generatedDocs?: Record<string, string>
+): PerangkatBabItem[] {
+  if (!babList.length) return babList;
+  const { jpPerPertemuan, jpGanjil, jpGenap, menitPerJp } = parseJpMetrics(formData);
+  const docJpList = extractJpPerBabFromDocs(babList, generatedDocs);
+
+  const sem1Indices: number[] = [];
+  const sem2Indices: number[] = [];
+  babList.forEach((b, idx) => {
+    const isSem2 = b.semester === "2" || String(b.semester).toLowerCase() === "genap";
+    if (isSem2) sem2Indices.push(idx);
+    else sem1Indices.push(idx);
+  });
+
+  // Distribusikan JP semester secara merata (kelipatan jpPerPertemuan) jika tidak ditemukan di Prota/ATP
+  const distributeSemesterJp = (totalSemJp: number, count: number): number[] => {
+    if (count <= 0) return [];
+    const totalMeetings = Math.max(count, Math.round(totalSemJp / jpPerPertemuan));
+    const baseMeetings = Math.floor(totalMeetings / count);
+    const remainder = totalMeetings - baseMeetings * count;
+    return Array.from({ length: count }, (_, i) => {
+      const meetings = Math.min(12, Math.max(1, baseMeetings + (i < remainder ? 1 : 0)));
+      return meetings * jpPerPertemuan;
+    });
+  };
+
+  const sem1Alloc = distributeSemesterJp(jpGanjil, sem1Indices.length);
+  const sem2Alloc = distributeSemesterJp(jpGenap, sem2Indices.length);
+
+  let s1Cursor = 0;
+  let s2Cursor = 0;
+
+  return babList.map((bab, idx) => {
+    const isSem2 = bab.semester === "2" || String(bab.semester).toLowerCase() === "genap";
+    const fallbackJp = isSem2 ? sem2Alloc[s2Cursor++] : sem1Alloc[s1Cursor++];
+    const rawJp = docJpList && docJpList[idx] ? docJpList[idx] : fallbackJp;
+    const totalJpBab = Math.max(jpPerPertemuan, rawJp || jpPerPertemuan * 2);
+    const jumlahPertemuanNum = Math.min(12, Math.max(1, Math.round(totalJpBab / jpPerPertemuan)));
+    const alokasiWaktu = `${totalJpBab} JP (${jumlahPertemuanNum} Pertemuan × ${jpPerPertemuan} JP @ ${menitPerJp} Menit)`;
+
+    return {
+      ...bab,
+      totalJpBab,
+      jpPerPertemuan,
+      alokasiWaktu,
+      jumlahPertemuan: String(jumlahPertemuanNum),
+    };
+  });
 }
 
 export interface PerangkatAjarSyncData {
@@ -394,18 +541,31 @@ export function extractSyncDataFromPerangkat(
   // Strategi 0: Parse instruksi khusus / urutan materi jika guru menuliskan daftar Bab/Materi
   const customInst = (formData?.customInstructions || formData?.instruksiKhusus || "").trim();
   if (customInst) {
-    const babLines = customInst
-      .split("\n")
-      .map((l: string) => l.trim())
-      .filter((l: string) => /^(bab\s*\d+|materi\s*\d+|\d+[\.\)])/i.test(l));
+    const rawLines = customInst.split("\n").map((l: string) => l.trim()).filter(Boolean);
+    let currentSem: "1" | "2" | null = null;
+    const babEntries: Array<{ line: string; sem: "1" | "2" | null }> = [];
 
-    if (babLines.length > 0) {
-      daftarBab = babLines.map((line: string, idx: number) => {
+    for (const line of rawLines) {
+      if (/semester\s*(1|i|ganjil)/i.test(line) && !/^(bab|materi|\d+[\.\)])/i.test(line)) {
+        currentSem = "1";
+        continue;
+      }
+      if (/semester\s*(2|ii|genap)/i.test(line) && !/^(bab|materi|\d+[\.\)])/i.test(line)) {
+        currentSem = "2";
+        continue;
+      }
+      if (/^(bab\s*\d+|materi\s*\d+|\d+[\.\)])/i.test(line)) {
+        babEntries.push({ line, sem: currentSem });
+      }
+    }
+
+    if (babEntries.length > 0) {
+      daftarBab = babEntries.map(({ line, sem: detectedSem }, idx: number) => {
         const babNomor = idx + 1;
         let cleanJudul = line.replace(/^(bab\s*\d+[:\.\-]*|materi\s*\d+[:\.\-]*|\d+[\.\)])\s*/i, "").trim();
         if (!cleanJudul) cleanJudul = `Materi Pokok ${babNomor}`;
         const judulBabLengkap = `Bab ${babNomor}: ${cleanJudul}`;
-        const sem = babNomor <= Math.ceil(babLines.length / 2) ? "1" : "2";
+        const sem: "1" | "2" = detectedSem || (babNomor <= Math.ceil(babEntries.length / 2) ? "1" : "2");
         const tpRumusan = `1. Peserta didik mampu memahami dan menguasai konsep esensial ${cleanJudul} secara mendalam dan berkesadaran (Mindful).\n2. Peserta didik mampu menerapkan prinsip ${cleanJudul} dalam pemecahan masalah kontekstual dan unjuk kerja Public Speaking secara kolaboratif (Meaningful & Joyful).`;
 
         return {
@@ -415,13 +575,9 @@ export function extractSyncDataFromPerangkat(
           elemenName: cleanJudul,
           ringkasanMateri: `Materi pembelajaran ${cleanJudul} sesuai urutan silabus sekolah.`,
           tujuanPembelajaran: tpRumusan,
-          alokasiWaktu: "4 x 45 JP",
+          alokasiWaktu: "6 JP",
           jumlahPertemuan: "2",
-          semester: sem as "1" | "2",
-          fase,
-          kelas,
-          jenjang,
-          mapel: subject
+          semester: sem,
         };
       });
     }
@@ -475,6 +631,9 @@ export function extractSyncDataFromPerangkat(
   if (daftarBab.length === 0) {
     daftarBab = getDefaultBabList(subject, level);
   }
+
+  // Hitung ulang alokasi waktu & jumlah pertemuan setiap bab sesuai RME / Prota / ATP perangkat ajar
+  daftarBab = syncBabAllocationsWithRme(daftarBab, formData, generatedDocs);
 
   return {
     mataPelajaran: subject,

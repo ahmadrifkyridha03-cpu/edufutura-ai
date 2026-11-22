@@ -57,7 +57,7 @@ const DEFAULT_RME_GENAP: RmeMonthItem[] = [
 
 const DEFAULT_AGENDA_SEKOLAH: AgendaSekolahItem[] = [
   { id: "1", kegiatan: "Masa Pengenalan Lingkungan Sekolah (MPLS)", waktu: "13 - 24 Juli 2026", semester: "Ganjil", kategori: "Kurikuler" },
-  { id: "2", kegiatan: "Peringatan HUT RI Ke-81", waktu: "17 Agustus 2026", semester: "Ganjil", kategori: "Karakter/P5" },
+  { id: "2", kegiatan: "Peringatan HUT RI Ke-81", waktu: "17 Agustus 2026", semester: "Ganjil", kategori: "Karakter" },
   { id: "3", kegiatan: "Penilaian Sumatif Tengah Semester (STS) Ganjil", waktu: "21 - 26 September 2026", semester: "Ganjil", kategori: "Asesmen" },
   { id: "4", kegiatan: "Asesmen Sumatif Akhir Semester (SAS) Ganjil", waktu: "30 Nov - 11 Des 2026", semester: "Ganjil", kategori: "Asesmen" },
   { id: "5", kegiatan: "Penerimaan Rapor & Libur Semester Ganjil", waktu: "18 Des 2026 - 3 Jan 2027", semester: "Ganjil", kategori: "Libur" },
@@ -69,7 +69,7 @@ const DEFAULT_AGENDA_SEKOLAH: AgendaSekolahItem[] = [
   { id: "11", kegiatan: "Penerimaan Rapor & Libur Kenaikan Kelas", waktu: "18 Juni - 10 Juli 2027", semester: "Genap", kategori: "Libur" }
 ];
 
-const DEFAULT_CATATAN_KALENDER = "Kalender Pendidikan berpedoman pada Keputusan Kepala Dinas Pendidikan Provinsi/Kab/Kota & Kebijakan Kurikulum Sekolah. Kegiatan Proyek Penguatan Profil Pelajar (P5) dilaksanakan secara blok/terpadu pada pekan terjadwal.";
+const DEFAULT_CATATAN_KALENDER = "Kalender Pendidikan berpedoman pada Keputusan Kepala Dinas Pendidikan Provinsi/Kab/Kota & Kebijakan Kurikulum Sekolah. Seluruh pekan efektif dialokasikan penuh (100%) untuk pembelajaran intrakurikuler, asesmen autentik, dan penguatan Program Khas sekolah.";
 
 export const GeneratorPerangkatAjarAIView: React.FC<GeneratorPerangkatAjarAIViewProps> = ({
   config,
@@ -167,8 +167,7 @@ Peserta didik mampu merumuskan pertanyaan, mengumpulkan, menyajikan, dan mengana
   const totTahunanNon = totGanjilNon + totGenapNon;
   const totTahunanEff = totGanjilEff + totGenapEff;
   const totalJpCalculated = totTahunanEff * parsedJpPerMinggu;
-  const jpIntrakurikuler = Math.round(totalJpCalculated * 0.75);
-  const jpP5 = totalJpCalculated - jpIntrakurikuler;
+  const jpIntrakurikuler = totalJpCalculated;
 
   const handleRmeGanjilChange = (index: number, field: keyof RmeMonthItem, value: any) => {
     setRmeGanjil((prev) => {
@@ -347,8 +346,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
 
     const totEffYear = totG1Eff + totG2Eff;
     const totJpYear = totEffYear * parsedJpPerMinggu;
-    const jpIntra = Math.round(totJpYear * 0.75);
-    const jpP5Local = totJpYear - jpIntra;
+    const jpIntra = totJpYear;
 
     const rowsAgenda = agendaSekolah.map((a, idx) => `
       <tr>
@@ -491,15 +489,9 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             </tr>
             <tr>
               <td style="border:1px solid #333; padding:6px 8px; text-align:center;">4</td>
-              <td style="border:1px solid #333; padding:6px 8px;">Alokasi Tatap Muka Intrakurikuler (75%)</td>
-              <td style="border:1px solid #333; padding:6px 8px; text-align:center;">${Math.round(totEffYear * 0.75)} Pekan</td>
+              <td style="border:1px solid #333; padding:6px 8px;">Alokasi Tatap Muka Intrakurikuler Penuh (100%)</td>
+              <td style="border:1px solid #333; padding:6px 8px; text-align:center;">${totEffYear} Pekan</td>
               <td style="border:1px solid #333; padding:6px 8px; text-align:center; font-weight:bold; color:#166534;">${jpIntra} JP</td>
-            </tr>
-            <tr>
-              <td style="border:1px solid #333; padding:6px 8px; text-align:center;">5</td>
-              <td style="border:1px solid #333; padding:6px 8px;">Alokasi Projek Penguatan Profil Pelajar (P5) / Karakter (25%)</td>
-              <td style="border:1px solid #333; padding:6px 8px; text-align:center;">${totEffYear - Math.round(totEffYear * 0.75)} Pekan</td>
-              <td style="border:1px solid #333; padding:6px 8px; text-align:center; font-weight:bold; color:#9a3412;">${jpP5Local} JP</td>
             </tr>
           </tbody>
         </table>
@@ -580,13 +572,13 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
           jpGenap,
           totalJp: totalJpCalculated,
           jpIntrakurikuler,
-          jpP5
+          jpPerMinggu: parsedJpPerMinggu
         }
       }
     };
   };
 
-  // Real-time synchronization whenever subject, level, or cpElemen is updated
+  // Real-time synchronization whenever subject, level, cpElemen, customInstructions, or RME/JP allocation changes
   React.useEffect(() => {
     try {
       const payload = getPayloadFormData();
@@ -594,7 +586,19 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
     } catch (err) {
       console.warn("Auto-sync update notice:", err);
     }
-  }, [formData.subject, formData.singkatanMapel, formData.level, formData.year, formData.school, formData.cpElemen]);
+  }, [
+    formData.subject,
+    formData.singkatanMapel,
+    formData.level,
+    formData.year,
+    formData.school,
+    formData.cpElemen,
+    formData.customInstructions,
+    formData.jpPerMinggu,
+    formData.totalJp,
+    totGanjilEff,
+    totGenapEff
+  ]);
 
   const handleJumpToModulAjar = () => {
     try {
@@ -655,14 +659,15 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
       }
 
       if (cleanedHtml) {
-        setGeneratedDocs((prev) => ({
-          ...prev,
+        const nextDocs = {
+          ...generatedDocs,
           [targetType]: cleanedHtml
-        }));
+        };
+        setGeneratedDocs(nextDocs);
 
-        // Sinkronkan data perangkat & bab ke Modul Ajar AI
+        // Sinkronkan data perangkat, alokasi waktu & bab ke Modul Ajar AI
         try {
-          savePerangkatSyncData(extractSyncDataFromPerangkat(payloadFormData));
+          savePerangkatSyncData(extractSyncDataFromPerangkat(payloadFormData, nextDocs));
         } catch (e) {
           console.warn("Gagal sinkron perangkat pasca generasi:", e);
         }
@@ -685,6 +690,8 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
     setIsGenerating(true);
     const types = ["rme", "analisis_cp", "tp", "atp", "prota", "prosem", "kktp"];
     const payloadFormData = getPayloadFormData();
+
+    const updatedDocs: Record<string, string> = { ...generatedDocs };
 
     for (let i = 0; i < types.length; i++) {
       const t = types[i];
@@ -725,6 +732,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
         }
 
         if (cleanedHtml) {
+          updatedDocs[t] = cleanedHtml;
           setGeneratedDocs((prev) => ({
             ...prev,
             [t]: cleanedHtml
@@ -735,9 +743,9 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
       }
     }
 
-    // Sinkronkan seluruh data perangkat & bab ke Modul Ajar AI
+    // Sinkronkan seluruh data perangkat, alokasi waktu & bab ke Modul Ajar AI
     try {
-      savePerangkatSyncData(extractSyncDataFromPerangkat(payloadFormData));
+      savePerangkatSyncData(extractSyncDataFromPerangkat(payloadFormData, updatedDocs));
     } catch (e) {
       console.warn("Gagal sinkron perangkat pasca generasi all docs:", e);
     }
@@ -1301,10 +1309,10 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
           </div>
 
           <div className="bg-slate-50 dark:bg-slate-950/60 p-3.5 rounded-xl border border-slate-200 dark:border-white/10">
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">Distribusi Kurikulum</span>
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">Alokasi Intrakurikuler</span>
             <div className="text-xs font-bold text-slate-800 dark:text-slate-200 space-y-0.5 font-mono">
-              <div className="text-emerald-600 dark:text-emerald-400">Tatap Muka (75%): {jpIntrakurikuler} JP</div>
-              <div className="text-amber-600 dark:text-amber-400">Projek P5 (25%): {jpP5} JP</div>
+              <div className="text-emerald-600 dark:text-emerald-400">Tatap Muka (100%): {jpIntrakurikuler} JP</div>
+              <div className="text-slate-500 dark:text-slate-400 text-[10px]">Penuh untuk materi &amp; asesmen</div>
             </div>
           </div>
         </div>
@@ -1810,7 +1818,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
                               <option value="Kurikuler">Kurikuler</option>
                               <option value="Asesmen">Asesmen</option>
                               <option value="Libur">Libur</option>
-                              <option value="Karakter/P5">Karakter/P5</option>
+                              <option value="Karakter">Pembinaan Karakter</option>
                             </select>
                           </td>
                           <td className="p-2.5 text-center">
@@ -1911,7 +1919,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
                             <option value="Kurikuler">Kurikuler</option>
                             <option value="Asesmen">Asesmen</option>
                             <option value="Libur">Libur</option>
-                            <option value="Karakter/P5">Karakter/P5</option>
+                            <option value="Karakter">Pembinaan Karakter</option>
                           </select>
                         </div>
                       </div>

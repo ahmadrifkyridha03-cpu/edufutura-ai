@@ -60,6 +60,7 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
     tempatTtd: config.Tempat_Tanda_Tangan || "Makassar",
     tanggalTtd: new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }),
     tahunAjaran: "2026/2027",
+    semester: "Ganjil",
     jenjang: "SMP",
     fase: "Fase D (Kelas 7-9)",
     kelas: availableClasses[0] || "VII",
@@ -67,6 +68,7 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
     mataPelajaran: availableMapels[0] || "Informatika",
     topik: "Bab 1: Berpikir Komputasional dan Algoritma Dasar",
     jumlahPertemuan: "2",
+    jpPerPertemuan: 2,
     model: "Problem Based Learning (PBL)",
     tujuan: "",
     karakteristik: "Heterogen, aktif, siap belajar mandiri dan kolaboratif.",
@@ -172,11 +174,13 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
         namaKepsek: data.namaKepsek || prev.namaKepsek,
         nipKepsek: data.nipKepsek || prev.nipKepsek,
         tempatTtd: data.tempatTtd || prev.tempatTtd,
-        // Otomatis set topik & tujuan dari bab
+        // Otomatis set topik, tujuan, semester, alokasi waktu & jumlah pertemuan dari bab Perangkat Ajar
+        semester: activeBab?.semester === "2" || activeBab?.semester === "Genap" ? "Genap" : "Ganjil",
         topik: activeBab?.judulBab || prev.topik,
         tujuan: activeBab?.tujuanPembelajaran || prev.tujuan,
         waktu: activeBab?.alokasiWaktu || prev.waktu,
-        jumlahPertemuan: activeBab?.jumlahPertemuan || prev.jumlahPertemuan
+        jumlahPertemuan: activeBab?.jumlahPertemuan || prev.jumlahPertemuan,
+        jpPerPertemuan: activeBab?.jpPerPertemuan || prev.jpPerPertemuan
       };
     });
 
@@ -214,10 +218,12 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
       setIsManualBabInput(false);
       setForm(prev => ({
         ...prev,
+        semester: bab.semester === "2" || bab.semester === "Genap" ? "Genap" : "Ganjil",
         topik: bab.judulBab,
         tujuan: bab.tujuanPembelajaran,
         waktu: bab.alokasiWaktu || prev.waktu,
-        jumlahPertemuan: bab.jumlahPertemuan || prev.jumlahPertemuan
+        jumlahPertemuan: bab.jumlahPertemuan || prev.jumlahPertemuan,
+        jpPerPertemuan: bab.jpPerPertemuan || prev.jpPerPertemuan
       }));
       notifySimpanSuccess(`Bab dan Tujuan Pembelajaran "${bab.judulBab}" berhasil diterapkan!`);
     }
@@ -796,7 +802,7 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                     <span>Sertakan Lembar LKPD Setiap Pertemuan (Pertemuan 1 s.d. N)</span>
                   </label>
 
-                  {form.formatOutput === "sekolah_format1_iso" && (
+                  {isSekolahAthirahFormat && (
                     <label className="flex items-center space-x-2 text-xs text-emerald-800 dark:text-emerald-300 font-medium cursor-pointer">
                       <input
                         type="checkbox"
@@ -1175,6 +1181,12 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                     <option value="4">4 Pertemuan</option>
                     <option value="5">5 Pertemuan</option>
                     <option value="6">6 Pertemuan</option>
+                    <option value="7">7 Pertemuan</option>
+                    <option value="8">8 Pertemuan</option>
+                    <option value="9">9 Pertemuan</option>
+                    <option value="10">10 Pertemuan</option>
+                    <option value="11">11 Pertemuan</option>
+                    <option value="12">12 Pertemuan</option>
                   </select>
                 </div>
               </div>
@@ -1281,7 +1293,11 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                 <div className="flex justify-between items-center py-1 border-b border-slate-200 dark:border-white/5">
                   <span className="text-slate-500 font-mono text-[10px]">TEMPLATE</span>
                   <span className="font-bold text-cyan-500 dark:text-cyan-300 text-right text-[11px]">
-                    {form.formatOutput === "sekolah_format1_iso" ? "Sekolah Saya: Format 1 ISO 015 Athirah" : getFormatBadgeLabel(form.formatOutput)}
+                    {form.formatOutput === "sekolah_format1_iso"
+                      ? "Sekolah Saya: Format 1 ISO 015 Athirah"
+                      : form.formatOutput === "sekolah_format2_iso"
+                      ? "Sekolah Saya: Format 2 ISO 015 Athirah"
+                      : getFormatBadgeLabel(form.formatOutput)}
                   </span>
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-slate-200 dark:border-white/5">
@@ -1290,11 +1306,11 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-slate-200 dark:border-white/5">
                   <span className="text-slate-500 font-mono text-[10px]">FASE / ALOKASI</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-200">{form.fase} / {form.waktu}</span>
+                  <span className="font-bold text-slate-800 dark:text-slate-200 text-right">{form.fase} / {form.waktu} ({form.jumlahPertemuan} Pertemuan)</span>
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-slate-200 dark:border-white/5">
-                  <span className="text-slate-500 font-mono text-[10px]">MODEL</span>
-                  <span className="font-bold text-purple-500 dark:text-purple-300">{form.model}</span>
+                  <span className="text-slate-500 font-mono text-[10px]">MODEL / PROGRAM KHAS</span>
+                  <span className="font-bold text-purple-500 dark:text-purple-300 text-right">{form.model} &bull; {form.programKhas || "Public Speaking"}</span>
                 </div>
                 <div className="py-1">
                   <span className="text-slate-500 font-mono text-[10px] block mb-0.5">TOPIK UTAMA</span>

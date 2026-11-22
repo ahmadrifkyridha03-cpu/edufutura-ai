@@ -51,10 +51,17 @@ Implementasi: [`src/utils/athirahModulBuilder.ts`](../src/utils/athirahModulBuil
 
 ## 5. LKPD per Pertemuan (`buildPerMeetingLkpdHtml`)
 
-- Satu halaman per pertemuan (pemisah `page-break-before: always`), maks 8 pertemuan.
-- Kop ISO LKPD, tabel identitas (sekolah, nama siswa/kelompok, mapel, kelas/fase/semester, materi, pertemuan, sub-fokus, Program Khas).
-- Komponen: A. Tujuan & Petunjuk, B. Aktivitas 1 (Memahami), C. Aktivitas 2 (Mengaplikasi), D. Aktivitas 3 (Public Speaking), refleksi.
-- Sub-fokus pertemuan berurutan (konsep → investigasi → elaborasi & public speaking → evaluasi → …).
+- Satu halaman per pertemuan (pemisah `page-break-before: always`), mendukung hingga 12 pertemuan sesuai alokasi waktu dari Perangkat Ajar.
+- Kop ISO LKPD (khusus template Athirah; template nasional menggunakan header bersih), tabel identitas (sekolah, nama siswa/kelompok, mapel, kelas/fase/semester, materi, pertemuan & alokasi menit dinamis, sub-fokus, Program Khas).
+- Komponen: A. Tujuan & Petunjuk, B. Aktivitas 1 (Memahami), C. Aktivitas 2 (Mengaplikasi), D. Aktivitas 3 (Public Speaking), E. Latihan Mandiri & Refleksi.
+- Sub-fokus pertemuan berurutan dan progresif sesuai jumlah pertemuan bab.
+
+## 6. Skenario Kegiatan Pembelajaran Detail (Format 1, Format 2 & Template Nasional)
+- Setiap pertemuan (Pertemuan 1 s.d. N) dijabarkan secara lengkap dan operasional (bukan satu kalimat ringkas), terdiri dari:
+  - **Kegiatan Pembuka / Pendahuluan** (4 poin lengkap: orientasi/doa/spiritualisasi Mindful, asesmen awal/reviu pertemuan sebelumnya, apersepsi kontekstual & pemantik, tujuan/alur/target Public Speaking).
+  - **Kegiatan Inti** (terstruktur sesuai sintaks model pembelajaran pilihan guru: PBL/PjBL/Discovery/Inquiry/Cooperative/TaRL & fase Memahami 4 poin, Mengaplikasi + LKPD + Public Speaking 5 poin, Merefleksi 3 poin).
+  - **Kegiatan Penutup** (4 poin lengkap: penyimpulan mandiri, refleksi metakognitif, tindak lanjut & info pertemuan berikutnya, doa/salam penutup).
+- Durasi menit Pembuka/Inti/Penutup dihitung dinamis dari alokasi JP dan jumlah pertemuan yang disinkronkan dari Perangkat Ajar (100% intrakurikuler, tanpa kegiatan P5).
 
 ## 6. Template Bawaan Nasional
 `standar_merdeka`, `deep_learning`, `ringkas_1lembar`, `kemenag_kbc` — header sekolah generik dengan garis ganda, tetap memuat Program Khas dan LKPD per pertemuan.

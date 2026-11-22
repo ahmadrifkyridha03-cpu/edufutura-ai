@@ -277,14 +277,18 @@ ATURAN FORMAT DOKUMEN HTML:
 2. TAMPILAN TABEL: Setiap elemen <th> WAJIB memiliki styling inline: style="background-color:#1a3a5c; color:#ffffff; font-weight:bold; text-align:center; padding:8px 10px; border:1px solid #1a3a5c;"
 3. TAMPILAN CELL: Setiap elemen <td> WAJIB memiliki styling inline: style="border:1px solid #cbd5e1; padding:6px 10px; font-size:11pt; color:#1e293b;"
 4. DILARANG KERAS MENAMBAHKAN TEKS WATERMARK ATAU HAK CIPTA SEPERTI "Hak Cipta EdAdmin Pro" DI AKHIR DOKUMEN.
-5. JANGAN MENYINGKAT PENJELASAN. Berikan penjabaran operasional, mendalam, dan siap digunakan mengajar di kelas.
-6. ${sertakanKop ? `Sertakan Kop Satuan Pendidikan Resmi di bagian atas:
+5. DILARANG KERAS MENYINGKAT PENJELASAN ATAU MENULIS SATU KALIMAT SAJA PADA KEGIATAN PEMBELAJARAN. Pada SETIAP PERTEMUAN (Pertemuan 1 s.d. ${formData.jumlahPertemuan || '2'}), WAJIB jabarkan secara LENGKAP, OPERASIONAL, dan BERBEDA SUB-FOKUS ANTAR PERTEMUAN dalam 3 bagian terpisah:
+   a) Kegiatan Pembuka / Pendahuluan: minimal 4 poin penjelasan lengkap (masing-masing 2–3 kalimat operasional meliputi salam/doa/pengondisian mindful, asesmen awal/reviu pertemuan sebelumnya, apersepsi kontekstual & pertanyaan pemantik, serta penyampaian tujuan/alur/target Public Speaking).
+   b) Kegiatan Inti: minimal 6 poin penjelasan lengkap (masing-masing 2–3 kalimat operasional mengikuti sintaks model pembelajaran ${formData.model || 'PBL'}, fase Memahami–Mengaplikasi–Merefleksi, diferensiasi belajar, pengerjaan LKPD Pertemuan Ke-p, serta integrasi Program Khas ${formData.programKhas || 'Public Speaking'}).
+   c) Kegiatan Penutup: minimal 4 poin penjelasan lengkap (masing-masing 2–3 kalimat operasional meliputi penyimpulan mandiri, refleksi metakognitif guru & siswa, tindak lanjut/informasi pertemuan berikutnya, serta doa & salam penutup).
+6. DILARANG MENCANTUMKAN KEGIATAN P5 (Projek Penguatan Profil Pelajar Pancasila). Fokuskan penuh pada pembelajaran intrakurikuler, 8 Dimensi Profil Lulusan (Keimanan & Ketakwaan, Kewargaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Kesehatan, Komunikasi), dan Program Khas ${formData.programKhas || 'Public Speaking'}.
+7. ${sertakanKop ? `Sertakan Kop Satuan Pendidikan Resmi di bagian atas:
 <div style="text-align:center; border-bottom:3px double #000000; padding-bottom:10px; margin-bottom:20px;">
   <h3 style="margin:0; font-size:12pt; text-transform:uppercase; font-weight:bold; letter-spacing:0.5px;">${pemerintah}</h3>
   <h2 style="margin:2px 0; font-size:14pt; text-transform:uppercase; font-weight:bold; letter-spacing:1px; color:#1a3a5c;">${namaSekolah}</h2>
   <p style="margin:0; font-size:9.5pt; color:#475569;">${alamatSekolah}</p>
 </div>` : ''}
-7. ${sertakanTtd ? `Di bagian paling bawah modul ajar, sertakan Lembar Pengesahan Tanda Tangan Sejajar:
+8. ${sertakanTtd ? `Di bagian paling bawah modul ajar, sertakan Lembar Pengesahan Tanda Tangan Sejajar:
 <table style="width:100%; border:none; margin-top:35px; page-break-inside:avoid;">
   <tr>
     <td style="border:none; text-align:center; width:50%; vertical-align:top; font-size:11pt;">
@@ -353,8 +357,8 @@ ${commonRules}`;
 <h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px; margin-top:14px;">I. TUJUAN PEMBELAJARAN</h2>
 <p style="margin-bottom:8px;">Tuliskan tujuan pembelajaran terukur (ABCD / HOTS) yang jelas dan kontekstual.</p>
 
-<h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px; margin-top:14px;">II. LANGKAH-LANGKAH PEMBELAJARAN</h2>
-(Jabarkan secara ringkas per pertemuan untuk ${formData.jumlahPertemuan} pertemuan: Pendahuluan X menit, Inti dengan sintak ${formData.model} X menit, Penutup X menit).
+<h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px; margin-top:14px;">II. LANGKAH-LANGKAH PEMBELAJARAN LENGKAP PER PERTEMUAN</h2>
+(WAJIB jabarkan secara lengkap dan operasional untuk seluruh ${formData.jumlahPertemuan} pertemuan — Pertemuan 1 s.d. ${formData.jumlahPertemuan}. Setiap pertemuan wajib memuat: 1. Kegiatan Pembuka minimal 4 poin penjelasan lengkap, 2. Kegiatan Inti dengan sintak ${formData.model} & Program Khas ${formData.programKhas || 'Public Speaking'} minimal 6 poin penjelasan lengkap, 3. Kegiatan Penutup minimal 4 poin penjelasan lengkap. JANGAN menulis satu kalimat singkat saja, dan DILARANG menyertakan kegiatan P5).
 
 <h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px; margin-top:14px;">III. ASESMEN PEMBELAJARAN</h2>
 <table style="width:100%; border-collapse:collapse; margin-bottom:14px;">
@@ -367,7 +371,7 @@ ${commonRules}`;
     </tr>
   </thead>
   <tbody>
-    <tr><td>Sikap (Profil Pelajar)</td><td>Observasi</td><td>Jurnal Pengamatan Sikap</td><td>Kritis, Kolaboratif, Mandiri</td></tr>
+    <tr><td>Sikap (8 Dimensi Profil Lulusan)</td><td>Observasi</td><td>Jurnal Pengamatan Sikap</td><td>Kritis, Kolaboratif, Mandiri, Komunikatif</td></tr>
     <tr><td>Pengetahuan</td><td>Tes Tertulis / Lisan</td><td>Soal HOTS & Kuis</td><td>Pemahaman Konsep</td></tr>
     <tr><td>Keterampilan</td><td>Kinerja / Portofolio</td><td>Rubrik Penilaian Unjuk Kerja</td><td>Aplikasi Praktis</td></tr>
   </tbody>
@@ -404,8 +408,8 @@ ${commonRules}`;
 <p>Tujuan pembelajaran yang mengintegrasikan kompetensi kognitif/keterampilan dan internalisasi nilai kasih sayang.</p>
 <h3>2. Pemahaman Bermakna</h3>
 <h3>3. Pertanyaan Pemantik Berorientasi Hikmah</h3>
-<h3>4. Kegiatan Pembelajaran Bermakna per Pertemuan (1 sampai ${formData.jumlahPertemuan})</h3>
-(Jabarkan kegiatan Guru dan Siswa yang mencerminkan keteladanan dan interaksi penuh kasih sayang).
+<h3>4. Kegiatan Pembelajaran Bermakna per Pertemuan (Pertemuan 1 sampai ${formData.jumlahPertemuan})</h3>
+(WAJIB jabarkan secara detail setiap pertemuan dari Pertemuan 1 s.d. ${formData.jumlahPertemuan} dengan sub-fokus materi berbeda. Setiap pertemuan WAJIB memuat Kegiatan Pembuka minimal 4 poin lengkap, Kegiatan Inti minimal 6 poin lengkap sesuai sintak ${formData.model} & praktik ${formData.programKhas || 'Public Speaking'}, serta Kegiatan Penutup minimal 4 poin lengkap. DILARANG menyingkat jadi 1 kalimat dan DILARANG memasukkan kegiatan P5).
 
 <h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px;">C. ASESMEN & EVALUASI</h2>
 <table style="width:100%; border-collapse:collapse; margin-bottom:14px;">
@@ -481,8 +485,8 @@ ${commonRules}`;
   </tbody>
 </table>
 
-<h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px;">D. SKENARIO PENGALAMAN BELAJAR PERTEMUAN</h2>
-<p><em>(Uraikan secara detail tanpa tabel, gunakan <h3>, <h4>, <ul>, <li>, dan <strong> per pertemuan dari Pertemuan 1 sampai ${formData.jumlahPertemuan}. Sertakan contoh perkataan/dialog guru dan aktivitas aktif murid dalam 3 Fase: Memahami, Mengaplikasi, dan Merefleksi).</em></p>
+<h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px;">D. SKENARIO PENGALAMAN BELAJAR LENGKAP PER PERTEMUAN (PERTEMUAN 1 s.d. ${formData.jumlahPertemuan})</h2>
+<p><em>(WAJIB uraikan secara mendalam dan operasional per pertemuan dari Pertemuan 1 sampai ${formData.jumlahPertemuan} dengan sub-fokus materi berjenjang. Setiap pertemuan WAJIB terdiri dari: 1. Kegiatan Pembuka minimal 4 poin penjelasan lengkap, 2. Kegiatan Inti meliputi Fase Memahami, Fase Mengaplikasi dengan sintak ${formData.model} & unjuk kerja ${formData.programKhas || 'Public Speaking'}, serta Fase Merefleksi minimal 6 poin penjelasan lengkap, dan 3. Kegiatan Penutup minimal 4 poin penjelasan lengkap. JANGAN menulis satu kalimat singkat saja dan DILARANG mencantumkan kegiatan P5).</em></p>
 
 <h2 style="font-size:12pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:3px;">E. ASESMEN AUTENTIK & RUBRIK</h2>
 <table style="width:100%; border-collapse:collapse; margin-bottom:14px;">
@@ -516,7 +520,8 @@ Modul Ajar harus memuat 3 Bagian Utama yang lengkap dan berbobot:
 BAGIAN I: INFORMASI UMUM
 - Identitas Modul (Penyusun, NIP, Satuan Pendidikan, Tahun Ajaran, Jenjang/Fase/Kelas, Alokasi Waktu).
 - Kompetensi Awal.
-- Profil Pelajar Pancasila (8 Dimensi Profil Kelulusan: Beriman, Mandiri, Gotong Royong, Bernalar Kritis, Kreatif, Kebinekaan Global).
+- 8 Dimensi Profil Lulusan (Keimanan & Ketakwaan terhadap Tuhan YME, Kewargaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Kesehatan, Komunikasi). TANPA kegiatan P5.
+- Program Khas Sekolah: ${formData.programKhas || 'Public Speaking'}.
 - Sarana dan Prasarana Pembelajaran.
 - Target Peserta Didik (Reguler/Tipikal, Kesulitan Belajar, Pencapaian Tinggi).
 - Model & Metode Pembelajaran yang Digunakan.
@@ -526,11 +531,11 @@ BAGIAN II: KOMPONEN INTI
 - Pemahaman Bermakna (Relevansi Konsep dalam Dunia Nyata).
 - Pertanyaan Pemantik (Memicu Rasa Ingin Tahu dan Nalar Kritis).
 - Persiapan Pembelajaran.
-- Kegiatan Pembelajaran Rinci per Pertemuan (Pertemuan 1 sampai ${formData.jumlahPertemuan}):
-  Setiap pertemuan memuat:
-  a. Kegiatan Pendahuluan (Orientasi, Apersepsi, Motivasi, Acuan).
-  b. Kegiatan Inti (Sintak Model ${formData.model}, Diferensiasi Pembelajaran, Poin-poin kegiatan guru dan murid aktif).
-  c. Kegiatan Penutup (Refleksi, Simpulan, Umpan Balik, Rencana Pertemuan Berikutnya).
+- Kegiatan Pembelajaran Rinci & Lengkap per Pertemuan (Pertemuan 1 sampai ${formData.jumlahPertemuan}):
+  Setiap pertemuan WAJIB berbeda sub-fokus materinya dan memuat 3 bagian lengkap dengan banyak poin penjelasan operasional (TIDAK boleh hanya satu kalimat):
+  a. Kegiatan Pembuka / Pendahuluan (minimal 4 poin penjelasan lengkap: Orientasi & Doa/Mindful, Asesmen Awal/Reviu Pertemuan Sebelumnya, Apersepsi Kontekstual & Pertanyaan Pemantik, Penyampaian Tujuan & Target ${formData.programKhas || 'Public Speaking'}).
+  b. Kegiatan Inti (minimal 6 poin penjelasan lengkap mengikuti sintak Model ${formData.model}, tahap Memahami–Mengaplikasi–Merefleksi, Diferensiasi Pembelajaran, pengerjaan LKPD Pertemuan Ke-p, dan Unjuk Kerja ${formData.programKhas || 'Public Speaking'}).
+  c. Kegiatan Penutup (minimal 4 poin penjelasan lengkap: Penyimpulan Mandiri, Refleksi Metakognitif Guru & Siswa, Umpan Balik & Tindak Lanjut Pertemuan Berikutnya, Doa & Salam Penutup).
 - Asesmen Pembelajaran (Diagnostik, Formatif, Sumatif) disertai tabel rubrik.
 - Pengayaan dan Remedial.
 - Refleksi Guru dan Peserta Didik.
@@ -582,8 +587,12 @@ ${commonRules}`;
     <td>Kemampuan prasyarat yang perlu dikuasai peserta didik sebelum mempelajari materi ini.</td>
   </tr>
   <tr>
-    <td style="font-weight:bold; background-color:#f8fafc;">Profil Pelajar Pancasila</td>
-    <td>Bernalar Kritis, Gotong Royong, Mandiri, dan Kreatif.</td>
+    <td style="font-weight:bold; background-color:#f8fafc;">Dimensi Profil Lulusan</td>
+    <td>Keimanan &amp; Ketakwaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Komunikasi.</td>
+  </tr>
+  <tr>
+    <td style="font-weight:bold; background-color:#f8fafc;">Program Khas Sekolah</td>
+    <td><strong>${formData.programKhas || 'Public Speaking'}</strong></td>
   </tr>
   <tr>
     <td style="font-weight:bold; background-color:#f8fafc;">Sarana & Prasarana</td>
@@ -609,8 +618,8 @@ ${commonRules}`;
 <h3>C. Pertanyaan Pemantik</h3>
 <p>3-4 butir pertanyaan terbuka untuk menumbuhkan nalar kritis dan rasa ingin tahu.</p>
 
-<h3>D. Kegiatan Pembelajaran Berdiferensiasi</h3>
-(Jabarkan kegiatan secara terstruktur untuk tiap pertemuan dari Pertemuan 1 sampai ${formData.jumlahPertemuan}. Setiap pertemuan wajib memuat Pendahuluan, Inti sesuai sintak model ${formData.model}, dan Penutup secara rinci dengan poin-poin kegiatan guru dan siswa).
+<h3>D. Kegiatan Pembelajaran Berdiferensiasi Lengkap per Pertemuan (Pertemuan 1 s.d. ${formData.jumlahPertemuan})</h3>
+(WAJIB jabarkan secara lengkap, detail, dan terstruktur untuk setiap pertemuan dari Pertemuan 1 sampai ${formData.jumlahPertemuan} dengan sub-fokus materi yang progresif. Setiap pertemuan WAJIB memiliki: 1. Kegiatan Pembuka minimal 4 poin penjelasan lengkap, 2. Kegiatan Inti sesuai sintak model ${formData.model} & praktik ${formData.programKhas || 'Public Speaking'} minimal 6 poin penjelasan lengkap, dan 3. Kegiatan Penutup minimal 4 poin penjelasan lengkap. JANGAN disingkat menjadi satu kalimat dan DILARANG memasukkan kegiatan P5).
 
 <h3>E. Asesmen Pembelajaran</h3>
 <table style="width:100%; border-collapse:collapse; margin-bottom:14px;">
@@ -676,8 +685,9 @@ ${sertakanLkpd ? `
 - Karakteristik Murid: ${formData.karakteristik || 'Heterogen, siap belajar aktif.'}
 
 INSTRUKSI KHUSUS CAKUPAN 1 BAB PENUH:
-- Modul Ajar ini mencakup 1 Bab penuh dari awal sampai akhir materi.
-- Seluruh pertemuan (Pertemuan 1 s.d. ${formData.jumlahPertemuan || '2'}) harus dijabarkan detail langkah pembelajarannya (Kegiatan Pendahuluan, Kegiatan Inti Mindful-Meaningful-Joyful, dan Kegiatan Penutup Reflektif).
+- Modul Ajar ini mencakup 1 Bab penuh dari awal sampai akhir materi sesuai alokasi waktu perangkat ajar (${formData.waktu || '4 x 45 JP'}, ${formData.jumlahPertemuan || '2'} Pertemuan).
+- Seluruh pertemuan (Pertemuan 1 s.d. ${formData.jumlahPertemuan || '2'}) WAJIB dijabarkan lengkap, operasional, dan detail — BUKAN satu kalimat ringkas. Setiap pertemuan wajib memuat Kegiatan Pembuka (min. 4 poin lengkap), Kegiatan Inti (min. 6 poin lengkap sesuai sintaks model ${formData.model || 'PBL'}, prinsip Mindful-Meaningful-Joyful, dan Program Khas ${formData.programKhas || 'Public Speaking'}), serta Kegiatan Penutup (min. 4 poin lengkap).
+- DILARANG menyertakan kegiatan P5 / Projek Penguatan Profil Pelajar Pancasila. Gunakan 8 Dimensi Profil Lulusan.
 - Lengkapi dengan asesmen formatif berkala dan asesmen sumatif penutup bab.
 
 FORMAT WAJIB LAYOUT HTML:
@@ -1152,8 +1162,7 @@ ${ganjilStr}
 ${genapStr}
 
 - Total Pekan Efektif Tahunan: ${sm.totalPekan || 38} Pekan Efektif (${sm.totalJp || 114} JP)
-  * Alokasi Tatap Muka Intrakurikuler (75%): ${sm.jpIntrakurikuler || 86} JP
-  * Alokasi Projek P5 / Penguatan Karakter (25%): ${sm.jpP5 || 28} JP
+  * Alokasi Tatap Muka Intrakurikuler Penuh (100%): ${sm.jpIntrakurikuler || sm.totalJp || 114} JP (TANPA alokasi P5)
 
 - Agenda Utama Kalender Pendidikan Sekolah:
 ${agendaStr}
@@ -1195,7 +1204,7 @@ STRUKTUR DOKUMEN HTML WAJIB:
 2. BAGIAN A — IDENTITAS SATUAN PENDIDIKAN & PROGRAM (Tabel 2 Kolom)
 3. BAGIAN B — ANALISIS MINGGU EFEKTIF SEMESTER GANJIL (Tabel 6 kolom: No | Nama Bulan | Jumlah Minggu | Minggu Tdk Efektif | Minggu Efektif | Keterangan / Agenda Kegiatan Sekolah) beserta baris Total Jumlah Semester Ganjil.
 4. BAGIAN C — ANALISIS MINGGU EFEKTIF SEMESTER GENAP (Tabel 6 kolom: No | Nama Bulan | Jumlah Minggu | Minggu Tdk Efektif | Minggu Efektif | Keterangan / Agenda Kegiatan Sekolah) beserta baris Total Jumlah Semester Genap.
-5. BAGIAN D — REKAPITULASI RENCANA PEKAN EFEKTIF (RPE) & DISTRIBUSI JAM PELAJARAN (Tabel ringkasan: Pekan Efektif Ganjil, Pekan Efektif Genap, Total Pekan Tahunan, Total Jam Pelajaran, Alokasi Tatap Muka Intrakurikuler 75%, Alokasi Projek P5 / Penguatan Karakter 25%).
+5. BAGIAN D — REKAPITULASI RENCANA PEKAN EFEKTIF (RPE) & DISTRIBUSI JAM PELAJARAN (Tabel ringkasan: Pekan Efektif Ganjil, Pekan Efektif Genap, Total Pekan Tahunan, Total Jam Pelajaran Intrakurikuler 100% — TANPA pemotongan P5).
 6. BAGIAN E — MATRIKS AGENDA UTAMA KALENDER PENDIDIKAN SEKOLAH (Tabel 5 kolom: No | Agenda / Kegiatan Sekolah | Rentang Waktu / Tanggal | Semester | Kategori).
 7. Catatan Pedoman Kalender Pendidikan Sekolah.
 8. BAGIAN PENUTUP — TANDA TANGAN SEJAJAR KEPSEK & GURU DENGAN TABEL TAK TERLIHAT (BORDER 0).

@@ -190,6 +190,7 @@ export function buildKurikulumMerdekaDocument(
   formData: KurikulumMerdekaFormData = {}
 ): string {
   const d: KurikulumMerdekaFormData = {
+    ...formData,
     school: formData.school || formData.schoolName || "SMA Negeri 1 Jambi",
     subject: formData.subject || "Bahasa Indonesia",
     singkatanMapel: formData.singkatanMapel || "BI",
@@ -580,18 +581,65 @@ ${ttd}
   }
 
   if (docType === "prota") {
+    const jpPerMingguNum = Math.max(1, parseInt(String(d.jpPerMinggu || "3").match(/\d+/)?.[0] || "3", 10) || 3);
+    const pekanGanjil = Number(d.rme?.summary?.pekanGanjil) || 20;
+    const pekanGenap = Number(d.rme?.summary?.pekanGenap) || 18;
+    const jpGanjilTotal = Number(d.rme?.summary?.jpGanjil) || pekanGanjil * jpPerMingguNum;
+    const jpGenapTotal = Number(d.rme?.summary?.jpGenap) || pekanGenap * jpPerMingguNum;
+    const totalPekanAll = pekanGanjil + pekanGenap;
+    const totalJpAll = jpGanjilTotal + jpGenapTotal;
+
+    const half = Math.max(1, Math.ceil(parsedElemenList.length / 2));
+    const sem1Elemen = parsedElemenList.slice(0, half);
+    const sem2Elemen = parsedElemenList.slice(half).length > 0 ? parsedElemenList.slice(half) : parsedElemenList.slice(-1);
+
+    const distributeJp = (total: number, count: number): number[] => {
+      const base = Math.floor(total / count);
+      const rem = total - base * count;
+      return Array.from({ length: count }, (_, i) => base + (i < rem ? 1 : 0));
+    };
+
+    const sem1Jp = distributeJp(jpGanjilTotal, sem1Elemen.length);
+    const sem2Jp = distributeJp(jpGenapTotal, sem2Elemen.length);
+
+    const sem1Rows = sem1Elemen
+      .map(
+        (e, i) => `
+    <tr>
+      <td style="text-align:center;">1</td>
+      <td>TP.${d.singkatanMapel}.0${i + 1}.01</td>
+      <td><strong>Bab ${i + 1}: ${e.name}</strong> — ${e.desc}</td>
+      <td style="text-align:center; font-weight:bold;">${sem1Jp[i]} JP</td>
+      <td>Tatap Muka Intrakurikuler &amp; Asesmen Formatif/Sumatif</td>
+    </tr>`
+      )
+      .join("");
+
+    const sem2Rows = sem2Elemen
+      .map(
+        (e, i) => `
+    <tr>
+      <td style="text-align:center;">2</td>
+      <td>TP.${d.singkatanMapel}.0${sem1Elemen.length + i + 1}.01</td>
+      <td><strong>Bab ${sem1Elemen.length + i + 1}: ${e.name}</strong> — ${e.desc}</td>
+      <td style="text-align:center; font-weight:bold;">${sem2Jp[i]} JP</td>
+      <td>Tatap Muka Intrakurikuler &amp; Asesmen Formatif/Sumatif</td>
+    </tr>`
+      )
+      .join("");
+
     return `
 ${COMMON_CSS}
 ${kop}
 <div class="doc-title">PROGRAM TAHUNAN (PROTA)</div>
-<div class="doc-subtitle">Distribusi Alokasi Waktu Pembelajaran 1 Tahun Ajaran | Tahun Pelajaran ${d.year}</div>
+<div class="doc-subtitle">Distribusi Alokasi Waktu Pembelajaran Intrakurikuler 1 Tahun Ajaran | Tahun Pelajaran ${d.year}</div>
 
 <div class="section-title">A. IDENTITAS PROGRAM</div>
 <table class="adm-table">
   <tr><td style="width:25%; font-weight:bold; background-color:#f1f5f9;">Satuan Pendidikan</td><td>${d.school}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td><td>${d.subject} (${d.singkatanMapel})</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td><td>${d.level}</td></tr>
-  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Alokasi Jam Mengajar</td><td>${d.totalJp} (${d.jpPerMinggu})</td></tr>
+  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Alokasi Jam Mengajar</td><td>${totalJpAll} JP / Tahun (${d.jpPerMinggu})</td></tr>
 </table>
 
 <div class="section-title">B. MATRIKS ALOKASI WAKTU PROGRAM TAHUNAN</div>
@@ -602,88 +650,34 @@ ${kop}
       <th style="width:14%;">Kode TP</th>
       <th>Tujuan Pembelajaran & Ruang Lingkup Materi</th>
       <th style="width:14%;">Alokasi JP</th>
-      <th style="width:18%;">Keterangan</th>
+      <th style="width:22%;">Keterangan</th>
     </tr>
   </thead>
   <tbody>
     <tr style="background-color:#eff6ff; font-weight:bold;">
       <td colspan="5">SEMESTER 1 (GANJIL)</td>
     </tr>
-    <tr>
-      <td style="text-align:center;">1</td>
-      <td>TP.${d.singkatanMapel}.01.01</td>
-      <td>Pemahaman Konsep Fundamental dan Analisis Fenomena Dasar</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Tatap Muka & Asesmen</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">1</td>
-      <td>TP.${d.singkatanMapel}.01.02</td>
-      <td>Analisis Data Kualitatif/Kuantitatif dan Pemecahan Masalah</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Diskusi & Praktikum</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">1</td>
-      <td>TP.${d.singkatanMapel}.02.01</td>
-      <td>Evaluasi dan Pembuktian Hipotesis Berbasis Kasus Nyata</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Kolaborasi Kelompok</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">1</td>
-      <td>TP.${d.singkatanMapel}.02.02</td>
-      <td>Pengembangan Proyek Kreatif dan Presentasi Gagasan</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Gelar Portofolio</td>
-    </tr>
+    ${sem1Rows}
     <tr style="background-color:#f1f5f9; font-weight:bold;">
       <td colspan="3" style="text-align:right;">Subtotal Alokasi Semester 1:</td>
-      <td style="text-align:center; color:#1a3a5c;">60 JP</td>
-      <td>20 Pekan Efektif</td>
+      <td style="text-align:center; color:#1a3a5c;">${jpGanjilTotal} JP</td>
+      <td>${pekanGanjil} Pekan Efektif</td>
     </tr>
 
     <tr style="background-color:#eff6ff; font-weight:bold;">
       <td colspan="5">SEMESTER 2 (GENAP)</td>
     </tr>
-    <tr>
-      <td style="text-align:center;">2</td>
-      <td>TP.${d.singkatanMapel}.03.01</td>
-      <td>Pendalaman Materi Lanjutan dan Integrasi Interdisipliner</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Tatap Muka & Riset</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">2</td>
-      <td>TP.${d.singkatanMapel}.03.02</td>
-      <td>Investigasi Mandiri dan Penulisan Karya Ilmiah Populer</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Proyek Berdiferensiasi</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">2</td>
-      <td>TP.${d.singkatanMapel}.04.01</td>
-      <td>Inovasi dan Aplikasi Praktis Konsep Terhadap Isu Komunitas</td>
-      <td style="text-align:center; font-weight:bold;">12 JP</td>
-      <td>Aksi Nyata</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">2</td>
-      <td>TP.${d.singkatanMapel}.04.02</td>
-      <td>Refleksi Metakognitif dan Evaluasi Sumatif Akhir Tahun</td>
-      <td style="text-align:center; font-weight:bold;">12 JP</td>
-      <td>Asesmen Sumatif (SAT)</td>
-    </tr>
+    ${sem2Rows}
     <tr style="background-color:#f1f5f9; font-weight:bold;">
       <td colspan="3" style="text-align:right;">Subtotal Alokasi Semester 2:</td>
-      <td style="text-align:center; color:#1a3a5c;">54 JP</td>
-      <td>18 Pekan Efektif</td>
+      <td style="text-align:center; color:#1a3a5c;">${jpGenapTotal} JP</td>
+      <td>${pekanGenap} Pekan Efektif</td>
     </tr>
 
     <tr style="background-color:#1a3a5c; color:#ffffff; font-weight:bold;">
-      <td colspan="3" style="text-align:right;">TOTAL ALOKASI WAKTU 1 TAHUN AJARAN:</td>
-      <td style="text-align:center; color:#ffffff;">114 JP</td>
-      <td>38 Pekan Efektif</td>
+      <td colspan="3" style="text-align:right;">TOTAL ALOKASI WAKTU INTRAKURIKULER 1 TAHUN AJARAN:</td>
+      <td style="text-align:center; color:#ffffff;">${totalJpAll} JP</td>
+      <td>${totalPekanAll} Pekan Efektif</td>
     </tr>
   </tbody>
 </table>

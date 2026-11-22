@@ -4,6 +4,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
 ## [Unreleased]
 
+### Perbaikan Modul Ajar & Perangkat Ajar
+- **Kegiatan Pembelajaran Lengkap per Pertemuan**: Mengubah seluruh format Modul Ajar (Athirah 015 Format 1, Format 2, Template Bawaan Nasional, KBC, dan prompt AI) agar setiap pertemuan memuat uraian operasional detail **Kegiatan Pembuka** (4 poin lengkap), **Kegiatan Inti** (12 poin terstruktur mengikuti sintaks model pembelajaran pilihan guru, fase Memahami–Mengaplikasi–Merefleksi, LKPD, dan Program Khas Public Speaking), serta **Kegiatan Penutup** (4 poin lengkap) dengan alokasi menit dinamis.
+- **Sinkronisasi Akurat Jumlah Pertemuan & Alokasi Waktu**: `perangkatSyncHelper.ts` kini menghitung alokasi JP dan jumlah pertemuan setiap bab secara proporsional dari RME (100% intrakurikuler) dan Prota/ATP hingga 12 pertemuan, bukan hardcoded 2 pertemuan.
+- **Penghapusan Kegiatan P5**: Menghapus alokasi 25% P5, kategori `Karakter/P5`, dan referensi Projek P5 dari RME, Prota, Modul Ajar, dan prompt AI; beralih penuh ke 100% intrakurikuler dan 8 Dimensi Profil Lulusan.
+- **Perbaikan Bug Modul Ajar**: Memperbaiki bug hilangnya Lampiran 017 & LKPD pada Format 2 ketika tanda tangan dinonaktifkan, perbaikan deteksi kop ISO LKPD untuk template nasional, penambahan checkbox Lampiran 017 untuk Format 2, dan dukungan tipe `"sekolah_format2_iso"` serta `semester` di `ModulFormState`.
+
 ### Keamanan (Security Hardening)
 - **Pengerasan Firestore Rules**: Mengisolasi data tiap guru ke `users/{userId}` dengan verifikasi kepemilikan ketat, allowlist superadmin ber-email terverifikasi, validasi skema profil, dan menutup seluruh koleksi root publik lama.
 - **Penghapusan Kredensial Default**: Menghapus password default `123456` dan username default dari `.env.example`, `render.yaml`, dan `server.ts`.

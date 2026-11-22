@@ -279,7 +279,7 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     }, 500);
   };
 
-  const totalPertemuanCount = Math.min(8, Math.max(1, parseInt(String(form.jumlahPertemuan || "2"), 10) || 2));
+  const totalPertemuanCount = Math.min(12, Math.max(1, parseInt(String(form.jumlahPertemuan || "2"), 10) || 2));
 
   return (
     <div className="space-y-6">
@@ -462,6 +462,12 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
                   <option value="4">4 Pertemuan</option>
                   <option value="5">5 Pertemuan</option>
                   <option value="6">6 Pertemuan</option>
+                  <option value="7">7 Pertemuan</option>
+                  <option value="8">8 Pertemuan</option>
+                  <option value="9">9 Pertemuan</option>
+                  <option value="10">10 Pertemuan</option>
+                  <option value="11">11 Pertemuan</option>
+                  <option value="12">12 Pertemuan</option>
                 </select>
               </div>
 

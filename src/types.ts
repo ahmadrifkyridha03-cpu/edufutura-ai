@@ -124,6 +124,7 @@ export interface ModulFormState {
   tempatTtd?: string;
   tanggalTtd?: string;
   tahunAjaran: string;
+  semester?: string;
   jenjang: string;
   fase: string;
   kelas: string;
@@ -131,11 +132,12 @@ export interface ModulFormState {
   mataPelajaran: string;
   topik: string;
   jumlahPertemuan: string;
+  jpPerPertemuan?: number;
   model: string;
   metode?: string;
   tujuan: string;
   karakteristik: string;
-  formatOutput?: "standar_merdeka" | "deep_learning" | "ringkas_1lembar" | "kemenag_kbc" | "sekolah_format1_iso";
+  formatOutput?: "standar_merdeka" | "deep_learning" | "ringkas_1lembar" | "kemenag_kbc" | "sekolah_format1_iso" | "sekolah_format2_iso";
   templateCategory?: "bawaan" | "sekolah";
   docNumberIso?: string;
   programKhas?: string;
@@ -167,7 +169,7 @@ export interface AgendaSekolahItem {
   kegiatan: string;
   waktu: string;
   semester: "Ganjil" | "Genap" | "Semua";
-  kategori: "Kurikuler" | "Asesmen" | "Libur" | "Karakter/P5";
+  kategori: "Kurikuler" | "Asesmen" | "Libur" | "Karakter";
 }
 
 export interface RmeData {
@@ -183,6 +185,6 @@ export interface RmeData {
     jpGenap: number;
     totalJp: number;
     jpIntrakurikuler: number;
-    jpP5: number;
+    jpPerMinggu?: number;
   };
 }

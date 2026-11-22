@@ -236,7 +236,7 @@ export function buildKbcFallbackDocument(docType: string, formData: KbcFormData 
     ];
     const agendaList = (rme.agenda && rme.agenda.length) ? rme.agenda : [
       { kegiatan: "Masa Pengenalan Lingkungan Sekolah (MPLS)", waktu: "13 - 24 Juli 2026", semester: "Ganjil", kategori: "Kurikuler" },
-      { kegiatan: "Peringatan HUT RI Ke-81", waktu: "17 Agustus 2026", semester: "Ganjil", kategori: "Karakter/P5" },
+      { kegiatan: "Peringatan HUT RI Ke-81", waktu: "17 Agustus 2026", semester: "Ganjil", kategori: "Karakter" },
       { kegiatan: "Penilaian Sumatif Tengah Semester (STS) Ganjil", waktu: "21 - 26 September 2026", semester: "Ganjil", kategori: "Asesmen" },
       { kegiatan: "Sumatif Akhir Semester (SAS) Ganjil", waktu: "30 Nov - 11 Des 2026", semester: "Ganjil", kategori: "Asesmen" },
       { kegiatan: "Penerimaan Rapor & Libur Semester Ganjil", waktu: "18 Des 2026 - 3 Jan 2027", semester: "Ganjil", kategori: "Libur" },
@@ -282,8 +282,7 @@ export function buildKbcFallbackDocument(docType: string, formData: KbcFormData 
 
     const totEffYear = totG1Eff + totG2Eff;
     const totJpYear = totEffYear * jpNum;
-    const jpIntra = Math.round(totJpYear * 0.75);
-    const jpP5 = totJpYear - jpIntra;
+    const jpIntra = totJpYear;
 
     let rowsAgenda = agendaList.map((a: any, idx: number) => `
       <tr>
@@ -387,15 +386,9 @@ ${kop}
     </tr>
     <tr>
       <td style="text-align:center;">4</td>
-      <td>Alokasi Tatap Muka Intrakurikuler (75%)</td>
-      <td style="text-align:center;">${Math.round(totEffYear * 0.75)} Pekan</td>
+      <td>Alokasi Tatap Muka Intrakurikuler Penuh (100%)</td>
+      <td style="text-align:center;">${totEffYear} Pekan</td>
       <td style="text-align:center; font-weight:bold; color:#166534;">${jpIntra} JP</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">5</td>
-      <td>Alokasi Projek Penguatan Profil Pelajar (P5) / Karakter (25%)</td>
-      <td style="text-align:center;">${totEffYear - Math.round(totEffYear * 0.75)} Pekan</td>
-      <td style="text-align:center; font-weight:bold; color:#9a3412;">${jpP5} JP</td>
     </tr>
   </tbody>
 </table>
@@ -1112,41 +1105,99 @@ ${ttd}
 `;
   }
 
-  // Default: Modul Ajar Deep Learning KBC
-  const pertemuanCount = Number(d.jumlahPertemuan) || 3;
+  // Default: Modul Ajar Deep Learning KBC (rinci multi-poin Pembuka, Inti, Penutup per pertemuan)
+  const pertemuanCount = Math.min(12, Math.max(1, Number(d.jumlahPertemuan) || 3));
   const jp = Number(d.jpPerPertemuan) || 2;
   const totalMenit = jp * 45;
+  const menitPembuka = totalMenit <= 50 ? 10 : 15;
+  const menitPenutup = totalMenit <= 50 ? 10 : 15;
+  const menitInti = Math.max(20, totalMenit - menitPembuka - menitPenutup);
+  const subFokusList = [
+    "Konsep Fundamental, Pemetaan Pemahaman Awal & Tadabbur Nilai",
+    "Eksplorasi Mendalam, Analisis Dalil & Diskusi Kolaboratif Terbimbing",
+    "Investigasi Studi Kasus Kontekstual & Unjuk Kerja Public Speaking",
+    "Elaborasi Solusi Lanjutan, Pembuktian Argumen & Evaluasi Sejawat",
+    "Penerapan Lintas Konteks & Pendalaman Karakter Keteladanan",
+    "Sintesis Menyeluruh Akhir Bab, Evaluasi Sumatif & Refleksi Metakognitif"
+  ];
 
   let pertemuanHtml = "";
   for (let i = 1; i <= pertemuanCount; i++) {
+    const subFokus = i === pertemuanCount && pertemuanCount > 1
+      ? subFokusList[subFokusList.length - 1]
+      : subFokusList[(i - 1) % subFokusList.length];
     pertemuanHtml += `
 <div style="background-color:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:12px; margin-bottom:16px;">
-  <h4 style="margin:0 0 8px; color:#1a3a5c; font-size:11.5pt;">Pertemuan ${i}: Eksplorasi Sintak Model ${d.learningModel} (${jp} JP / ${totalMenit} Menit)</h4>
-  <p style="font-size:10pt; margin:0 0 8px;"><strong>Tujuan Pertemuan:</strong> Peserta didik mampu menganalisis tahapan materi ${i}, mengeksplorasi konsep esensial, dan menumbuhkan karakter Qudwah serta Ta'addub.</p>
+  <h4 style="margin:0 0 6px; color:#1a3a5c; font-size:11.5pt;">Pertemuan Ke-${i} dari ${pertemuanCount}: ${subFokus} (${jp} JP / ${totalMenit} Menit)</h4>
+  <p style="font-size:10pt; margin:0 0 8px;"><strong>Model &amp; Fokus Pertemuan:</strong> Menerapkan sintaks <em>${d.learningModel}</em> pada topik <em>${d.topikLokal}</em> dengan integrasi Program Khas <strong>Public Speaking</strong> serta nilai keteladanan <em>Qudwah</em> dan <em>Ta'addub</em>.</p>
   
   <table class="kbc-table" style="font-size:10pt; margin-bottom:8px;">
     <thead>
       <tr>
-        <th style="width:20%;">Tahapan Belajar</th>
-        <th style="width:40%;">Aktivitas Pendidik (Guru)</th>
-        <th>Aktivitas Peserta Didik (Murid)</th>
+        <th style="width:18%;">Tahapan Belajar</th>
+        <th style="width:41%;">Aktivitas Pendidik (Guru)</th>
+        <th style="width:41%;">Aktivitas Peserta Didik (Murid)</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td><strong>Pembuka (15 Menit)</strong><br><span class="highlight-badge">Mindful Learning</span></td>
-        <td>1. Membuka kelas dengan salam santun dan tadarus bersama (PC: Cinta Allah | PPRA: Ta'addub).<br>2. Menyapa kabar siswa dan asesmen diagnostik singkat.<br>3. Menyampaikan tujuan dan apersepsi kontekstual.</td>
-        <td>1. Merespons salam, berdoa dengan khusyuk, dan mempersiapkan perangkat belajar.<br>2. Menyimak pemantik guru dengan rasa ingin tahu tinggi.</td>
+        <td><strong>1. Kegiatan Pembuka (${menitPembuka} Menit)</strong><br><span class="highlight-badge">Mindful Learning</span></td>
+        <td>
+          <ol style="margin:0 0 0 16px; padding:0;">
+            <li style="margin-bottom:4px;">Membuka kelas dengan salam santun, doa bersama, tadarus/tadabbur singkat, serta memeriksa kehadiran dan kesiapan ruang belajar agar suasana hati murid tenang dan siap fokus.</li>
+            <li style="margin-bottom:4px;">${i === 1 ? "Melakukan asesmen diagnostik awal melalui pertanyaan pemantik lisan untuk memetakan pengetahuan prasyarat dan profil kesiapan belajar murid." : `Melakukan reviu terarah atas temuan kunci Pertemuan Ke-${i - 1} serta mengaitkannya dengan materi lanjutan pada Pertemuan Ke-${i}.`}</li>
+            <li style="margin-bottom:4px;">Menyajikan apersepsi kontekstual berupa fenomena nyata terkait <em>${d.topikLokal}</em> untuk menumbuhkan rasa ingin tahu dan nalar kritis.</li>
+            <li>Menyampaikan tujuan pembelajaran Pertemuan Ke-${i}, alur sintaks <em>${d.learningModel}</em>, pembagian LKPD, serta kriteria penilaian unjuk kerja <strong>Public Speaking</strong>.</li>
+          </ol>
+        </td>
+        <td>
+          <ol style="margin:0 0 0 16px; padding:0;">
+            <li style="margin-bottom:4px;">Menjawab salam dengan santun, berdoa khusyuk, merapikan alat tulis, dan menyiapkan kondisi diri secara penuh kesadaran.</li>
+            <li style="margin-bottom:4px;">${i === 1 ? "Menjawab pertanyaan diagnostik awal secara jujur sesuai pengalaman belajar yang telah dimiliki sebelumnya." : `Menyampaikan kembali intisari materi Pertemuan Ke-${i - 1} dan mengajukan klarifikasi apabila masih terdapat kendala pemahaman.`}</li>
+            <li style="margin-bottom:4px;">Mengamati fenomena apersepsi yang ditampilkan guru serta merespons pertanyaan pemantik dengan pendapat awal yang logis.</li>
+            <li>Mencermati tujuan pembelajaran, langkah kerja kelompok pada LKPD Pertemuan Ke-${i}, dan target penampilan lisan yang akan dicapai.</li>
+          </ol>
+        </td>
       </tr>
       <tr>
-        <td><strong>Inti Sintak ${i} (${totalMenit - 30} Menit)</strong><br><span class="highlight-badge">Meaningful & Joyful</span></td>
-        <td>1. Mengarahkan peserta didik membentuk kelompok diskusi (PPRA: Syūrā).<br>2. Memberikan lembar kerja kasus ${d.topikLokal}.<br>3. Mendampingi kelompok dengan bimbingan diferensiasi.<br>4. Memfasilitasi presentasi interaktif dan apresiasi.</td>
-        <td>1. Duduk bersama kelompok dan membagi peran tugas (PPRA: Musāwah).<br>2. Mengkaji referensi dan mendiskusikan pemecahan masalah.<br>3. Mempresentasikan hasil temuan di depan kelas dengan percaya diri.</td>
+        <td><strong>2. Kegiatan Inti (${menitInti} Menit)</strong><br><span class="highlight-badge">Meaningful &amp; Joyful</span></td>
+        <td>
+          <ol style="margin:0 0 0 16px; padding:0;">
+            <li style="margin-bottom:4px;"><strong>Tahap Memahami:</strong> Menyajikan stimulus bacaan/kasus inti terkait <em>${subFokus.toLowerCase()}</em>, membimbing eksplorasi konsep kunci pada LKPD Aktivitas 1, dan meluruskan miskonsepsi.</li>
+            <li style="margin-bottom:4px;"><strong>Pengorganisasian Kelompok:</strong> Membagi murid ke dalam kelompok heterogen (3–5 siswa) dengan pembagian peran jelas (ketua, analis, pencatat, juru bicara) untuk menjalankan sintaks <em>${d.learningModel}</em>.</li>
+            <li style="margin-bottom:4px;"><strong>Bimbingan Investigasi Berdiferensiasi:</strong> Berkeliling mendampingi setiap kelompok dalam memecahkan studi kasus <em>${d.topikLokal}</em> pada LKPD Aktivitas 2, memberikan <em>scaffolding</em> sesuai tingkat kesiapan belajar, dan mencatat observasi sikap.</li>
+            <li style="margin-bottom:4px;"><strong>Fasilitasi Unjuk Kerja Public Speaking:</strong> Mengarahkan perwakilan kelompok mempresentasikan hasil analisis di depan kelas secara terstruktur (pembuka, isi bukti, penutup) serta mengelola sesi tanya jawab antar-kelompok.</li>
+            <li><strong>Konfirmasi &amp; Penguatan:</strong> Menegaskan konsep esensial yang benar, memberikan apresiasi positif terhadap kualitas paparan lisan, serta memandu latihan cek pemahaman individu.</li>
+          </ol>
+        </td>
+        <td>
+          <ol style="margin:0 0 0 16px; padding:0;">
+            <li style="margin-bottom:4px;"><strong>Tahap Memahami:</strong> Mengamati stimulus secara cermat, mencatat konsep penting dan dalil pendukung, lalu merumuskan pertanyaan investigasi pada LKPD Pertemuan Ke-${i}.</li>
+            <li style="margin-bottom:4px;"><strong>Kolaborasi Tim:</strong> Duduk bersama kelompok, menyepakati pembagian tugas secara adil, dan mulai mengumpulkan data/argumen dari buku sumber serta referensi terpercaya.</li>
+            <li style="margin-bottom:4px;"><strong>Pemecahan Masalah &amp; Verifikasi:</strong> Menganalisis studi kasus kontekstual secara sistematis, mendiskusikan alternatif solusi, serta memeriksa ketepatan jawaban kelompok sebelum dipaparkan.</li>
+            <li style="margin-bottom:4px;"><strong>Praktik Public Speaking:</strong> Menyusun kerangka bicara (<em>speech outline</em>) dan tampil mempresentasikan hasil kerja kelompok dengan artikulasi jelas, kontak mata, serta menanggapi pertanyaan teman secara santun.</li>
+            <li><strong>Uji Pemahaman Mandiri:</strong> Mengerjakan soal latihan individu pada bagian akhir LKPD untuk mengonfirmasi penguasaan konsep Pertemuan Ke-${i}.</li>
+          </ol>
+        </td>
       </tr>
       <tr>
-        <td><strong>Penutup (15 Menit)</strong><br><span class="highlight-badge">Reflektif Berkelanjutan</span></td>
-        <td>1. Bersama murid merumuskan simpulan esensial.<br>2. Memberikan umpan balik positif penuh kasih sayang.<br>3. Doa penutup dan salam keteladanan.</td>
-        <td>1. Melakukan refleksi mandiri atas pembelajaran hari ini.<br>2. Mencatat penugasan lanjutan dan berdoa bersama.</td>
+        <td><strong>3. Kegiatan Penutup (${menitPenutup} Menit)</strong><br><span class="highlight-badge">Reflektif Berkelanjutan</span></td>
+        <td>
+          <ol style="margin:0 0 0 16px; padding:0;">
+            <li style="margin-bottom:4px;">Memfasilitasi murid merumuskan simpulan utama materi Pertemuan Ke-${i} secara mandiri dengan bahasa mereka sendiri.</li>
+            <li style="margin-bottom:4px;">Memandu refleksi metakognitif tentang kebermaknaan materi, hikmah spiritualisasi, dan umpan balik perkembangan keberanian tampil <strong>Public Speaking</strong>.</li>
+            <li style="margin-bottom:4px;">${i === pertemuanCount ? "Menyampaikan rencana tindak lanjut remedial bagi murid yang memerlukan penguatan, tugas pengayaan bagi yang mahir, serta pengantar singkat bab berikutnya." : `Memberikan informasi ringkas mengenai agenda dan persiapan untuk Pertemuan Ke-${i + 1} serta arahan pendampingan bagi murid yang membutuhkan bantuan tambahan.`}</li>
+            <li>Memberikan motivasi penutup dan memimpin doa kafaratul majelis serta salam penutup dengan penuh keteladanan.</li>
+          </ol>
+        </td>
+        <td>
+          <ol style="margin:0 0 0 16px; padding:0;">
+            <li style="margin-bottom:4px;">Menyampaikan rangkuman konsep pokok yang telah dipelajari hari ini secara lisan maupun tertulis pada buku catatan.</li>
+            <li style="margin-bottom:4px;">Mengisi kolom refleksi diri mengenai hal paling bermakna yang dipahami, kendala belajar yang dialami, dan target perbaikan pada sesi berikutnya.</li>
+            <li style="margin-bottom:4px;">Mencatat informasi tindak lanjut, pengayaan/remedial, serta bahan bacaan awal untuk pertemuan selanjutnya.</li>
+            <li>Merapikan meja dan perlengkapan belajar, kemudian berdoa bersama dan menjawab salam guru dengan takzim.</li>
+          </ol>
+        </td>
       </tr>
     </tbody>
   </table>
