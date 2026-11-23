@@ -12,7 +12,3 @@ services:
         value: production
       - key: GEMINI_API_KEY
         sync: false # Masukkan API Key Gemini Anda di Dashboard Render
-      - key: AUTH_USERNAME
-        sync: false # Username admin master (opsional, disetel via Dashboard)
-      - key: AUTH_PASSWORD
-        sync: false # Password admin master (wajib dirahasiakan, disetel via Dashboard)

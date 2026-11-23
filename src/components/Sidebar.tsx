@@ -18,8 +18,6 @@ import {
   Trash2,
   X,
   FileCheck,
-  Download,
-  Globe,
   Award,
   Zap,
   Crown,
@@ -86,8 +84,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: "nilai-tambah", label: "Nilai Tambah & Poin", icon: Zap },
         { id: "raport", label: "Cetak Rapor Siswa", icon: Award },
         { id: "agenda", label: "Agenda Mengajar", icon: Calendar },
-        { id: "bimbingan", label: "Bimbingan Guru Wali", icon: HeartHandshake },
-        { id: "downloadperangkat", label: "Unduh Perangkat Ajar", icon: Download }
+        { id: "bimbingan", label: "Bimbingan Guru Wali", icon: HeartHandshake }
       ]
     },
     {
@@ -96,9 +93,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: "perangkat_ai", label: "Generator Perangkat Ajar", icon: FileCheck, isAi: true },
         { id: "modulai", label: "Modul Ajar & LKPD", icon: Wand2, isAi: true },
         { id: "lkpdai", label: "Generator LKPD", icon: Sparkles, isAi: true },
-        { id: "perangkat_kbc", label: "Perangkat Ajar KBC", icon: HeartHandshake, isAi: true },
-        { id: "asistenai", label: "Asisten Guru AI", icon: Bot, isAi: true },
-        { id: "ailainnya", label: "Generator AI Lainnya", icon: Globe, isAi: true }
+        { id: "asistenai", label: "Asisten Guru AI", icon: Bot, isAi: true }
       ]
     },
     {

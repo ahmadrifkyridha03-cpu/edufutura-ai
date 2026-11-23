@@ -341,11 +341,11 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
           <div className="p-5 bg-emerald-50/70 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 space-y-3">
             <h3 className="font-bold text-xs uppercase tracking-wider text-emerald-800 dark:text-emerald-300 flex items-center gap-2 border-b border-emerald-200 dark:border-emerald-800 pb-2">
               <KeyRound className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              Status Akses Sistem: Akses Langsung Aktif (Tanpa Halaman Login)
+              Status Autentikasi &amp; Isolasi Data Guru
             </h3>
 
             <p className="text-xs text-slate-700 dark:text-slate-300">
-              Sesuai permintaan Anda, halaman login telah dinonaktifkan. Aplikasi EdAdmin Pro kini dapat langsung diakses secara penuh tanpa memerlukan autentikasi login.
+              Setiap guru masuk menggunakan akun Firebase Auth (Google atau Email) sehingga seluruh data siswa, nilai, absensi, dan perangkat ajar tersimpan terisolasi aman per akun pada <code className="font-mono text-[11px]">users/&#123;uid&#125;</code>.
             </p>
           </div>
 

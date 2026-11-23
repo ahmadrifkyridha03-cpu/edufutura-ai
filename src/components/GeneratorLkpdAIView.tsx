@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import {
   Sparkles,
-  ExternalLink,
   FileText,
   Printer,
   Download,
@@ -40,8 +39,6 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
   siswaList = [],
   mapelList = []
 }) => {
-  const targetUrl = "https://gemini.google.com/share/c13c70537645?skid=13a642df-4790-4ae1-abe0-8a44e6b08b0e";
-
   const availableClasses = Array.from(new Set(siswaList.map((s) => s.kelas).filter(Boolean))).sort();
   const availableMapels = Array.from(new Set(mapelList.map((m) => m.namaMapel || (m as any).nama).filter(Boolean))).sort();
 
@@ -187,10 +184,6 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     }
   };
 
-  const handleOpenLink = () => {
-    window.open(targetUrl, "_blank", "noopener,noreferrer");
-  };
-
   const handleCopy = () => {
     if (!generatedHtml) return;
     navigator.clipboard.writeText(generatedHtml).then(() => {
@@ -279,7 +272,7 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     }, 500);
   };
 
-  const totalPertemuanCount = Math.min(12, Math.max(1, parseInt(String(form.jumlahPertemuan || "2"), 10) || 2));
+  const totalPertemuanCount = Math.min(16, Math.max(1, parseInt(String(form.jumlahPertemuan || "2"), 10) || 2));
 
   return (
     <div className="space-y-6">
@@ -310,16 +303,6 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
           >
             <RefreshCw className="w-4 h-4" />
             <span>Sinkronkan Rantai Data</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleOpenLink}
-            className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl shadow-md transition-all flex items-center space-x-2 text-xs cursor-pointer"
-            title="Buka juga Google Gemini Shared Prompt Eksternal"
-          >
-            <span>Gemini Shared Prompt</span>
-            <ExternalLink className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -468,6 +451,10 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
                   <option value="10">10 Pertemuan</option>
                   <option value="11">11 Pertemuan</option>
                   <option value="12">12 Pertemuan</option>
+                  <option value="13">13 Pertemuan</option>
+                  <option value="14">14 Pertemuan</option>
+                  <option value="15">15 Pertemuan</option>
+                  <option value="16">16 Pertemuan</option>
                 </select>
               </div>
 

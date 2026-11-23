@@ -1130,7 +1130,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
               className="bg-white/10 hover:bg-white/15 text-teal-200 font-semibold px-4 py-2.5 rounded-xl border border-teal-400/30 text-xs transition-colors flex items-center justify-center space-x-2 cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
-              <span>Isi Contoh Bahasa Indonesia</span>
+              <span>Isi Contoh Matematika</span>
             </button>
             <button
               type="button"

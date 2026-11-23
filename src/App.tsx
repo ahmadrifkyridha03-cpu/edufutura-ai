@@ -9,11 +9,9 @@ import {
   Star, 
   Calendar, 
   HeartHandshake, 
-  Download, 
   FileCheck, 
   Wand2, 
   Bot, 
-  Globe, 
   Settings,
   ChevronRight,
   X,
@@ -38,13 +36,10 @@ const InputPenilaianView = lazy(() => import("./components/InputPenilaianView").
 const CetakRaportView = lazy(() => import("./components/CetakRaportView").then(m => ({ default: m.CetakRaportView })));
 const AgendaMengajarView = lazy(() => import("./components/AgendaMengajarView").then(m => ({ default: m.AgendaMengajarView })));
 const BimbinganWaliView = lazy(() => import("./components/BimbinganWaliView").then(m => ({ default: m.BimbinganWaliView })));
-const DownloadPerangkatAjarView = lazy(() => import("./components/DownloadPerangkatAjarView").then(m => ({ default: m.DownloadPerangkatAjarView })));
-const PerangkatAjarKBCView = lazy(() => import("./components/PerangkatAjarKBCView").then(m => ({ default: m.PerangkatAjarKBCView })));
 const GeneratorPerangkatAjarAIView = lazy(() => import("./components/GeneratorPerangkatAjarAIView").then(m => ({ default: m.GeneratorPerangkatAjarAIView })));
 const ModulAjarAIView = lazy(() => import("./components/ModulAjarAIView").then(m => ({ default: m.ModulAjarAIView })));
 const AsistenGuruAIView = lazy(() => import("./components/AsistenGuruAIView").then(m => ({ default: m.AsistenGuruAIView })));
 const GeneratorLkpdAIView = lazy(() => import("./components/GeneratorLkpdAIView").then(m => ({ default: m.GeneratorLkpdAIView })));
-const GeneratorAILainnyaView = lazy(() => import("./components/GeneratorAILainnyaView").then(m => ({ default: m.GeneratorAILainnyaView })));
 const PusatLaporanView = lazy(() => import("./components/PusatLaporanView").then(m => ({ default: m.PusatLaporanView })));
 const PengaturanView = lazy(() => import("./components/PengaturanView").then(m => ({ default: m.PengaturanView })));
 const ResetDatabaseView = lazy(() => import("./components/ResetDatabaseView").then(m => ({ default: m.ResetDatabaseView })));
@@ -81,14 +76,14 @@ import {
 } from "./types";
 
 const DEFAULT_CONFIG: Pengaturan = {
-  Nama_Guru: "Drs. Yefri Haryanto, M.Pd.",
-  NIP_Guru: "19850312 201001 1 008",
-  Pemerintah: "PEMERINTAH PROVINSI JAMBI",
-  Nama_Sekolah: "SMP NEGERI 3 KERINCI",
-  Alamat_Sekolah: "Jalan Raya Lintas Sungai Penuh, Telp: (0748) 21102",
-  Nama_Kepsek: "Hamdani, S.Pd., M.Si.",
-  NIP_Kepsek: "19780514 200212 1 003",
-  Tempat_Tanda_Tangan: "Kerinci",
+  Nama_Guru: "Nama Guru Mata Pelajaran",
+  NIP_Guru: "-",
+  Pemerintah: "YAYASAN HADJI KALLA",
+  Nama_Sekolah: "Sekolah Islam Athirah",
+  Alamat_Sekolah: "Jl. Kajaolalido No. 22, Makassar",
+  Nama_Kepsek: "Nama Kepala Sekolah",
+  NIP_Kepsek: "-",
+  Tempat_Tanda_Tangan: "Makassar",
   Logo_Kiri: "https://lh3.googleusercontent.com/d/19TVwFRIp_t7sHTMntziM9SgZVoJAkhQU",
   Logo_Kanan: "https://lh3.googleusercontent.com/d/19TVwFRIp_t7sHTMntziM9SgZVoJAkhQU"
 };
@@ -99,19 +94,15 @@ const AKADEMIK_ITEMS = [
   { id: "absensi", label: "Input Absensi", icon: ClipboardCheck, desc: "Pencatatan kehadiran harian siswa" },
   { id: "penilaian", label: "Input Penilaian", icon: Star, desc: "Rekap & input nilai formatif/sumatif" },
   { id: "nilai-tambah", label: "Nilai Tambah", icon: Sparkles, desc: "Poin keaktifan, Public Speaking & tugas tambahan" },
-  { id: "raport", label: "Cetak Rapor Siswa", icon: Award, desc: "Cetak Rapor Kurikulum Merdeka resmi" },
   { id: "agenda", label: "Agenda Mengajar", icon: Calendar, desc: "Jurnal kegiatan belajar harian guru" },
   { id: "bimbingan", label: "Bimbingan Guru Wali", icon: HeartHandshake, desc: "Catatan bimbingan & konseling wali kelas" },
-  { id: "downloadperangkat", label: "Download Perangkat Ajar", icon: Download, desc: "Download RPP/Modul Ajar terlengkap" },
 ];
 
 const AI_TOOLS_ITEMS = [
-  { id: "perangkat_kbc", label: "Perangkat Ajar KBC", icon: HeartHandshake, desc: "ACP, TP, ATP, Prota, Prosem, KKTP, Modul, LKPD & Rubrik KBC", badge: "KBC" },
   { id: "perangkat_ai", label: "Generator Perangkat Ajar AI", icon: FileCheck, desc: "Buat RPP & ATP otomatis dengan AI", badge: "AI Pro" },
   { id: "modulai", label: "Modul Ajar AI", icon: Wand2, desc: "Susun Modul Ajar Deep Learning Kurikulum Merdeka", badge: "Deep Learning" },
   { id: "asistenai", label: "Asisten Guru AI", icon: Bot, desc: "Tanya jawab & konsultasi materi mengajar", badge: "Chatbot" },
   { id: "lkpdai", label: "Generator LKPD AI", icon: Sparkles, desc: "Buat Lembar Kerja Peserta Didik interaktif", badge: "LKPD" },
-  { id: "ailainnya", label: "Generator AI Lainnya", icon: Globe, desc: "Generator Soal, Silabus, Rubrik Asesmen & Media", badge: "Multi-Tool" },
 ];
 
 const LAPORAN_ITEMS = [
@@ -634,10 +625,6 @@ export default function App() {
               />
             )}
 
-            {activeTab === "downloadperangkat" && <DownloadPerangkatAjarView />}
-
-            {activeTab === "perangkat_kbc" && <PerangkatAjarKBCView config={config} />}
-
             {activeTab === "perangkat_ai" && (
               <GeneratorPerangkatAjarAIView 
                 config={config}
@@ -665,8 +652,6 @@ export default function App() {
                 mapelList={mapelList}
               />
             )}
-
-            {activeTab === "ailainnya" && <GeneratorAILainnyaView />}
 
             {activeTab === "laporan" && (
               <PusatLaporanView

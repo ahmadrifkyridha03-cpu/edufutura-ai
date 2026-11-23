@@ -5,16 +5,10 @@ Semua endpoint didefinisikan di `createApiApp()` dan tersedia dengan dan tanpa p
 | Method | Path | Fungsi | Butuh `GEMINI_API_KEY` |
 |---|---|---|---|
 | GET | `/api/health` | Cek status server | Tidak |
-| POST | `/api/auth/login` | Login admin server-side (`username`, `password`) | Tidak |
-| GET | `/api/auth/verify` | Verifikasi sesi/token login | Tidak |
 | POST | `/api/ai/generate-modul` | Membuat Modul Ajar | Tidak untuk `sekolah_format1_iso` & `sekolah_format2_iso`; ya untuk format lain (ada fallback) |
 | POST | `/api/ai/generate-lkpd` | Membuat LKPD per pertemuan (deterministik) | Tidak |
 | POST | `/api/ai/chat-asisten` | Chat Asisten Guru AI | Ya |
-| POST | `/api/ai/generate-ppt-all-slides` (hanya `/api`) | Konten seluruh slide presentasi | Ya |
-| POST | `/api/ai/generate-ppt-text` | Teks satu slide | Ya |
-| POST | `/api/ai/generate-ppt-image` | Gambar slide | Ya |
 | POST | `/api/ai/generate-perangkat-ajar` | CP, TP, ATP, KKTP, RME, Prota, Prosem | Ya (ada fallback `buildKurikulumMerdekaDocument`) |
-| POST | `/api/ai/generate-perangkat-ajar-kbc` | Perangkat ajar Kurikulum Berbasis Cinta | Ya (ada fallback `buildKbcFallbackDocument`) |
 | GET | `*` | Menyajikan SPA (`index.html`) | — |
 
 ## Detail Penting

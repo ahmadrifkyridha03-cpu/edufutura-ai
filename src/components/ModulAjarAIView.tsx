@@ -1187,6 +1187,10 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                     <option value="10">10 Pertemuan</option>
                     <option value="11">11 Pertemuan</option>
                     <option value="12">12 Pertemuan</option>
+                    <option value="13">13 Pertemuan</option>
+                    <option value="14">14 Pertemuan</option>
+                    <option value="15">15 Pertemuan</option>
+                    <option value="16">16 Pertemuan</option>
                   </select>
                 </div>
               </div>

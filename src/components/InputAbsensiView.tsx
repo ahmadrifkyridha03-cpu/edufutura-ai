@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { ClipboardCheck, Camera, CheckCircle2, Save, UserCheck, AlertCircle, History, BarChart3, Pencil, Trash2, Search, Filter, X, Check } from "lucide-react";
 import jsQR from "jsqr";
-import { HoloScanningMesh } from "./3d/HoloScanningMesh";
 import { Siswa, Mapel, LogAbsensi, Pengaturan } from "../types";
 import { saveDocument, deleteDocument, batchSaveDocuments, COLLECTIONS } from "../lib/firebase";
 import { 
@@ -624,7 +623,19 @@ export const InputAbsensiView: React.FC<InputAbsensiViewProps> = ({
               <div className="relative w-full max-w-md mx-auto aspect-4/3 bg-slate-950 rounded-3xl overflow-hidden shadow-[0_0_30px_rgba(6,182,212,0.35)] border-2 border-cyan-500/60 flex items-center justify-center">
                 <video ref={videoRef} className="w-full h-full object-cover" />
                 <canvas ref={canvasRef} className="hidden" />
-                {cameraActive && <HoloScanningMesh isScanning={true} />}
+                {cameraActive && (
+                  <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center p-6">
+                    <div className="relative w-48 h-48 border border-teal-400/40 rounded-2xl">
+                      <span className="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-4 border-l-4 border-teal-400 rounded-tl-xl" />
+                      <span className="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-4 border-r-4 border-teal-400 rounded-tr-xl" />
+                      <span className="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-4 border-l-4 border-teal-400 rounded-bl-xl" />
+                      <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-4 border-r-4 border-teal-400 rounded-br-xl" />
+                    </div>
+                    <span className="mt-3 px-2.5 py-1 rounded-full bg-slate-950/75 text-[11px] font-medium text-teal-200 border border-teal-500/30">
+                      Arahkan QR Kartu Pelajar ke dalam bingkai
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-center space-x-3">

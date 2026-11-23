@@ -5,7 +5,6 @@ import JsBarcode from "jsbarcode";
 import { jsPDF } from "jspdf";
 import { Siswa, Pengaturan } from "../types";
 import { notifyCetakSuccess, notifyCetakError } from "../lib/swal";
-import { Card3DTilt } from "./3d/Card3DTilt";
 
 interface CetakKartuQRViewProps {
   siswaList: Siswa[];
@@ -419,7 +418,7 @@ export const CetakKartuQRView: React.FC<CetakKartuQRViewProps> = ({ siswaList, c
                   <span className="text-[11px] font-semibold text-[#51636c] dark:text-slate-400 uppercase tracking-wider">
                     Tampak Depan
                   </span>
-                  <Card3DTilt glowColor="cyan" maxTilt={0}>
+                  <div className="relative rounded-xl">
                     <div className="w-[220px] h-[348px] bg-white text-slate-900 relative rounded-2xl overflow-hidden shadow-2xl border border-slate-300 shrink-0 select-none">
                       {/* Holographic Header Bar */}
                       <div className="h-[64px] bg-gradient-to-r from-blue-950 via-indigo-900 to-blue-900 text-white p-2.5 text-center flex flex-col justify-center relative overflow-hidden">
@@ -474,7 +473,7 @@ export const CetakKartuQRView: React.FC<CetakKartuQRViewProps> = ({ siswaList, c
                         </span>
                       </div>
                     </div>
-                  </Card3DTilt>
+                  </div>
                 </div>
               )}
 
@@ -484,7 +483,7 @@ export const CetakKartuQRView: React.FC<CetakKartuQRViewProps> = ({ siswaList, c
                   <span className="text-[11px] font-semibold text-[#51636c] dark:text-slate-400 uppercase tracking-wider">
                     Tampak Belakang
                   </span>
-                  <Card3DTilt glowColor="cyan" maxTilt={0}>
+                  <div className="relative rounded-xl">
                     <div className="w-[220px] h-[348px] bg-white text-slate-900 relative rounded-2xl overflow-hidden shadow-2xl border border-slate-300 shrink-0 select-none">
                       <div className="h-[32px] bg-gradient-to-r from-blue-950 via-indigo-900 to-blue-950 text-white flex items-center justify-center">
                         <p className="text-[9.5px] font-bold uppercase tracking-wider font-display text-cyan-100">
@@ -519,7 +518,7 @@ export const CetakKartuQRView: React.FC<CetakKartuQRViewProps> = ({ siswaList, c
                         </span>
                       </div>
                     </div>
-                  </Card3DTilt>
+                  </div>
                 </div>
               )}
             </div>
