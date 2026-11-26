@@ -56,6 +56,7 @@ service cloud.firestore {
           && request.auth.token.get('email_verified', false) == true
           && request.auth.token.get('email', '') in [
                'ahmadrifkyridha@gmail.com',
+               'ahmadrifkyridha03@gmail.com',
                'superadmin@edufutura.ai',
                'admin@edufutura.ai'
              ];

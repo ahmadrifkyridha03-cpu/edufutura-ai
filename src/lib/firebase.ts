@@ -505,12 +505,11 @@ export async function getTeacherProfile(userId: string): Promise<GuruUser | null
 // ============================================================================
 // Superadmin Master Authorization & Role Helpers
 // ----------------------------------------------------------------------------
-// Mendukung dua mode:
-// 1. Mode Standalone / Offline: Login menggunakan Master Passkey lokal ("superadmin2026").
-//    Sangat cocok untuk penggunaan mandiri tanpa perlu menghubungkan backend Firebase.
-// 2. Mode Cloud: Login menggunakan Google atau Email terverifikasi via Firebase Auth.
+// Login Superadmin wajib melalui Google atau Email terverifikasi via Firebase Auth
+// dan dicocokkan terhadap allowlist resmi atau field role == "superadmin".
 // ============================================================================
 const SUPERADMIN_EMAILS = [
+  "ahmadrifkyridha03@gmail.com",
   "ahmadrifkyridha@gmail.com",
   "superadmin@edufutura.ai",
   "admin@edufutura.ai"
