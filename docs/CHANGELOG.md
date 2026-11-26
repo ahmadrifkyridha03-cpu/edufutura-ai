@@ -4,6 +4,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
 ## [Unreleased]
 
+### Skalabilitas AI Multi-Guru (BYOK & Smart Queue) + Migrasi Firebase
+- **Kunci API Gemini Pribadi per Guru (BYOK)**: Menambahkan pengaturan opsional `Kunci API Gemini Pribadi` pada `PengaturanView` yang disimpan lokal per UID di browser (`edufutura_gemini_key_{uid}`) tanpa dikirim ke Firestore maupun ekspor JSON, serta disisipkan otomatis via header `X-User-Gemini-Key` di `installApiAuthInterceptor()`.
+- **Load-Balancing Multi-Model & Antrean Cerdas (`server.ts`)**: Memperbarui panggilan AI ke Interactions API (`client.interactions.create` dengan `store: false`), memakai pool model aktif (`gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`) dengan rotasi *round-robin*, pembatas konkurensi in-memory per kunci, *jittered backoff*, *fallback* otomatis kunci pribadi ke kunci server, serta penyesuaian timeout endpoint hingga 45 detik.
+- **Konfigurasi Proyek Firebase Baru (`edufutura-e4312`)**: Menghubungkan `firebase-applet-config.json` ke proyek Firebase `edufutura-e4312` (`(default)`, Jakarta) dan menambahkan `ahmadrifkyridha03@gmail.com` pada allowlist Superadmin di `firebase.ts` dan `firestore.rules`.
+
 ### Finalisasi UI Profesional (`emil-design-eng`), Perbaikan Arsitektur Navigasi & Keamanan
 - **Sistem Motion & Design Engineering (`src/index.css`)**: Menambahkan kurva easing `--ease-out-strong`, `--ease-drawer`, umpan balik tekan tombol `:active { transform: scale(0.97) }`, animasi natural untuk popover/modal/sheet (tanpa `scale(0)`), gating efek hover ke `@media (hover: hover) and (pointer: fine)`, dan dukungan penuh `@media (prefers-reduced-motion: reduce)` sambil menjaga isolasi kertas dokumen cetak (`.document-preview-sheet` & `.iso-kop-table`).
 - **Penghapusan Navigasi Bertumpuk Desktop & Pengamanan Reset DB**: Menjadikan `Sidebar` tampil permanen pada layar desktop (`≥1024px`), menyembunyikan Sub-Header Pill Navigation Bar dan Bottom Navigation Bar hanya di mobile/tablet (`lg:hidden`), serta memindahkan akses `Hapus Isi Database` keluar dari sidebar utama ke Zona Bahaya di `PengaturanView`.

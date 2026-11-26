@@ -11,15 +11,14 @@ import {
 
 dotenv.config();
 
-const firebaseConfigData = {
-  projectId: "witty-moment-pxctm",
-  firestoreDatabaseId: "ai-studio-remixaplikasigur-d65f5706-fc61-4aab-9635-2d037c9c7de3",
-  apiKey: "AIzaSyDOxfbraST4mXXUQ-npkk_705nfJJKvMg0"
-};
-
 export function createApiApp() {
   const app = express();
   app.use(express.json({ limit: "10mb" }));
+
+  const extractPersonalGeminiKey = (req: express.Request): string => {
+    const raw = String(req.headers["x-user-gemini-key"] || "").trim();
+    return raw.length >= 20 && raw.length <= 200 && /^[\w-]+$/.test(raw) ? raw : "";
+  };
 
   // Normalisasi path jika Vercel Serverless Function melakukan rewrite
   app.use((req, _res, next) => {
@@ -33,19 +32,23 @@ export function createApiApp() {
     next();
   });
 
-  // In-memory Rate Limiting per pemanggil (IP / Authorization token) untuk endpoint /api/ai/*
+  // In-memory Rate Limiting per pemanggil (kunci pribadi / token Auth / IP) untuk endpoint /api/ai/*
   const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
   const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 menit
-  const RATE_LIMIT_MAX_REQUESTS = Number(process.env.AI_RATE_LIMIT_MAX) || 30; // 30 req/menit
+  const RATE_LIMIT_MAX_REQUESTS = Number(process.env.AI_RATE_LIMIT_MAX) || 30; // 30 req/menit kuota bersama
 
   app.use(["/api/ai", "/ai"], (req, res, next) => {
     // Lewati GET / OPTIONS jika ada
     if (req.method === "GET" || req.method === "OPTIONS") return next();
 
-    const authHeader = req.headers["authorization"] || "";
-    const clientId = authHeader 
-      ? `auth_${authHeader.slice(-24)}` 
-      : `ip_${req.ip || req.socket.remoteAddress || "caller"}`;
+    const personalKey = extractPersonalGeminiKey(req);
+    const authHeader = String(req.headers["authorization"] || "");
+    const clientId = personalKey
+      ? `ukey_${personalKey.slice(-16)}`
+      : authHeader
+        ? `auth_${authHeader.slice(-24)}`
+        : `ip_${req.ip || req.socket.remoteAddress || "caller"}`;
+    const maxAllowedRequests = personalKey ? Math.max(RATE_LIMIT_MAX_REQUESTS, 60) : RATE_LIMIT_MAX_REQUESTS;
     const now = Date.now();
     const clientData = rateLimitMap.get(clientId);
 
@@ -54,7 +57,7 @@ export function createApiApp() {
       return next();
     }
 
-    if (clientData.count >= RATE_LIMIT_MAX_REQUESTS) {
+    if (clientData.count >= maxAllowedRequests) {
       const waitSeconds = Math.ceil((clientData.resetAt - now) / 1000);
       return res.status(429).json({
         status: "error",
@@ -67,13 +70,21 @@ export function createApiApp() {
     next();
   });
 
-  // Initialize Gemini AI Client lazily or safely
-  const getAiClient = () => {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      throw new Error("GEMINI_API_KEY environment variable is missing.");
-    }
-    return new GoogleGenAI({
+  // Concurrency semaphore per API key + round-robin multi-model load balancing
+  interface ConcurrencyBucket {
+    active: number;
+    waiters: Array<() => void>;
+  }
+  const concurrencyBuckets = new Map<string, ConcurrencyBucket>();
+  const DEFAULT_GEMINI_MODELS = [
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+  ];
+  let modelRotationCursor = 0;
+
+  const createGeminiClient = (apiKey: string) =>
+    new GoogleGenAI({
       apiKey,
       httpOptions: {
         headers: {
@@ -81,93 +92,164 @@ export function createApiApp() {
         }
       }
     });
+
+  const acquireConcurrencySlot = async (
+    bucketKey: string,
+    maxConcurrent: number,
+    queueTimeoutMs = 25000
+  ): Promise<() => void> => {
+    let bucket = concurrencyBuckets.get(bucketKey);
+    if (!bucket) {
+      bucket = { active: 0, waiters: [] };
+      concurrencyBuckets.set(bucketKey, bucket);
+    }
+
+    if (bucket.active < maxConcurrent) {
+      bucket.active += 1;
+    } else {
+      await new Promise<void>((resolve, reject) => {
+        let settled = false;
+        const onGrant = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          const idx = bucket!.waiters.indexOf(onGrant);
+          if (idx >= 0) bucket!.waiters.splice(idx, 1);
+          reject(new Error("Antrean permintaan AI penuh sementara. Silakan ulangi sesaat lagi."));
+        }, queueTimeoutMs);
+        bucket!.waiters.push(onGrant);
+      });
+    }
+
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      const nextWaiter = bucket!.waiters.shift();
+      if (nextWaiter) {
+        // Serahkan slot langsung ke waiter berikutnya agar kapasitas tetap terjaga
+        nextWaiter();
+      } else {
+        bucket!.active = Math.max(0, bucket!.active - 1);
+        if (bucket!.active === 0) {
+          concurrencyBuckets.delete(bucketKey);
+        }
+      }
+    };
   };
 
-  // Helper for resilient Gemini API calls with model fallback and exponential retry
-  const generateContentWithRetry = async (ai: GoogleGenAI, contents: any) => {
+  /**
+   * Memanggil Gemini Interactions API (stateless store: false) dengan distribusi model
+   * round-robin, antrean konkurensi per kunci, retry backoff, dan dukungan BYOK guru.
+   */
+  const generateAiText = async (req: express.Request, promptText: string): Promise<string> => {
+    const personalKey = extractPersonalGeminiKey(req);
+    const serverKey = (process.env.GEMINI_API_KEY || "").trim();
+
+    const clientEntries: Array<{ apiKey: string; slotKey: string; maxConc: number }> = [];
+    if (personalKey) {
+      clientEntries.push({
+        apiKey: personalKey,
+        slotKey: `ukey_${personalKey.slice(-16)}`,
+        maxConc: 6
+      });
+    }
+    if (serverKey && serverKey !== personalKey) {
+      clientEntries.push({
+        apiKey: serverKey,
+        slotKey: "shared_server",
+        maxConc: 4
+      });
+    }
+
+    if (clientEntries.length === 0) {
+      throw new Error("GEMINI_API_KEY environment variable is missing.");
+    }
+
     const envModels = process.env.GEMINI_MODEL_CANDIDATES
       ? process.env.GEMINI_MODEL_CANDIDATES.split(",").map((m) => m.trim()).filter(Boolean)
       : [];
-    const modelCandidates = envModels.length > 0 ? envModels : [
-      "gemini-3.8-flash",
-      "gemini-3.5-flash-lite",
-      "gemini-2.5-flash",
-      "gemini-2.0-flash",
-      "gemini-1.5-flash"
-    ];
+    const baseModels = envModels.length > 0 ? envModels : DEFAULT_GEMINI_MODELS;
+    const startIdx = modelRotationCursor % baseModels.length;
+    modelRotationCursor = (modelRotationCursor + 1) % 1000000;
+    const rotatedModels = baseModels.map((_, i) => baseModels[(startIdx + i) % baseModels.length]);
+
     let lastError: any = null;
 
-    for (const modelCandidate of modelCandidates) {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const response = await ai.models.generateContent({
-            model: modelCandidate,
-            contents
-          });
-          return response;
-        } catch (err: any) {
-          lastError = err;
-          const status = err?.status || err?.code || err?.error?.code;
-          const errMsg = String(err?.message || err || "");
+    for (const entry of clientEntries) {
+      const release = await acquireConcurrencySlot(entry.slotKey, entry.maxConc);
+      try {
+        const ai = createGeminiClient(entry.apiKey);
+        const unavailableModels = new Set<string>();
+        let keyRejected = false;
 
-          // Check if error is unauthenticated / invalid key (do not retry, throw immediately)
-          const isAuthError =
-            status === 401 ||
-            errMsg.includes("401") ||
-            errMsg.includes("UNAUTHENTICATED") ||
-            errMsg.includes("ACCESS_TOKEN_TYPE_UNSUPPORTED") ||
-            errMsg.includes("API key not valid") ||
-            errMsg.includes("API_KEY_INVALID");
+        for (let pass = 0; pass < 2; pass++) {
+          let sawTransientInPass = false;
 
-          if (isAuthError) {
-            throw err;
-          }
+          for (const modelCandidate of rotatedModels) {
+            if (unavailableModels.has(modelCandidate)) continue;
+            try {
+              const interaction = await ai.interactions.create({
+                model: modelCandidate,
+                input: promptText,
+                store: false
+              });
+              return interaction.output_text || "";
+            } catch (err: any) {
+              lastError = err;
+              const status = err?.status || err?.code || err?.error?.code;
+              const errMsg = String(err?.message || err || "");
 
-          // If model is not found (404), break immediately to try next candidate
-          const isModelNotFound =
-            status === 404 ||
-            errMsg.includes("404") ||
-            errMsg.includes("not found") ||
-            errMsg.includes("is not supported");
+              const isAuthError =
+                status === 401 ||
+                status === 403 ||
+                /401|403|UNAUTHENTICATED|PERMISSION_DENIED|ACCESS_TOKEN_TYPE_UNSUPPORTED|API key not valid|API_KEY_INVALID/i.test(errMsg);
 
-          if (isModelNotFound) {
-            break;
-          }
-
-          const isTransient =
-            status === 503 ||
-            status === 429 ||
-            status === 500 ||
-            errMsg.includes("503") ||
-            errMsg.includes("UNAVAILABLE") ||
-            errMsg.includes("high demand") ||
-            errMsg.includes("resource exhausted");
-
-          const isQuota =
-            status === 429 ||
-            errMsg.includes("Quota exceeded") ||
-            errMsg.includes("RESOURCE_EXHAUSTED") ||
-            errMsg.includes("rate-limits");
-
-          if (isTransient) {
-            if (isQuota) {
-              if (attempt === 0) {
-                await new Promise((resolve) => setTimeout(resolve, 1500));
-              } else {
+              if (isAuthError) {
+                keyRejected = true;
                 break;
               }
-            } else if (attempt < 1) {
-              await new Promise((resolve) => setTimeout(resolve, 1000));
-            } else {
-              break;
+
+              const isModelNotFound =
+                status === 404 ||
+                /404|not found|is not supported/i.test(errMsg);
+
+              if (isModelNotFound) {
+                unavailableModels.add(modelCandidate);
+                continue;
+              }
+
+              const isTransient =
+                status === 429 ||
+                status === 503 ||
+                status === 500 ||
+                /429|503|UNAVAILABLE|high demand|resource exhausted|Quota exceeded|RESOURCE_EXHAUSTED|rate-limits/i.test(errMsg);
+
+              if (isTransient) {
+                sawTransientInPass = true;
+                continue;
+              }
             }
+          }
+
+          if (keyRejected) break;
+          if (pass === 0 && sawTransientInPass) {
+            const jitterMs = 2200 + Math.floor(Math.random() * 1800);
+            await new Promise((resolve) => setTimeout(resolve, jitterMs));
           } else {
-            // Try next candidate for other errors
             break;
           }
         }
+      } finally {
+        release();
       }
     }
+
     throw lastError || new Error("Layanan AI sedang sibuk. Silakan coba beberapa saat lagi.");
   };
 
@@ -653,19 +735,15 @@ ${formatTemplate}`;
         });
       } else {
         try {
-          const ai = getAiClient();
-          const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error("AI generation timed out after 25s")), 25000)
+          const timeoutPromise = new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error("AI generation timed out after 45s")), 45000)
           );
-          const response: any = await Promise.race([
-            generateContentWithRetry(ai, [
-              { role: "user", parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }] }
-            ]),
+          const rawGenerated = await Promise.race([
+            generateAiText(req, `${systemPrompt}\n\n${userPrompt}`),
             timeoutPromise
           ]);
 
-          text = response.text || "";
-          text = text
+          text = (rawGenerated || "")
             .replace(/```[a-zA-Z]*\n?/g, "")
             .replace(/```/g, "")
             .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
@@ -739,7 +817,6 @@ ${formatTemplate}`;
   app.post(["/api/ai/chat-asisten", "/ai/chat-asisten"], async (req, res) => {
     try {
       const { message, context } = req.body;
-      const ai = getAiClient();
 
       const systemPrompt = `Anda adalah "EdAdmin AI Assistant", asisten kecerdasan buatan khusus administrasi guru dan pendidik profesional di Indonesia.
 Tugas Anda membantu guru dalam:
@@ -752,17 +829,15 @@ Tugas Anda membantu guru dalam:
 Berikan jawaban yang ramah, sopan, terstruktur, berbasis Kurikulum Merdeka / Nasional, mudah dipahami, dan langsung dapat dipraktikkan guru.
 Informasi Sekolah/Guru Pendukung: ${JSON.stringify(context || {})}`;
 
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error("AI generation timed out after 20s")), 20000)
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("AI generation timed out after 35s")), 35000)
       );
-      const response: any = await Promise.race([
-        generateContentWithRetry(ai, [
-          { role: "user", parts: [{ text: `${systemPrompt}\n\nPertanyaan/Permintaan Guru:\n${message}` }] }
-        ]),
+      const generatedReply = await Promise.race([
+        generateAiText(req, `${systemPrompt}\n\nPertanyaan/Permintaan Guru:\n${message}`),
         timeoutPromise
       ]);
 
-      const rawText = response?.text || "Maaf, saya tidak dapat merespons saat ini.";
+      const rawText = generatedReply || "Maaf, saya tidak dapat merespons saat ini.";
       const cleanReply = rawText
         .replace(/```[a-zA-Z]*\n?/g, "")
         .replace(/```/g, "")
@@ -783,7 +858,6 @@ Informasi Sekolah/Guru Pendukung: ${JSON.stringify(context || {})}`;
   app.post(["/api/ai/generate-perangkat-ajar", "/ai/generate-perangkat-ajar"], async (req, res) => {
     try {
       const { docType, formData } = req.body || {};
-      const ai = getAiClient();
 
       const schoolName = formData?.school || "SMA Negeri 1 Jambi";
       const subject = formData?.subject || "Bahasa Indonesia";
@@ -1093,18 +1167,16 @@ KETENTUAN LAYOUT HTML:
 
       let htmlOutput = "";
       try {
-        const contents = [{ role: "user", parts: [{ text: docPrompt }] }];
-        // Set a 25-second timeout race so Vercel or cloud gateway does not kill the function with 504
-        const timeoutPromise = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("AI generation timed out after 25s")), 25000)
+        // Set a 45-second timeout race within Vercel 60s function budget
+        const timeoutPromise = new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("AI generation timed out after 45s")), 45000)
         );
-        const response: any = await Promise.race([
-          generateContentWithRetry(ai, contents),
+        htmlOutput = await Promise.race([
+          generateAiText(req, docPrompt),
           timeoutPromise
         ]);
 
-        htmlOutput = response?.text || "";
-        htmlOutput = htmlOutput.replace(/^```html\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "").trim();
+        htmlOutput = (htmlOutput || "").replace(/^```html\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "").trim();
       } catch (aiErr: any) {
         console.warn("Notice: Gemini API returned notice on Perangkat Ajar, compiling standard document:", aiErr?.message || aiErr);
         htmlOutput = buildKurikulumMerdekaDocument(docType, formData);

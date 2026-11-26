@@ -2319,6 +2319,10 @@ dotenv.config();
 function createApiApp() {
   const app2 = express();
   app2.use(express.json({ limit: "10mb" }));
+  const extractPersonalGeminiKey = (req) => {
+    const raw = String(req.headers["x-user-gemini-key"] || "").trim();
+    return raw.length >= 20 && raw.length <= 200 && /^[\w-]+$/.test(raw) ? raw : "";
+  };
   app2.use((req, _res, next) => {
     if (req.url.startsWith("/api/index/")) {
       req.url = req.url.replace("/api/index/", "/api/");
@@ -2334,15 +2338,17 @@ function createApiApp() {
   const RATE_LIMIT_MAX_REQUESTS = Number(process.env.AI_RATE_LIMIT_MAX) || 30;
   app2.use(["/api/ai", "/ai"], (req, res, next) => {
     if (req.method === "GET" || req.method === "OPTIONS") return next();
-    const authHeader = req.headers["authorization"] || "";
-    const clientId = authHeader ? `auth_${authHeader.slice(-24)}` : `ip_${req.ip || req.socket.remoteAddress || "caller"}`;
+    const personalKey = extractPersonalGeminiKey(req);
+    const authHeader = String(req.headers["authorization"] || "");
+    const clientId = personalKey ? `ukey_${personalKey.slice(-16)}` : authHeader ? `auth_${authHeader.slice(-24)}` : `ip_${req.ip || req.socket.remoteAddress || "caller"}`;
+    const maxAllowedRequests = personalKey ? Math.max(RATE_LIMIT_MAX_REQUESTS, 60) : RATE_LIMIT_MAX_REQUESTS;
     const now = Date.now();
     const clientData = rateLimitMap.get(clientId);
     if (!clientData || now > clientData.resetAt) {
       rateLimitMap.set(clientId, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
       return next();
     }
-    if (clientData.count >= RATE_LIMIT_MAX_REQUESTS) {
+    if (clientData.count >= maxAllowedRequests) {
       const waitSeconds = Math.ceil((clientData.resetAt - now) / 1e3);
       return res.status(429).json({
         status: "error",
@@ -2353,68 +2359,138 @@ function createApiApp() {
     clientData.count += 1;
     next();
   });
-  const getAiClient = () => {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      throw new Error("GEMINI_API_KEY environment variable is missing.");
+  const concurrencyBuckets = /* @__PURE__ */ new Map();
+  const DEFAULT_GEMINI_MODELS = [
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+  ];
+  let modelRotationCursor = 0;
+  const createGeminiClient = (apiKey) => new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        "User-Agent": "aistudio-build"
+      }
     }
-    return new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: {
-          "User-Agent": "aistudio-build"
+  });
+  const acquireConcurrencySlot = async (bucketKey, maxConcurrent, queueTimeoutMs = 25e3) => {
+    let bucket = concurrencyBuckets.get(bucketKey);
+    if (!bucket) {
+      bucket = { active: 0, waiters: [] };
+      concurrencyBuckets.set(bucketKey, bucket);
+    }
+    if (bucket.active < maxConcurrent) {
+      bucket.active += 1;
+    } else {
+      await new Promise((resolve, reject) => {
+        let settled = false;
+        const onGrant = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          const idx = bucket.waiters.indexOf(onGrant);
+          if (idx >= 0) bucket.waiters.splice(idx, 1);
+          reject(new Error("Antrean permintaan AI penuh sementara. Silakan ulangi sesaat lagi."));
+        }, queueTimeoutMs);
+        bucket.waiters.push(onGrant);
+      });
+    }
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      const nextWaiter = bucket.waiters.shift();
+      if (nextWaiter) {
+        nextWaiter();
+      } else {
+        bucket.active = Math.max(0, bucket.active - 1);
+        if (bucket.active === 0) {
+          concurrencyBuckets.delete(bucketKey);
         }
       }
-    });
+    };
   };
-  const generateContentWithRetry = async (ai, contents) => {
+  const generateAiText = async (req, promptText) => {
+    const personalKey = extractPersonalGeminiKey(req);
+    const serverKey = (process.env.GEMINI_API_KEY || "").trim();
+    const clientEntries = [];
+    if (personalKey) {
+      clientEntries.push({
+        apiKey: personalKey,
+        slotKey: `ukey_${personalKey.slice(-16)}`,
+        maxConc: 6
+      });
+    }
+    if (serverKey && serverKey !== personalKey) {
+      clientEntries.push({
+        apiKey: serverKey,
+        slotKey: "shared_server",
+        maxConc: 4
+      });
+    }
+    if (clientEntries.length === 0) {
+      throw new Error("GEMINI_API_KEY environment variable is missing.");
+    }
     const envModels = process.env.GEMINI_MODEL_CANDIDATES ? process.env.GEMINI_MODEL_CANDIDATES.split(",").map((m) => m.trim()).filter(Boolean) : [];
-    const modelCandidates = envModels.length > 0 ? envModels : [
-      "gemini-3.8-flash",
-      "gemini-3.5-flash-lite",
-      "gemini-2.5-flash",
-      "gemini-2.0-flash",
-      "gemini-1.5-flash"
-    ];
+    const baseModels = envModels.length > 0 ? envModels : DEFAULT_GEMINI_MODELS;
+    const startIdx = modelRotationCursor % baseModels.length;
+    modelRotationCursor = (modelRotationCursor + 1) % 1e6;
+    const rotatedModels = baseModels.map((_, i) => baseModels[(startIdx + i) % baseModels.length]);
     let lastError = null;
-    for (const modelCandidate of modelCandidates) {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const response = await ai.models.generateContent({
-            model: modelCandidate,
-            contents
-          });
-          return response;
-        } catch (err) {
-          lastError = err;
-          const status = err?.status || err?.code || err?.error?.code;
-          const errMsg = String(err?.message || err || "");
-          const isAuthError = status === 401 || errMsg.includes("401") || errMsg.includes("UNAUTHENTICATED") || errMsg.includes("ACCESS_TOKEN_TYPE_UNSUPPORTED") || errMsg.includes("API key not valid") || errMsg.includes("API_KEY_INVALID");
-          if (isAuthError) {
-            throw err;
-          }
-          const isModelNotFound = status === 404 || errMsg.includes("404") || errMsg.includes("not found") || errMsg.includes("is not supported");
-          if (isModelNotFound) {
-            break;
-          }
-          const isTransient = status === 503 || status === 429 || status === 500 || errMsg.includes("503") || errMsg.includes("UNAVAILABLE") || errMsg.includes("high demand") || errMsg.includes("resource exhausted");
-          const isQuota = status === 429 || errMsg.includes("Quota exceeded") || errMsg.includes("RESOURCE_EXHAUSTED") || errMsg.includes("rate-limits");
-          if (isTransient) {
-            if (isQuota) {
-              if (attempt === 0) {
-                await new Promise((resolve) => setTimeout(resolve, 1500));
-              } else {
+    for (const entry of clientEntries) {
+      const release = await acquireConcurrencySlot(entry.slotKey, entry.maxConc);
+      try {
+        const ai = createGeminiClient(entry.apiKey);
+        const unavailableModels = /* @__PURE__ */ new Set();
+        let keyRejected = false;
+        for (let pass = 0; pass < 2; pass++) {
+          let sawTransientInPass = false;
+          for (const modelCandidate of rotatedModels) {
+            if (unavailableModels.has(modelCandidate)) continue;
+            try {
+              const interaction = await ai.interactions.create({
+                model: modelCandidate,
+                input: promptText,
+                store: false
+              });
+              return interaction.output_text || "";
+            } catch (err) {
+              lastError = err;
+              const status = err?.status || err?.code || err?.error?.code;
+              const errMsg = String(err?.message || err || "");
+              const isAuthError = status === 401 || status === 403 || /401|403|UNAUTHENTICATED|PERMISSION_DENIED|ACCESS_TOKEN_TYPE_UNSUPPORTED|API key not valid|API_KEY_INVALID/i.test(errMsg);
+              if (isAuthError) {
+                keyRejected = true;
                 break;
               }
-            } else if (attempt < 1) {
-              await new Promise((resolve) => setTimeout(resolve, 1e3));
-            } else {
-              break;
+              const isModelNotFound = status === 404 || /404|not found|is not supported/i.test(errMsg);
+              if (isModelNotFound) {
+                unavailableModels.add(modelCandidate);
+                continue;
+              }
+              const isTransient = status === 429 || status === 503 || status === 500 || /429|503|UNAVAILABLE|high demand|resource exhausted|Quota exceeded|RESOURCE_EXHAUSTED|rate-limits/i.test(errMsg);
+              if (isTransient) {
+                sawTransientInPass = true;
+                continue;
+              }
             }
+          }
+          if (keyRejected) break;
+          if (pass === 0 && sawTransientInPass) {
+            const jitterMs = 2200 + Math.floor(Math.random() * 1800);
+            await new Promise((resolve) => setTimeout(resolve, jitterMs));
           } else {
             break;
           }
         }
+      } finally {
+        release();
       }
     }
     throw lastError || new Error("Layanan AI sedang sibuk. Silakan coba beberapa saat lagi.");
@@ -2877,20 +2953,16 @@ ${formatTemplate}`;
         });
       } else {
         try {
-          const ai = getAiClient();
           const timeoutPromise = new Promise(
-            (_, reject) => setTimeout(() => reject(new Error("AI generation timed out after 25s")), 25e3)
+            (_, reject) => setTimeout(() => reject(new Error("AI generation timed out after 45s")), 45e3)
           );
-          const response = await Promise.race([
-            generateContentWithRetry(ai, [
-              { role: "user", parts: [{ text: `${systemPrompt}
+          const rawGenerated = await Promise.race([
+            generateAiText(req, `${systemPrompt}
 
-${userPrompt}` }] }
-            ]),
+${userPrompt}`),
             timeoutPromise
           ]);
-          text = response.text || "";
-          text = text.replace(/```[a-zA-Z]*\n?/g, "").replace(/```/g, "").replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>").replace(/\*(.*?)\*/g, "<em>$1</em>").replace(/^#+\s*(.*?)$/gm, "<h3>$1</h3>").replace(/`/g, "").trim();
+          text = (rawGenerated || "").replace(/```[a-zA-Z]*\n?/g, "").replace(/```/g, "").replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>").replace(/\*(.*?)\*/g, "<em>$1</em>").replace(/^#+\s*(.*?)$/gm, "<h3>$1</h3>").replace(/`/g, "").trim();
           if (sertakanLkpd && !text.includes("lkpd-pertemuan-container")) {
             text += buildPerMeetingLkpdHtml({
               ...formData,
@@ -2951,7 +3023,6 @@ ${userPrompt}` }] }
   app2.post(["/api/ai/chat-asisten", "/ai/chat-asisten"], async (req, res) => {
     try {
       const { message, context } = req.body;
-      const ai = getAiClient();
       const systemPrompt = `Anda adalah "EdAdmin AI Assistant", asisten kecerdasan buatan khusus administrasi guru dan pendidik profesional di Indonesia.
 Tugas Anda membantu guru dalam:
 1. Merumuskan ide RPP, alur tujuan pembelajaran (ATP), dan rubrik asesmen.
@@ -2963,18 +3034,16 @@ Tugas Anda membantu guru dalam:
 Berikan jawaban yang ramah, sopan, terstruktur, berbasis Kurikulum Merdeka / Nasional, mudah dipahami, dan langsung dapat dipraktikkan guru.
 Informasi Sekolah/Guru Pendukung: ${JSON.stringify(context || {})}`;
       const timeoutPromise = new Promise(
-        (_, reject) => setTimeout(() => reject(new Error("AI generation timed out after 20s")), 2e4)
+        (_, reject) => setTimeout(() => reject(new Error("AI generation timed out after 35s")), 35e3)
       );
-      const response = await Promise.race([
-        generateContentWithRetry(ai, [
-          { role: "user", parts: [{ text: `${systemPrompt}
+      const generatedReply = await Promise.race([
+        generateAiText(req, `${systemPrompt}
 
 Pertanyaan/Permintaan Guru:
-${message}` }] }
-        ]),
+${message}`),
         timeoutPromise
       ]);
-      const rawText = response?.text || "Maaf, saya tidak dapat merespons saat ini.";
+      const rawText = generatedReply || "Maaf, saya tidak dapat merespons saat ini.";
       const cleanReply = rawText.replace(/```[a-zA-Z]*\n?/g, "").replace(/```/g, "").replace(/^`+|`+$/g, "").trim();
       res.json({ status: "success", reply: cleanReply });
     } catch (error) {
@@ -2988,7 +3057,6 @@ ${message}` }] }
   app2.post(["/api/ai/generate-perangkat-ajar", "/ai/generate-perangkat-ajar"], async (req, res) => {
     try {
       const { docType, formData } = req.body || {};
-      const ai = getAiClient();
       const schoolName = formData?.school || "SMA Negeri 1 Jambi";
       const subject = formData?.subject || "Bahasa Indonesia";
       const singkatanMapel = formData?.singkatanMapel || "BI";
@@ -3287,16 +3355,14 @@ KETENTUAN LAYOUT HTML:
       }
       let htmlOutput = "";
       try {
-        const contents = [{ role: "user", parts: [{ text: docPrompt }] }];
         const timeoutPromise = new Promise(
-          (_, reject) => setTimeout(() => reject(new Error("AI generation timed out after 25s")), 25e3)
+          (_, reject) => setTimeout(() => reject(new Error("AI generation timed out after 45s")), 45e3)
         );
-        const response = await Promise.race([
-          generateContentWithRetry(ai, contents),
+        htmlOutput = await Promise.race([
+          generateAiText(req, docPrompt),
           timeoutPromise
         ]);
-        htmlOutput = response?.text || "";
-        htmlOutput = htmlOutput.replace(/^```html\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "").trim();
+        htmlOutput = (htmlOutput || "").replace(/^```html\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "").trim();
       } catch (aiErr) {
         console.warn("Notice: Gemini API returned notice on Perangkat Ajar, compiling standard document:", aiErr?.message || aiErr);
         htmlOutput = buildKurikulumMerdekaDocument(docType, formData);

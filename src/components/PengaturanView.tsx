@@ -14,10 +14,20 @@ import {
   CheckCircle2,
   HardDrive,
   Download,
-  Upload
+  Upload,
+  Eye,
+  EyeOff,
+  Sparkles,
+  ExternalLink
 } from "lucide-react";
 import { Pengaturan, Siswa, Mapel, DataNilai } from "../types";
-import { savePengaturan, syncAllLocalDataToFirestore } from "../lib/firebase";
+import {
+  savePengaturan,
+  syncAllLocalDataToFirestore,
+  getPersonalGeminiApiKey,
+  savePersonalGeminiApiKey,
+  clearPersonalGeminiApiKey
+} from "../lib/firebase";
 import { notifySimpanSuccess, notifySimpanError } from "../lib/swal";
 import { BackupPenilaianModal } from "./BackupPenilaianModal";
 
@@ -39,6 +49,9 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
   const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncDone, setSyncDone] = useState(false);
+  const [personalGeminiKey, setPersonalGeminiKey] = useState<string>(() => getPersonalGeminiApiKey());
+  const [hasSavedGeminiKey, setHasSavedGeminiKey] = useState<boolean>(() => Boolean(getPersonalGeminiApiKey()));
+  const [showGeminiKey, setShowGeminiKey] = useState(false);
   const [form, setForm] = useState<Pengaturan>({
     Nama_Guru: "",
     NIP_Guru: "",
@@ -76,12 +89,51 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedKey = personalGeminiKey.trim();
+    if (trimmedKey) {
+      if (trimmedKey.length < 20 || !/^[\w-]+$/.test(trimmedKey)) {
+        notifySimpanError("Format Gemini API Key tidak valid. Pastikan menyalin kunci lengkap dari Google AI Studio (diawali AIza...).");
+        return;
+      }
+      savePersonalGeminiApiKey(trimmedKey);
+      setPersonalGeminiKey(trimmedKey);
+      setHasSavedGeminiKey(true);
+    } else if (hasSavedGeminiKey) {
+      clearPersonalGeminiApiKey();
+      setHasSavedGeminiKey(false);
+    }
+
     try {
       await savePengaturan(form);
       notifySimpanSuccess("Pengaturan profil & nama guru berhasil disimpan ke Cloud Firebase!");
     } catch (err: any) {
       notifySimpanError(err.message || "Gagal menyimpan pengaturan.");
     }
+  };
+
+  const handleSaveGeminiKey = () => {
+    const trimmed = personalGeminiKey.trim();
+    if (!trimmed) {
+      clearPersonalGeminiApiKey();
+      setHasSavedGeminiKey(false);
+      notifySimpanSuccess("Kunci API pribadi dihapus. Sistem kembali menggunakan kuota bersama server.");
+      return;
+    }
+    if (trimmed.length < 20 || !/^[\w-]+$/.test(trimmed)) {
+      notifySimpanError("Format Gemini API Key tidak valid. Pastikan menyalin kunci lengkap dari Google AI Studio (diawali AIza...).");
+      return;
+    }
+    savePersonalGeminiApiKey(trimmed);
+    setPersonalGeminiKey(trimmed);
+    setHasSavedGeminiKey(true);
+    notifySimpanSuccess("Kunci API Gemini pribadi berhasil diaktifkan di perangkat ini!");
+  };
+
+  const handleClearGeminiKey = () => {
+    clearPersonalGeminiApiKey();
+    setPersonalGeminiKey("");
+    setHasSavedGeminiKey(false);
+    notifySimpanSuccess("Kembali menggunakan kuota AI bersama milik sekolah.");
   };
 
   const handleSyncToCloud = async () => {
@@ -334,6 +386,82 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                   className="w-full px-3 py-2 text-xs border rounded-lg bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 outline-none"
                 />
               </div>
+            </div>
+          </div>
+
+          {/* Box 4A: Kunci API Gemini Pribadi (Opsional — Bebas Antrean AI) */}
+          <div className="p-5 bg-slate-50 dark:bg-slate-900/60 rounded-2xl border border-[#d8e1e6] dark:border-slate-700/80 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700/80 pb-2">
+              <h3 className="font-bold text-xs uppercase tracking-wider text-[#0d7480] dark:text-teal-400 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#0d7480] dark:text-teal-400" />
+                Kunci API Gemini Pribadi (Opsional — Bebas Antrean AI)
+              </h3>
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                  hasSavedGeminiKey
+                    ? "bg-teal-50 dark:bg-teal-950/70 text-[#0d7480] dark:text-teal-300 border-teal-200 dark:border-teal-800"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                }`}
+              >
+                {hasSavedGeminiKey ? "Kuota Pribadi Aktif" : "Kuota Bersama Server"}
+              </span>
+            </div>
+
+            <p className="text-xs text-[#51636c] dark:text-slate-300 leading-relaxed">
+              Kosongkan untuk memakai kuota AI bersama sekolah. Isi dengan API Key gratis dari akun Google pribadi Anda bila aplikasi dipakai serentak saat pelatihan agar tidak pernah antre kuota. Kunci disimpan privat hanya di browser perangkat ini dan tidak disinkronkan ke Cloud maupun ekspor JSON.
+            </p>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <input
+                  type={showGeminiKey ? "text" : "password"}
+                  id="personalGeminiApiKey"
+                  value={personalGeminiKey}
+                  onChange={(e) => setPersonalGeminiKey(e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="AIzaSy... (opsional)"
+                  className="w-full pr-10 pl-3 py-2 text-xs font-mono border rounded-lg bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:border-[#0d7480] dark:focus:border-teal-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowGeminiKey((v) => !v)}
+                  aria-label={showGeminiKey ? "Sembunyikan API Key" : "Tampilkan API Key"}
+                  className="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  {showGeminiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSaveGeminiKey}
+                className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white transition-colors shrink-0 cursor-pointer"
+              >
+                Simpan Kunci AI
+              </button>
+
+              {hasSavedGeminiKey && (
+                <button
+                  type="button"
+                  onClick={handleClearGeminiKey}
+                  className="px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+                >
+                  Hapus Kunci
+                </button>
+              )}
+            </div>
+
+            <div>
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0d7480] dark:text-teal-400 hover:underline"
+              >
+                <span>Ambil API Key Gratis di Google AI Studio</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
             </div>
           </div>
 

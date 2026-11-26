@@ -729,6 +729,15 @@ export async function logoutUser(): Promise<void> {
     console.warn("SignOut notice:", e);
   }
   if (typeof window !== "undefined") {
+    const guestRaw = localStorage.getItem("edadmin_guest_user");
+    if (guestRaw) {
+      try {
+        const guest = JSON.parse(guestRaw) as GuruUser;
+        if (guest?.uid) {
+          localStorage.removeItem(`edufutura_gemini_key_${guest.uid}`);
+        }
+      } catch {}
+    }
     localStorage.removeItem("edadmin_superadmin_user");
     localStorage.removeItem("edadmin_guest_user");
     localStorage.removeItem("edadmin_active_uid");
@@ -874,10 +883,43 @@ export async function clearAllDatabaseCollections(userId?: string) {
 }
 
 // ============================================================================
-// Header Autentikasi untuk Endpoint /api/*
+// Penyimpanan Lokal API Key Gemini Pribadi per Guru (BYOK)
 // ----------------------------------------------------------------------------
-// Menyisipkan Firebase ID token (bila pengguna login) ke setiap request same-origin
-// menuju /api/ agar server dapat memverifikasi pemanggil dan menerapkan rate limit per guru.
+// Kunci API disimpan HANYA di browser lokal (localStorage) per akun login agar
+// kuota AI tiap guru terpisah saat workshop/pemakaian serentak, tanpa pernah
+// diunggah ke Cloud Firestore ataupun diekspor ke file cadangan.
+// ============================================================================
+function getOwnKeyScopeId(): string {
+  return auth.currentUser?.uid || currentActiveUserId || "anonymous";
+}
+
+export function getPersonalGeminiApiKey(): string {
+  if (typeof window === "undefined") return "";
+  return localStorage.getItem(`edufutura_gemini_key_${getOwnKeyScopeId()}`)?.trim() || "";
+}
+
+export function savePersonalGeminiApiKey(apiKey: string): void {
+  if (typeof window === "undefined") return;
+  const trimmed = apiKey.trim();
+  const storageKey = `edufutura_gemini_key_${getOwnKeyScopeId()}`;
+  if (!trimmed) {
+    localStorage.removeItem(storageKey);
+    return;
+  }
+  localStorage.setItem(storageKey, trimmed);
+}
+
+export function clearPersonalGeminiApiKey(): void {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(`edufutura_gemini_key_${getOwnKeyScopeId()}`);
+}
+
+// ============================================================================
+// Header Autentikasi & Kunci API Pribadi untuk Endpoint /api/*
+// ----------------------------------------------------------------------------
+// Menyisipkan Firebase ID token dan header opsional X-User-Gemini-Key pada
+// setiap request same-origin menuju /api/ atau /ai/ agar rate limit dan kuota
+// AI berjalan terisolasi per guru.
 // ============================================================================
 let apiAuthInterceptorInstalled = false;
 
@@ -889,15 +931,46 @@ export function installApiAuthInterceptor(): void {
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     try {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      const isApiCall = url.startsWith("/api/") || url.startsWith(`${window.location.origin}/api/`);
-      if (isApiCall && auth.currentUser) {
-        const token = await auth.currentUser.getIdToken();
+      const origin = window.location.origin;
+      const isSameOriginApi =
+        url.startsWith("/api/") ||
+        url.startsWith("/ai/") ||
+        url.startsWith(`${origin}/api/`) ||
+        url.startsWith(`${origin}/ai/`);
+      const isAiEndpoint =
+        url.startsWith("/api/ai/") ||
+        url.startsWith("/ai/") ||
+        url.startsWith(`${origin}/api/ai/`) ||
+        url.startsWith(`${origin}/ai/`);
+
+      if (isSameOriginApi) {
         const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
-        if (!headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
-        return originalFetch(input, { ...init, headers });
+        let modified = false;
+
+        if (auth.currentUser && !headers.has("Authorization")) {
+          try {
+            const token = await auth.currentUser.getIdToken();
+            headers.set("Authorization", `Bearer ${token}`);
+            modified = true;
+          } catch (tokenErr) {
+            console.warn("Notice: gagal mengambil Firebase ID token:", tokenErr);
+          }
+        }
+
+        if (isAiEndpoint && !headers.has("X-User-Gemini-Key")) {
+          const personalKey = getPersonalGeminiApiKey();
+          if (personalKey.length >= 20 && /^[\w-]+$/.test(personalKey)) {
+            headers.set("X-User-Gemini-Key", personalKey);
+            modified = true;
+          }
+        }
+
+        if (modified) {
+          return originalFetch(input, { ...init, headers });
+        }
       }
     } catch (err) {
-      console.warn("Notice: gagal menyisipkan token autentikasi API:", err);
+      console.warn("Notice: gagal menyisipkan header autentikasi API:", err);
     }
     return originalFetch(input, init);
   };
