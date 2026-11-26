@@ -17,13 +17,15 @@ import {
   Calculator,
   Compass,
   FileCheck,
-  Clock
+  Clock,
+  CheckCircle2
 } from "lucide-react";
 import { Siswa, Mapel, LogAbsensi, DataNilai, Jadwal } from "../types";
 import { AnalisisPerkembanganSiswa } from "./AnalisisPerkembanganSiswa";
 import { RincianNilaiSiswaModal } from "./RincianNilaiSiswaModal";
 import { RankingSiswaDashboard } from "./RankingSiswaDashboard";
 import { categorizeJenisPenilaian } from "./InputPenilaianView";
+import { getPerangkatSyncData } from "../utils/perangkatSyncHelper";
 
 interface DashboardViewProps {
   siswaList: Siswa[];
@@ -156,8 +158,54 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     year: "numeric"
   });
 
+  const hasPerangkatData = Boolean(getPerangkatSyncData()?.daftarBab?.length);
+  const setupChecklist = [
+    { id: "mapel", label: "Mata Pelajaran", done: totalMapel > 0 },
+    { id: "siswa", label: "Data Siswa", done: totalSiswa > 0 },
+    { id: "jadwal", label: "Jadwal Mengajar", done: jadwalList.length > 0 },
+    { id: "perangkat_ai", label: "Perangkat Ajar", done: hasPerangkatData }
+  ];
+  const completedSetupCount = setupChecklist.filter((c) => c.done).length;
+
   return (
     <div className="space-y-6 max-w-6xl mx-auto w-full animate-enter">
+      {/* SETUP READINESS STRIP — Shown only when initial setup steps remain */}
+      {completedSetupCount < setupChecklist.length && (
+        <section
+          aria-label="Kesiapan ruang kerja"
+          className="glass-card rounded-xl px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 border-l-4 border-l-[#0d7480] dark:border-l-teal-500"
+        >
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <span className="px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/60 text-[#0d7480] dark:text-teal-300 font-mono text-xs font-bold tabular-nums shrink-0">
+              {completedSetupCount}/{setupChecklist.length} siap
+            </span>
+            <p className="text-xs font-medium text-[#1f3038] dark:text-slate-200 truncate">
+              Lengkapi data dasar agar seluruh fitur penilaian, rapor &amp; modul tersinkron otomatis:
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {setupChecklist.map((step) => (
+              <button
+                key={step.id}
+                type="button"
+                onClick={() => onNavigate(step.id)}
+                className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                  step.done
+                    ? "bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50"
+                    : "bg-[#f7f9fa] hover:bg-teal-50 dark:bg-slate-800/60 dark:hover:bg-teal-950/40 text-[#1f3038] dark:text-slate-200 border-[#d8e1e6] dark:border-slate-700"
+                }`}
+              >
+                <CheckCircle2
+                  className={`w-3.5 h-3.5 ${
+                    step.done ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"
+                  }`}
+                />
+                <span>{step.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       {/* WORKSPACE HERO — Calm, Data-First, Zero Gimmicks */}
       <section className="glass-card rounded-xl p-5 sm:p-7">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -468,7 +516,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </span>
                 <div className="w-full bg-[#ecf0f2] dark:bg-white/5 rounded-t-md h-28 flex items-end overflow-hidden p-0.5">
                   <div
-                    className="w-full bg-[#0d7480] dark:bg-teal-500 rounded-t-sm transition-all duration-300"
+                    className="w-full bg-[#0d7480] dark:bg-teal-500 rounded-t-sm transition-[height] duration-200 ease-out"
                     style={{ height: `${Math.max(item.pct, 4)}%` }}
                   />
                 </div>
@@ -521,7 +569,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </div>
                   <div className="w-full bg-[#ecf0f2] dark:bg-white/5 h-2 rounded-full overflow-hidden">
                     <div
-                      className="bg-[#0d7480] dark:bg-teal-500 h-full rounded-full transition-all duration-300"
+                      className="bg-[#0d7480] dark:bg-teal-500 h-full rounded-full transition-[width] duration-200 ease-out"
                       style={{ width: `${Math.min(sub.avg, 100)}%` }}
                     />
                   </div>

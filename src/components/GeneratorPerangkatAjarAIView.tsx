@@ -79,21 +79,56 @@ export const GeneratorPerangkatAjarAIView: React.FC<GeneratorPerangkatAjarAIView
 }) => {
   const availableKelas = Array.from(new Set(siswaList.map((s) => s.kelas).filter(Boolean))).sort();
   const availableMapels = Array.from(new Set(mapelList.map((m) => m.namaMapel || m.nama).filter(Boolean))).sort();
+  const perangkatCacheKey = `edufutura_cache_perangkat_v1_${(config.Nama_Guru || "default").replace(/\s+/g, "_")}`;
 
-  const [activeDoc, setActiveDoc] = useState<"rme" | "analisis_cp" | "tp" | "atp" | "prota" | "prosem" | "kktp">("rme");
+  const [activeDoc, setActiveDoc] = useState<"rme" | "analisis_cp" | "tp" | "atp" | "prota" | "prosem" | "kktp">(() => {
+    try {
+      const saved = localStorage.getItem(`${perangkatCacheKey}_tab`);
+      if (saved && ["rme", "analisis_cp", "tp", "atp", "prota", "prosem", "kktp"].includes(saved)) {
+        return saved as any;
+      }
+    } catch {}
+    return "rme";
+  });
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatingProgress, setGeneratingProgress] = useState("");
 
-  // Store generated HTML for each document type
-  const [generatedDocs, setGeneratedDocs] = useState<Record<string, string>>({
-    rme: "",
-    analisis_cp: "",
-    tp: "",
-    atp: "",
-    prota: "",
-    prosem: "",
-    kktp: ""
+  // Store generated HTML for each document type (persisted across tab switches)
+  const [generatedDocs, setGeneratedDocs] = useState<Record<string, string>>(() => {
+    const emptyDocs = {
+      rme: "",
+      analisis_cp: "",
+      tp: "",
+      atp: "",
+      prota: "",
+      prosem: "",
+      kktp: ""
+    };
+    try {
+      const cached = localStorage.getItem(perangkatCacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && typeof parsed === "object") {
+          return { ...emptyDocs, ...parsed };
+        }
+      }
+    } catch {}
+    return emptyDocs;
   });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(`${perangkatCacheKey}_tab`, activeDoc);
+    } catch {}
+  }, [activeDoc, perangkatCacheKey]);
+
+  useEffect(() => {
+    try {
+      if (Object.values(generatedDocs).some((v) => Boolean(v))) {
+        localStorage.setItem(perangkatCacheKey, JSON.stringify(generatedDocs));
+      }
+    } catch {}
+  }, [generatedDocs, perangkatCacheKey]);
 
   const [formData, setFormData] = useState({
     school: config.Nama_Sekolah || "SMP Islam Athirah Baruga Antang",
@@ -1101,42 +1136,112 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
     notifyUnduhSuccess(`File Word (.doc) ${docTitle} berhasil diunduh!`);
   };
 
+  // Unduh semua dokumen perangkat ajar yang tersedia dalam satu bundel Word (.doc)
+  const handleDownloadAllWord = () => {
+    const availableDocs = docTypeList.filter((d) => Boolean(generatedDocs[d.id]));
+    if (availableDocs.length === 0) {
+      notifySimpanError("Belum ada dokumen yang dihasilkan. Klik Generate terlebih dahulu.");
+      return;
+    }
+
+    const sectionsHtml = availableDocs
+      .map((docMeta, idx) => {
+        const cleaned = sanitizeHtmlForOutput(generatedDocs[docMeta.id]);
+        const divider =
+          idx > 0
+            ? `<br clear="all" style="page-break-before:always; mso-break-type:section-break" />`
+            : "";
+        return `${divider}<div class="bundle-section">${cleaned}</div>`;
+      })
+      .join("\n");
+
+    const wordContent = `
+      <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head>
+          <meta charset="utf-8">
+          <title>Bundel Perangkat Ajar - ${formData.subject}</title>
+          <!--[if gte mso 9]>
+          <xml>
+            <w:WordDocument>
+              <w:View>Print</w:View>
+              <w:Zoom>100</w:Zoom>
+              <w:DoNotOptimizeForCustomXSL/>
+            </w:WordDocument>
+          </xml>
+          <![endif]-->
+          <style>
+            @page WordSection1 {
+              size: 595.3pt 841.9pt;
+              mso-page-orientation: portrait;
+              margin: 36.0pt 36.0pt 36.0pt 36.0pt;
+            }
+            div.WordSection1 { page: WordSection1; }
+            body { font-family: 'Segoe UI', 'Calibri', 'Arial', sans-serif; font-size: 10pt; color: #1e293b; line-height: 1.45; }
+            .kop-surat { text-align: center; border-bottom: 3px double #0f172a; padding-bottom: 12px; margin-bottom: 18px; }
+            .kop-surat h3 { margin: 0; font-size: 11.5pt; font-weight: bold; text-transform: uppercase; color: #334155; }
+            .kop-surat h2 { margin: 4px 0; font-size: 14pt; font-weight: bold; text-transform: uppercase; color: #1a3a5c; }
+            .kop-surat p { margin: 2px 0 0; font-size: 9.5pt; color: #475569; }
+            .doc-title { text-align: center; font-size: 14pt; font-weight: bold; color: #1a3a5c; margin-bottom: 4px; text-transform: uppercase; }
+            .doc-subtitle { text-align: center; font-size: 10pt; color: #64748b; margin-top: 0; margin-bottom: 18px; }
+            .section-title { font-size: 11.5pt; font-weight: bold; color: #1a3a5c; border-bottom: 1.5px solid #1a3a5c; padding-bottom: 4px; margin-top: 18px; margin-bottom: 10px; }
+            table { border-collapse: collapse; width: 100%; margin-bottom: 14px; }
+            td, th { border: 1px solid #334155; padding: 5px 7px; vertical-align: top; }
+            th, td.header-cell, th.bg-header { background-color: #1a3a5c !important; color: #ffffff !important; font-weight: bold; text-align: center; mso-pattern: fill #1a3a5c; }
+            table[style*="border:none"], table[style*="border: none"], table[style*="border: 0"], table.ttd-table, table.signature-table { border: none !important; mso-border-alt: none !important; }
+            table[style*="border:none"] td, table[style*="border: none"] td, table[style*="border: 0"] td, table.ttd-table td, table.signature-table td { border: none !important; mso-border-alt: none !important; background-color: transparent !important; }
+          </style>
+        </head>
+        <body>
+          <div class="WordSection1">${sectionsHtml}</div>
+        </body>
+      </html>
+    `;
+
+    const blob = new Blob(["\ufeff", wordContent], { type: "application/msword;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `PAKET_PERANGKAT_AJAR_${formData.subject.replace(/\s+/g, "_")}_${formData.level.replace(/[^a-zA-Z0-9]/g, "_")}.doc`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    notifyUnduhSuccess(`Paket lengkap (${availableDocs.length} dokumen Word) berhasil diunduh!`);
+  };
+
   return (
     <div className="space-y-6">
-      {/* Header Banner Cyber HUD */}
-      <div className="relative rounded-2xl p-6 md:p-8 overflow-hidden bg-gradient-to-r from-slate-950 via-indigo-950 to-blue-950 text-white border border-cyan-500/30 shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
-        {/* Ambient Glows */}
-        <div className="absolute top-0 right-0 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 w-60 h-60 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center space-x-2 bg-cyan-500/20 text-cyan-300 font-mono font-bold px-3 py-1 rounded-full text-xs uppercase tracking-wider border border-cyan-400/40 shadow-[0_0_12px_rgba(6,182,212,0.3)]">
-              <Sparkles className="w-4 h-4 text-cyan-300 animate-pulse" />
-              <span>OTOMATISASI KURIKULUM MERDEKA AI</span>
+      {/* Header Banner */}
+      <div className="glass-card rounded-2xl p-6 md:p-7">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+          <div className="space-y-2.5 max-w-2xl">
+            <div className="inline-flex items-center space-x-2 bg-teal-50 dark:bg-teal-950/60 text-[#0d7480] dark:text-teal-300 font-semibold px-3 py-1 rounded-full text-xs border border-teal-200 dark:border-teal-800/60">
+              <Sparkles className="w-3.5 h-3.5 text-[#0d7480] dark:text-teal-400" />
+              <span>Kurikulum Merdeka &bull; 7 Dokumen Terpadu</span>
             </div>
-            <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight font-display bg-gradient-to-r from-white via-cyan-100 to-indigo-200 bg-clip-text text-transparent">
+            <h2 className="text-2xl md:text-3xl font-bold tracking-tight font-display text-[#1f3038] dark:text-white">
               Generator Perangkat Ajar AI
             </h2>
-            <p className="text-slate-300 text-xs md:text-sm leading-relaxed">
-              Sintesis 6 Dokumen Lengkap Administrasi Guru (Analisis CP, TP, ATP, Prota, Prosem, dan KKTP) secara presisi, instan, siap cetak PDF A4 dan export Word (.doc).
+            <p className="text-[#51636c] dark:text-slate-300 text-xs md:text-sm leading-relaxed">
+              Susun 7 Dokumen Lengkap Administrasi Guru (RME Kalender, Analisis CP, TP, ATP, Prota, Prosem 2 Semester, dan KKTP) secara konsisten, siap cetak PDF A4, unduh paket Word (.doc), dan sinkron otomatis ke Modul Ajar.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2.5 shrink-0 w-full md:w-auto relative z-10">
+          <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 shrink-0 w-full lg:w-auto">
             <button
               type="button"
               onClick={handleFillSample}
-              className="bg-white/10 hover:bg-white/15 text-teal-200 font-semibold px-4 py-2.5 rounded-xl border border-teal-400/30 text-xs transition-colors flex items-center justify-center space-x-2 cursor-pointer"
+              className="bg-[#ecf0f2] hover:bg-[#dfe6ea] dark:bg-white/5 dark:hover:bg-white/10 text-[#1f3038] dark:text-slate-200 font-semibold px-4 py-2.5 rounded-xl border border-[#d8e1e6] dark:border-white/10 text-xs transition-colors flex items-center justify-center space-x-2 cursor-pointer min-h-[42px]"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className="w-4 h-4 text-[#0d7480] dark:text-teal-400" />
               <span>Isi Contoh Matematika</span>
             </button>
             <button
               type="button"
               onClick={handleGenerateAllDocs}
               disabled={isGenerating}
-              className="bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-xs transition-colors flex items-center justify-center space-x-2 text-xs md:text-sm cursor-pointer disabled:opacity-50 font-display"
+              className="bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold px-5 py-2.5 rounded-xl shadow-xs transition-colors flex items-center justify-center space-x-2 text-xs md:text-sm cursor-pointer disabled:opacity-50 font-display min-h-[42px]"
             >
               <Sparkles className="w-4 h-4" />
               <span>Generate Semua 7 Dokumen (AI)</span>
@@ -1144,11 +1249,11 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             <button
               type="button"
               onClick={handleJumpToModulAjar}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl shadow-xs transition-colors flex items-center justify-center space-x-2 text-xs md:text-sm cursor-pointer font-display"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-xl shadow-xs transition-colors flex items-center justify-center space-x-2 text-xs md:text-sm cursor-pointer font-display min-h-[42px]"
               title="Kirim dan sinkronkan hasil bab & tujuan pembelajaran ke Modul Ajar AI"
             >
               <Wand2 className="w-4 h-4" />
-              <span>Susun Modul Ajar AI →</span>
+              <span>Susun Modul Ajar &rarr;</span>
             </button>
           </div>
         </div>
@@ -1187,10 +1292,10 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
                     key={m}
                     type="button"
                     onClick={() => setFormData({ ...formData, subject: m, singkatanMapel: m.slice(0, 3).toUpperCase() })}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-all cursor-pointer ${
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors cursor-pointer ${
                       formData.subject === m
-                        ? "bg-cyan-600 text-white"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-cyan-50 dark:hover:bg-cyan-950/40"
+                        ? "bg-[#0d7480] dark:bg-teal-600 text-white"
+                        : "bg-[#ecf0f2] dark:bg-slate-800 text-[#51636c] dark:text-slate-400 hover:bg-teal-50 dark:hover:bg-teal-950/40"
                     }`}
                   >
                     {m}
@@ -1227,10 +1332,10 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
                       key={k}
                       type="button"
                       onClick={() => setFormData({ ...formData, level: labelVal })}
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-all cursor-pointer ${
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors cursor-pointer ${
                         formData.level.includes(k)
-                          ? "bg-cyan-600 text-white"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-cyan-50 dark:hover:bg-cyan-950/40"
+                          ? "bg-[#0d7480] dark:bg-teal-600 text-white"
+                          : "bg-[#ecf0f2] dark:bg-slate-800 text-[#51636c] dark:text-slate-400 hover:bg-teal-50 dark:hover:bg-teal-950/40"
                       }`}
                     >
                       Kelas {k}
@@ -2100,21 +2205,22 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
         )}
       </div>
 
-      {/* Document Tab Navigation HUD */}
-      <div className="glass-card rounded-2xl border border-slate-200 dark:border-white/10 shadow-lg p-4 space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-200 dark:border-white/10 pb-3">
+      {/* Document Tab Navigation */}
+      <div className="glass-card rounded-2xl p-4 space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[#d8e1e6] dark:border-white/10 pb-3">
           <div className="flex items-center space-x-2">
-            <UserCheck className="w-5 h-5 text-cyan-500" />
-            <h3 className="font-extrabold text-slate-900 dark:text-white text-sm md:text-base font-display">
-              Pilih Dokumen Administrasi AI
+            <UserCheck className="w-5 h-5 text-[#0d7480] dark:text-teal-400" />
+            <h3 className="font-bold text-[#1f3038] dark:text-white text-sm md:text-base font-display">
+              Pilih Dokumen Administrasi Guru
             </h3>
           </div>
 
           <div className="flex items-center space-x-2">
             <button
+              type="button"
               onClick={() => handleGenerateDoc(activeDoc)}
               disabled={isGenerating}
-              className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs transition-all flex items-center space-x-2 cursor-pointer disabled:opacity-50 shadow-[0_0_15px_rgba(6,182,212,0.3)] font-mono"
+              className="bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold px-4 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2 cursor-pointer disabled:opacity-50"
             >
               {isGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
               <span>Generate {docTypeList.find((d) => d.id === activeDoc)?.label}</span>
@@ -2131,20 +2237,21 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
 
             return (
               <button
+                type="button"
                 key={doc.id}
                 onClick={() => setActiveDoc(doc.id as any)}
-                className={`flex flex-col items-center text-center p-3 rounded-xl border text-xs font-bold transition-all relative cursor-pointer font-mono ${
+                className={`flex flex-col items-center text-center p-3 rounded-xl border text-xs font-semibold transition-colors relative cursor-pointer ${
                   isTabActive
-                    ? "bg-cyan-500 text-slate-950 border-cyan-400 shadow-[0_0_16px_rgba(6,182,212,0.35)] scale-102"
+                    ? "bg-[#0d7480] dark:bg-teal-600 text-white border-[#0d7480] dark:border-teal-500 shadow-xs"
                     : isDone
-                    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20"
-                    : "bg-slate-100/50 dark:bg-white/5 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:bg-white/10"
+                    ? "bg-emerald-50/70 dark:bg-emerald-950/25 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/40"
+                    : "bg-[#f7f9fa] dark:bg-white/5 text-[#1f3038] dark:text-slate-300 border-[#d8e1e6] dark:border-white/10 hover:bg-[#ecf0f2] dark:hover:bg-white/10"
                 }`}
               >
-                <Icon className={`w-5 h-5 mb-1 ${isTabActive ? "text-slate-950" : isDone ? "text-emerald-500" : "text-slate-400"}`} />
+                <Icon className={`w-5 h-5 mb-1.5 ${isTabActive ? "text-white" : isDone ? "text-emerald-600 dark:text-emerald-400" : "text-[#51636c] dark:text-slate-400"}`} />
                 <span className="truncate w-full">{doc.label}</span>
-                {isDone && (
-                  <CheckCircle2 className="w-3.5 h-3.5 absolute top-1.5 right-1.5 text-emerald-500 dark:text-emerald-400" />
+                {isDone && !isTabActive && (
+                  <CheckCircle2 className="w-3.5 h-3.5 absolute top-1.5 right-1.5 text-emerald-600 dark:text-emerald-400" />
                 )}
               </button>
             );
@@ -2161,39 +2268,54 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
       )}
 
       {/* Output Document Display & Action Bar */}
-      <div className="glass-card rounded-2xl border border-slate-200 dark:border-white/10 shadow-xl overflow-hidden">
-        <div className="p-4 bg-slate-900 text-white flex flex-col sm:flex-row items-center justify-between gap-3 border-b border-white/10">
-          <div className="flex items-center space-x-2">
-            <BookOpen className="w-5 h-5 text-cyan-400" />
-            <span className="font-extrabold text-sm md:text-base text-cyan-300 font-display">
+      <div className="glass-card rounded-2xl overflow-hidden">
+        <div className="p-4 bg-[#f7f9fa] dark:bg-slate-900/80 text-[#1f3038] dark:text-white flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#d8e1e6] dark:border-white/10">
+          <div className="flex items-center space-x-2.5">
+            <div className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800 flex items-center justify-center text-[#0d7480] dark:text-teal-400 shrink-0">
+              <BookOpen className="w-4 h-4" />
+            </div>
+            <span className="font-bold text-sm md:text-base text-[#1f3038] dark:text-white font-display">
               {docTypeList.find((d) => d.id === activeDoc)?.fullTitle}
             </span>
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={handlePrintA4}
               disabled={!generatedDocs[activeDoc]}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-xs transition-all flex items-center space-x-2 disabled:opacity-40 cursor-pointer shadow-sm font-mono"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center space-x-1.5 disabled:opacity-40 cursor-pointer"
             >
-              <Printer className="w-4 h-4" />
+              <Printer className="w-3.5 h-3.5" />
               <span>Cetak PDF (A4)</span>
             </button>
             <button
+              type="button"
               onClick={handleDownloadWord}
               disabled={!generatedDocs[activeDoc]}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2 rounded-xl text-xs transition-all flex items-center space-x-2 disabled:opacity-40 cursor-pointer shadow-sm font-mono"
+              className="bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center space-x-1.5 disabled:opacity-40 cursor-pointer"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-3.5 h-3.5" />
               <span>Unduh Word (.doc)</span>
             </button>
             <button
+              type="button"
+              onClick={handleDownloadAllWord}
+              disabled={!Object.values(generatedDocs).some((v) => Boolean(v))}
+              className="bg-white hover:bg-[#ecf0f2] dark:bg-slate-800 dark:hover:bg-slate-700 text-[#1f3038] dark:text-slate-100 border border-[#d8e1e6] dark:border-slate-700 font-semibold px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center space-x-1.5 disabled:opacity-40 cursor-pointer"
+              title="Gabungkan seluruh dokumen yang sudah ter-generate ke 1 file Word"
+            >
+              <Layers className="w-3.5 h-3.5 text-[#0d7480] dark:text-teal-400" />
+              <span>Paket Lengkap (.doc)</span>
+            </button>
+            <button
+              type="button"
               onClick={handleJumpToModulAjar}
-              className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black px-4 py-2 rounded-xl text-xs transition-all flex items-center space-x-1.5 shadow-[0_0_15px_rgba(245,158,11,0.35)] cursor-pointer font-display"
+              className="bg-[#1f3038] hover:bg-slate-800 dark:bg-white/10 dark:hover:bg-white/15 text-white font-semibold px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center space-x-1.5 cursor-pointer font-display"
               title="Kirim bab & tujuan pembelajaran dokumen ini ke Modul Ajar AI"
             >
-              <Wand2 className="w-4 h-4 text-slate-950" />
-              <span>Susun Modul Ajar AI →</span>
+              <Wand2 className="w-3.5 h-3.5" />
+              <span>Susun Modul Ajar &rarr;</span>
             </button>
           </div>
         </div>

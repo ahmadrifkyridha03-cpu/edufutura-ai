@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Bot, Send, User, Sparkles, Copy, Check, Loader2, Zap } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Bot, Send, User, Sparkles, Copy, Check, Loader2, Zap, RotateCcw } from "lucide-react";
 import { ChatMessage, Pengaturan } from "../types";
 
 interface AsistenGuruAIViewProps {
@@ -7,17 +7,42 @@ interface AsistenGuruAIViewProps {
 }
 
 export const AsistenGuruAIView: React.FC<AsistenGuruAIViewProps> = ({ config }) => {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "1",
-      sender: "assistant",
-      text: `Halo ${config.Nama_Guru ? `Bapak/Ibu ${config.Nama_Guru}` : "Bapak/Ibu Guru"}! 👋 Saya adalah EduFutura AI Assistant. Saya siap membantu menyusun instrumen asesmen HOTS, draft komunikasi orang tua, diferensiasi pedagogis Kurikulum Merdeka, hingga narasi capaian rapor siswa. Apa yang ingin kita rancang hari ini?`,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    }
-  ]);
+  const cacheKey = `edufutura_cache_chat_v1_${(config.Nama_Guru || "default").replace(/\s+/g, "_")}`;
+
+  const createWelcomeMessage = (): ChatMessage => ({
+    id: "1",
+    sender: "assistant",
+    text: `Halo ${config.Nama_Guru ? `Bapak/Ibu ${config.Nama_Guru}` : "Bapak/Ibu Guru"}. Saya adalah Asisten Guru EduFutura AI. Saya siap membantu menyusun instrumen asesmen HOTS, draf komunikasi orang tua, diferensiasi pembelajaran Kurikulum Merdeka, hingga narasi capaian rapor siswa. Apa yang ingin Anda rancang hari ini?`,
+    timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+  });
+
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return [createWelcomeMessage()];
+  });
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify(messages.slice(-40)));
+    } catch {}
+  }, [messages, cacheKey]);
+
+  const handleResetChat = () => {
+    const fresh = [createWelcomeMessage()];
+    setMessages(fresh);
+    try {
+      localStorage.removeItem(cacheKey);
+    } catch {}
+  };
 
   const quickPrompts = [
     { label: "Soal HOTS SMP", text: "Buatkan 5 contoh soal HOTS pilihan ganda + kunci jawaban untuk siswa SMP materi berpikir kritis." },
@@ -123,10 +148,24 @@ export const AsistenGuruAIView: React.FC<AsistenGuruAIViewProps> = ({ config }) 
           </div>
         </div>
 
-        {/* Live Status Chip */}
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-[#d8e1e6] dark:border-slate-700 text-[11px] font-medium text-[#51636c] dark:text-slate-300">
-          <span className={`w-2 h-2 rounded-full ${loading ? "bg-amber-500 animate-pulse" : "bg-emerald-500"}`} />
-          <span>{loading ? "Sedang menyusun..." : "Siap membantu"}</span>
+        {/* Live Status & Reset Control */}
+        <div className="flex items-center gap-2">
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-[#d8e1e6] dark:border-slate-700 text-[11px] font-medium text-[#51636c] dark:text-slate-300">
+            <span className={`w-2 h-2 rounded-full ${loading ? "bg-amber-500" : "bg-emerald-500"}`} />
+            <span>{loading ? "Sedang menyusun..." : "Siap membantu"}</span>
+          </div>
+          {messages.length > 1 && (
+            <button
+              type="button"
+              onClick={handleResetChat}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#ecf0f2] dark:bg-slate-800 dark:hover:bg-slate-700 border border-[#d8e1e6] dark:border-slate-700 text-[11px] font-semibold text-[#51636c] dark:text-slate-300 transition-colors cursor-pointer disabled:opacity-50"
+              title="Mulai percakapan baru"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Reset Chat</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -175,24 +214,24 @@ export const AsistenGuruAIView: React.FC<AsistenGuruAIViewProps> = ({ config }) 
                 className={`p-4 rounded-2xl text-xs leading-relaxed space-y-2 relative group shadow-xs transition-colors ${
                   isAsst
                     ? "bg-white dark:bg-[#131824] text-[#1f3038] dark:text-slate-100 border border-[#d8e1e6] dark:border-slate-800"
-                    : "bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium shadow-md shadow-blue-500/20"
+                    : "bg-[#0d7480] dark:bg-teal-600 text-white font-medium"
                 }`}
               >
                 <p className="whitespace-pre-wrap">{m.text}</p>
                 <div className={`flex items-center justify-between pt-1.5 border-t text-[10px] font-mono ${
                   isAsst 
                     ? "border-slate-200/60 dark:border-white/5 text-slate-400 dark:text-slate-400" 
-                    : "border-white/20 text-blue-100"
+                    : "border-white/20 text-teal-50"
                 }`}>
                   <span>{m.timestamp}</span>
                   {isAsst && (
                     <button
                       onClick={() => handleCopy(m.text, m.id)}
-                      className="p-1 text-slate-400 hover:text-cyan-500 dark:hover:text-cyan-400 rounded transition-colors cursor-pointer"
+                      className="p-1 text-slate-400 hover:text-[#0d7480] dark:hover:text-teal-400 rounded transition-colors cursor-pointer"
                       title="Salin Teks Jawaban"
                     >
                       {copiedId === m.id ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
@@ -205,15 +244,15 @@ export const AsistenGuruAIView: React.FC<AsistenGuruAIViewProps> = ({ config }) 
         })}
 
         {loading && (
-          <div className="flex items-center space-x-3 p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-700 dark:text-cyan-300 text-xs w-fit font-mono animate-pulse">
-            <Loader2 className="w-4 h-4 animate-spin text-cyan-500 shrink-0" />
-            <span>[SYNTHESIZING_PEDAGOGICAL_INSIGHT...]</span>
+          <div className="flex items-center space-x-2.5 p-3.5 rounded-2xl bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 text-[#0d7480] dark:text-teal-300 text-xs w-fit font-medium shadow-xs">
+            <Loader2 className="w-4 h-4 animate-spin text-[#0d7480] dark:text-teal-400 shrink-0" />
+            <span>Sedang menyusun jawaban...</span>
           </div>
         )}
       </div>
 
       {/* Input Footer */}
-      <div className="p-3.5 bg-white/90 dark:bg-slate-900/90 border-t border-slate-200/80 dark:border-white/10 shrink-0 backdrop-blur-md">
+      <div className="p-3.5 bg-white/95 dark:bg-[#131824]/95 border-t border-[#d8e1e6] dark:border-slate-800 shrink-0">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -226,12 +265,12 @@ export const AsistenGuruAIView: React.FC<AsistenGuruAIViewProps> = ({ config }) 
             placeholder="Tanyakan analisis capaian siswa, rancangan modul, atau pesan orang tua..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            className="flex-1 px-4 py-2.5 text-xs border rounded-xl bg-slate-50 dark:bg-slate-950 border-slate-300 dark:border-slate-700/80 text-slate-800 dark:text-white outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all placeholder:text-slate-400"
+            className="flex-1 px-4 py-2.5 text-xs border rounded-xl bg-[#f7f9fa] dark:bg-slate-950 border-[#d8e1e6] dark:border-slate-700/80 text-[#1f3038] dark:text-white outline-none focus:border-[#0d7480] focus:ring-2 focus:ring-[#0d7480]/20 transition-colors placeholder:text-slate-400"
           />
           <button
             type="submit"
             disabled={!input.trim() || loading}
-            className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-40 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-sm hover:shadow-cyan-500/30 cursor-pointer transition-all active:scale-95 shrink-0"
+            className="bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-40 text-white px-5 py-2.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5 cursor-pointer transition-colors shrink-0 min-h-[40px]"
           >
             <Send className="w-4 h-4" />
             <span className="hidden sm:inline">Kirim</span>

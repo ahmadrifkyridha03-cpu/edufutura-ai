@@ -276,17 +276,17 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Top Banner: In-App LKPD Builder + External Gemini Option */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 text-white rounded-2xl p-5 md:p-6 shadow-xl border border-indigo-500/30 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      {/* Top Banner */}
+      <div className="glass-card rounded-2xl p-5 md:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="space-y-1.5 max-w-2xl">
-          <div className="inline-flex items-center space-x-2 bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 font-bold px-3 py-1 rounded-full text-[11px] uppercase tracking-wider">
+          <div className="inline-flex items-center space-x-2 bg-teal-50 dark:bg-teal-950/60 text-[#0d7480] dark:text-teal-300 border border-teal-200 dark:border-teal-800/60 font-semibold px-3 py-1 rounded-full text-[11px] uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Generator LKPD Setiap Pertemuan &bull; Standar ISO Athirah</span>
           </div>
-          <h2 className="text-xl md:text-2xl font-black tracking-tight text-white font-display">
+          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[#1f3038] dark:text-white font-display">
             Pembuat LKPD Otomatis Setiap Pertemuan (Pertemuan 1 s.d. {totalPertemuanCount})
           </h2>
-          <p className="text-slate-300 text-xs md:text-sm leading-relaxed">
+          <p className="text-[#51636c] dark:text-slate-300 text-xs md:text-sm leading-relaxed">
             Tersinkronisasi langsung dengan rantai data <strong>Kelas, Mata Pelajaran, Perangkat Ajar (CP/TP/ATP), dan Modul Ajar</strong>. Dilengkapi KOP Resmi Sekolah Islam Athirah, aktivitas <em>Deep Learning (Mindful, Meaningful, Joyful)</em>, dan rubrik <strong>{form.programKhas || "Public Speaking"}</strong>.
           </p>
         </div>
@@ -299,7 +299,7 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
               applySyncData(data, true);
               notifySimpanSuccess("Data LKPD berhasil disinkronkan dari Perangkat Ajar & Modul Ajar!");
             }}
-            className="bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/40 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-2 transition-all cursor-pointer"
+            className="bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/50 dark:hover:bg-teal-900/60 text-[#0d7480] dark:text-teal-300 border border-teal-200 dark:border-teal-800 font-semibold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-2 transition-colors cursor-pointer min-h-[40px]"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Sinkronkan Rantai Data</span>
@@ -520,15 +520,15 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
         {/* Right Preview & Export Card */}
         <div className="flex-1 glass-card rounded-2xl flex flex-col overflow-hidden border border-slate-200 dark:border-white/10 shadow-xl">
           {/* Toolbar */}
-          <div className="p-4 bg-slate-50/80 dark:bg-white/5 border-b border-slate-200 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 bg-[#f7f9fa] dark:bg-slate-900/70 border-b border-[#d8e1e6] dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center flex-wrap gap-1.5">
               <button
                 type="button"
                 onClick={() => setSelectedMeetingFilter(0)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                   selectedMeetingFilter === 0
-                    ? "bg-cyan-600 text-white shadow-sm"
-                    : "bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-300"
+                    ? "bg-[#0d7480] dark:bg-teal-600 text-white"
+                    : "bg-white dark:bg-slate-800 text-[#51636c] dark:text-slate-300 border border-[#d8e1e6] dark:border-slate-700 hover:bg-[#ecf0f2]"
                 }`}
               >
                 Semua ({totalPertemuanCount} Pertemuan)
@@ -538,10 +538,10 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
                   key={mNum}
                   type="button"
                   onClick={() => setSelectedMeetingFilter(mNum)}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                     selectedMeetingFilter === mNum
-                      ? "bg-indigo-600 text-white shadow-sm"
-                      : "bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-300"
+                      ? "bg-[#0d7480] dark:bg-teal-600 text-white"
+                      : "bg-white dark:bg-slate-800 text-[#51636c] dark:text-slate-300 border border-[#d8e1e6] dark:border-slate-700 hover:bg-[#ecf0f2]"
                   }`}
                 >
                   Pertemuan {mNum}
@@ -553,7 +553,7 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
               <button
                 type="button"
                 onClick={handleCopy}
-                className="bg-slate-200 dark:bg-white/10 hover:bg-slate-300 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 cursor-pointer font-mono"
+                className="bg-white dark:bg-slate-800 hover:bg-[#ecf0f2] dark:hover:bg-slate-700 border border-[#d8e1e6] dark:border-slate-700 text-[#1f3038] dark:text-slate-100 px-3 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5 cursor-pointer"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>{copied ? "Tersalin!" : "Salin"}</span>
@@ -561,7 +561,7 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
               <button
                 type="button"
                 onClick={handlePrint}
-                className="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-sm cursor-pointer font-mono"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5 cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 <span>Cetak PDF</span>
@@ -569,7 +569,7 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
               <button
                 type="button"
                 onClick={handleExportWord}
-                className="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-sm cursor-pointer font-mono"
+                className="bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 <span>Word (.DOC)</span>

@@ -24,6 +24,8 @@ import { Sidebar } from "./components/Sidebar";
 import { Header } from "./components/Header";
 import { WelcomeGuideModal } from "./components/WelcomeGuideModal";
 import { ViewLoadingSkeleton } from "./components/ViewLoadingSkeleton";
+import { CommandPaletteModal } from "./components/CommandPaletteModal";
+import { RincianNilaiSiswaModal } from "./components/RincianNilaiSiswaModal";
 
 // Dynamic Code-Splitting for all views to reduce initial bundle size and maximize load speed
 const DashboardView = lazy(() => import("./components/DashboardView").then(m => ({ default: m.DashboardView })));
@@ -123,6 +125,20 @@ export default function App() {
   const [isWelcomeGuideOpen, setIsWelcomeGuideOpen] = useState<boolean>(() => {
     return localStorage.getItem("guru_welcome_guide_seen") !== "true";
   });
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [globalDetailSiswaId, setGlobalDetailSiswaId] = useState<string | null>(null);
+
+  // Global Ctrl+K / Cmd+K shortcut for instant Command Palette toggle (zero animation per design-eng)
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, []);
 
   // Sync dark class on documentElement and body for Tailwind CSS theme switching
   useEffect(() => {
@@ -411,6 +427,7 @@ export default function App() {
           onOpenSettings={() => setActiveTab("pengaturan")}
           onOpenWelcomeGuide={() => setIsWelcomeGuideOpen(true)}
           onOpenSuperadmin={() => setActiveTab("superadmin")}
+          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         />
 
         {/* Workspace Inspection Banner for Superadmin */}
@@ -435,9 +452,9 @@ export default function App() {
           </div>
         )}
 
-        {/* Sub-Header Pill Navigation Bar: Akademik */}
+        {/* Sub-Header Pill Navigation Bar: Akademik (mobile/tablet only — desktop uses persistent Sidebar) */}
         {AKADEMIK_ITEMS.some(item => item.id === activeTab) && (
-          <div className="bg-white dark:bg-[#0d121c] border-b border-[#d8e1e6] dark:border-white/10 px-3 sm:px-5 py-2 flex items-center space-x-2 overflow-x-auto custom-scrollbar shrink-0 select-none">
+          <div className="lg:hidden bg-white dark:bg-[#0d121c] border-b border-[#d8e1e6] dark:border-white/10 px-3 sm:px-5 py-2 flex items-center space-x-2 overflow-x-auto custom-scrollbar shrink-0 select-none">
             <button
               type="button"
               onClick={() => setActiveCategorySheet("akademik")}
@@ -470,9 +487,9 @@ export default function App() {
           </div>
         )}
 
-        {/* Sub-Header Pill Navigation Bar: AI Tools */}
+        {/* Sub-Header Pill Navigation Bar: AI Tools (mobile/tablet only) */}
         {AI_TOOLS_ITEMS.some(item => item.id === activeTab) && (
-          <div className="bg-white dark:bg-[#0d121c] border-b border-[#d8e1e6] dark:border-white/10 px-3 sm:px-5 py-2 flex items-center space-x-2 overflow-x-auto custom-scrollbar shrink-0 select-none">
+          <div className="lg:hidden bg-white dark:bg-[#0d121c] border-b border-[#d8e1e6] dark:border-white/10 px-3 sm:px-5 py-2 flex items-center space-x-2 overflow-x-auto custom-scrollbar shrink-0 select-none">
             <button
               type="button"
               onClick={() => setActiveCategorySheet("ai")}
@@ -505,9 +522,9 @@ export default function App() {
           </div>
         )}
 
-        {/* Sub-Header Pill Navigation Bar: Laporan */}
+        {/* Sub-Header Pill Navigation Bar: Laporan (mobile/tablet only) */}
         {LAPORAN_ITEMS.some(item => item.id === activeTab) && (
-          <div className="bg-white dark:bg-[#0d121c] border-b border-[#d8e1e6] dark:border-white/10 px-3 sm:px-5 py-2 flex items-center space-x-2 overflow-x-auto custom-scrollbar shrink-0 select-none">
+          <div className="lg:hidden bg-white dark:bg-[#0d121c] border-b border-[#d8e1e6] dark:border-white/10 px-3 sm:px-5 py-2 flex items-center space-x-2 overflow-x-auto custom-scrollbar shrink-0 select-none">
             <button
               type="button"
               onClick={() => setActiveCategorySheet("laporan")}
@@ -540,7 +557,7 @@ export default function App() {
           </div>
         )}
 
-        <main id="main-content" className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-8 custom-scrollbar pb-24 lg:pb-10">
+        <main id="main-content" className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-8 custom-scrollbar pb-24 lg:pb-8">
           <Suspense fallback={<ViewLoadingSkeleton />}>
             {activeTab === "dashboard" && (
               <DashboardView
@@ -700,7 +717,7 @@ export default function App() {
 
         {/* Mobile Bottom Navigation Bar */}
         <nav
-          className="fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-[#0d121c]/95 backdrop-blur-md border-t border-[#d8e1e6] dark:border-white/10 z-30 px-2 py-1.5 pb-safe flex items-center justify-around transition-colors select-none"
+          className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-[#0d121c]/95 backdrop-blur-md border-t border-[#d8e1e6] dark:border-white/10 z-30 px-2 py-1.5 pb-safe flex items-center justify-around transition-colors select-none"
           aria-label="Navigasi bawah"
         >
           <button
@@ -776,7 +793,7 @@ export default function App() {
 
         {/* Android Native Bottom Sheet Chooser Modal */}
         {activeCategorySheet && (
-          <div className="fixed inset-0 z-50 flex flex-col justify-end select-none">
+          <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end select-none">
             {/* Dark Backdrop */}
             <div 
               className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity"
@@ -784,7 +801,7 @@ export default function App() {
             />
 
             {/* Bottom Sheet Modal Container */}
-            <div className="relative bg-white dark:bg-[#131824] rounded-t-3xl border-t border-[#d8e1e6] dark:border-slate-800 p-5 shadow-2xl z-10 max-h-[80vh] overflow-y-auto custom-scrollbar animate-in slide-in-from-bottom duration-200 pb-20">
+            <div className="relative bg-white dark:bg-[#131824] rounded-t-3xl border-t border-[#d8e1e6] dark:border-slate-800 p-5 shadow-2xl z-10 max-h-[80vh] overflow-y-auto custom-scrollbar sheet-enter pb-20">
               {/* Top Drag Handle Bar */}
               <div className="w-12 h-1.5 bg-[#d8e1e6] dark:bg-slate-700 rounded-full mx-auto mb-4" />
 
@@ -937,6 +954,28 @@ export default function App() {
         onClose={() => setIsWelcomeGuideOpen(false)}
         onNavigate={(tab) => setActiveTab(tab)}
         teacherName={config.Nama_Guru}
+      />
+
+      {/* Global Command Palette (Ctrl+K) */}
+      <CommandPaletteModal
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        onNavigate={(tab) => setActiveTab(tab)}
+        siswaList={siswaList}
+        onSelectSiswa={(siswaId) => setGlobalDetailSiswaId(siswaId)}
+      />
+
+      {/* Global Student Score Breakdown Modal opened from Command Palette */}
+      <RincianNilaiSiswaModal
+        isOpen={Boolean(globalDetailSiswaId)}
+        onClose={() => setGlobalDetailSiswaId(null)}
+        siswaId={globalDetailSiswaId}
+        siswaList={siswaList}
+        mapelList={mapelList}
+        nilaiList={nilaiList}
+        onNavigateToPenilaian={() => setActiveTab("penilaian")}
+        onNavigateToRaport={() => setActiveTab("raport")}
+        onSelectSiswaId={(newId) => setGlobalDetailSiswaId(newId)}
       />
     </div>
   );

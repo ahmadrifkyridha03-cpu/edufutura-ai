@@ -26,7 +26,7 @@ import {
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { Siswa, Mapel, LogAbsensi, DataNilai, Pengaturan } from "../types";
-import { categorizeJenisPenilaian } from "./InputPenilaianView";
+import { categorizeJenisPenilaian, hitungNilaiAkhirSiswa } from "./InputPenilaianView";
 import { notifyCetakSuccess, notifyCetakError, showToastSuccess } from "../lib/swal";
 
 interface CetakRaportViewProps {
@@ -147,13 +147,12 @@ export const CetakRaportView: React.FC<CetakRaportViewProps> = ({
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return true;
 
-    const year = d.getFullYear();
     const month = d.getMonth() + 1; // 1-12
 
     if (selectedSemester === "ganjil") {
-      return year === 2026 && month >= 7 && month <= 12;
+      return month >= 7 && month <= 12;
     } else if (selectedSemester === "genap") {
-      return year === 2027 && month >= 1 && month <= 6;
+      return month >= 1 && month <= 6;
     }
 
     return true;
@@ -184,42 +183,54 @@ export const CetakRaportView: React.FC<CetakRaportViewProps> = ({
         (g) => g.mapel && g.mapel.trim().toLowerCase() === mapelName.toLowerCase()
       );
 
-      // Sumatif
-      const sumatifItems = gradesForMapel.filter(
-        (g) => categorizeJenisPenilaian(g.jenis) === "sumatif" && g.nilai !== "" && g.nilai !== undefined && !isNaN(Number(g.nilai))
-      );
-      const avgSumatif = sumatifItems.length > 0
-        ? Number((sumatifItems.reduce((a, b) => a + Number(b.nilai), 0) / sumatifItems.length).toFixed(1))
-        : null;
-
-      // UTS
-      const utsItem = gradesForMapel.find(
-        (g) => categorizeJenisPenilaian(g.jenis) === "uts" && g.nilai !== "" && g.nilai !== undefined && !isNaN(Number(g.nilai))
-      );
-      const valUts = utsItem ? Number(utsItem.nilai) : null;
-
-      // UAS
-      const uasItem = gradesForMapel.find(
-        (g) => categorizeJenisPenilaian(g.jenis) === "uas" && g.nilai !== "" && g.nilai !== undefined && !isNaN(Number(g.nilai))
-      );
-      const valUas = uasItem ? Number(uasItem.nilai) : null;
-
-      // Nilai Tambah (Keaktifan, Public Speaking, Tugas Tambahan)
-      const nilaiTambahItems = gradesForMapel.filter(
-        (g) => categorizeJenisPenilaian(g.jenis) === "nilai_tambah" && g.nilai !== "" && g.nilai !== undefined && !isNaN(Number(g.nilai))
-      );
-      const nilaiTambah = nilaiTambahItems.length > 0
-        ? Number(nilaiTambahItems.reduce((a, b) => a + Number(b.nilai), 0).toFixed(1))
-        : 0;
-
-      // Calculate NA based on custom weights + Nilai Tambah (capped at 100)
+      const isStandardWeights = bobotSumatif === 50 && bobotUts === 35 && bobotUas === 15;
+      let avgSumatif: number | null = null;
+      let valUts: number | null = null;
+      let valUas: number | null = null;
       let nilaiAkhir: number | null = null;
-      if (avgSumatif !== null || valUts !== null || valUas !== null || nilaiTambah > 0) {
-        const sPart = (avgSumatif !== null ? avgSumatif : 0) * (bobotSumatif / 100);
-        const uPart = (valUts !== null ? valUts : 0) * (bobotUts / 100);
-        const asPart = (valUas !== null ? valUas : 0) * (bobotUas / 100);
-        const rawAkhir = Number((sPart + uPart + asPart + nilaiTambah).toFixed(1));
-        nilaiAkhir = Math.min(100, rawAkhir);
+
+      if (isStandardWeights) {
+        const calc = hitungNilaiAkhirSiswa(gradesForMapel);
+        avgSumatif = calc.avgSumatif;
+        valUts = calc.valUts;
+        valUas = calc.valUas;
+        nilaiAkhir = calc.nilaiAkhir;
+      } else {
+        // Sumatif
+        const sumatifItems = gradesForMapel.filter(
+          (g) => categorizeJenisPenilaian(g.jenis) === "sumatif" && g.nilai !== "" && g.nilai !== undefined && !isNaN(Number(g.nilai))
+        );
+        avgSumatif = sumatifItems.length > 0
+          ? Number((sumatifItems.reduce((a, b) => a + Number(b.nilai), 0) / sumatifItems.length).toFixed(1))
+          : null;
+
+        // UTS
+        const utsItem = gradesForMapel.find(
+          (g) => categorizeJenisPenilaian(g.jenis) === "uts" && g.nilai !== "" && g.nilai !== undefined && !isNaN(Number(g.nilai))
+        );
+        valUts = utsItem ? Number(utsItem.nilai) : null;
+
+        // UAS
+        const uasItem = gradesForMapel.find(
+          (g) => categorizeJenisPenilaian(g.jenis) === "uas" && g.nilai !== "" && g.nilai !== undefined && !isNaN(Number(g.nilai))
+        );
+        valUas = uasItem ? Number(uasItem.nilai) : null;
+
+        // Nilai Tambah (Keaktifan, Public Speaking, Tugas Tambahan)
+        const nilaiTambahItems = gradesForMapel.filter(
+          (g) => categorizeJenisPenilaian(g.jenis) === "nilai_tambah" && g.nilai !== "" && g.nilai !== undefined && !isNaN(Number(g.nilai))
+        );
+        const nilaiTambah = nilaiTambahItems.length > 0
+          ? Number(nilaiTambahItems.reduce((a, b) => a + Number(b.nilai), 0).toFixed(1))
+          : 0;
+
+        if (avgSumatif !== null || valUts !== null || valUas !== null || nilaiTambah > 0) {
+          const sPart = (avgSumatif !== null ? avgSumatif : 0) * (bobotSumatif / 100);
+          const uPart = (valUts !== null ? valUts : 0) * (bobotUts / 100);
+          const asPart = (valUas !== null ? valUas : 0) * (bobotUas / 100);
+          const rawAkhir = Number((sPart + uPart + asPart + nilaiTambah).toFixed(1));
+          nilaiAkhir = Math.min(100, rawAkhir);
+        }
       }
 
       // Predikat & Capaian Deskripsi Kurikulum Merdeka

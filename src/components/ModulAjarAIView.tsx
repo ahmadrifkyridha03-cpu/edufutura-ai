@@ -19,10 +19,6 @@ import {
   Compass,
   ArrowRight,
   ArrowLeft,
-  Cpu,
-  Terminal,
-  Activity,
-  Zap,
   RefreshCw,
   SlidersHorizontal
 } from "lucide-react";
@@ -91,33 +87,30 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
   const [isManualBabInput, setIsManualBabInput] = useState<boolean>(false);
   const [isSyncActive, setIsSyncActive] = useState<boolean>(false);
 
+  const modulCacheKey = `edufutura_cache_modul_v1_${(config.Nama_Guru || "default").replace(/\s+/g, "_")}`;
+
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
   const [isKopAccordionOpen, setIsKopAccordionOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [telemetryStage, setTelemetryStage] = useState(0);
-  const [generatedHtml, setGeneratedHtml] = useState<string>("");
+  const [generatedHtml, setGeneratedHtml] = useState<string>(() => {
+    try {
+      return localStorage.getItem(modulCacheKey) || "";
+    } catch {
+      return "";
+    }
+  });
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [successMsg, setSuccessMsg] = useState<string>("");
   const [copied, setCopied] = useState(false);
 
-  const telemetryStages = [
-    "ANALYZING_CURRICULUM_STRUCTURE & PEDAGOGY",
-    "SYNTHESIZING_DEEP_LEARNING_DIMENSIONS (Mindful, Meaningful, Joyful)",
-    "COMPOSING_DIFFERENTIATED_LKPD_AND_ASSESSMENT_RUBRICS",
-    "FINALIZING_OFFICIAL_DOCUMENT_AND_SIGNATURE_BLOCKS"
-  ];
-
-  // Telemetry ticker during generation
+  // Simpan hasil Modul Ajar ke cache lokal agar tidak hilang saat berpindah tab
   useEffect(() => {
-    let interval: any;
-    if (loading) {
-      setTelemetryStage(0);
-      interval = setInterval(() => {
-        setTelemetryStage((prev) => (prev + 1) % telemetryStages.length);
-      }, 1400);
-    }
-    return () => clearInterval(interval);
-  }, [loading]);
+    try {
+      if (generatedHtml) {
+        localStorage.setItem(modulCacheKey, generatedHtml);
+      }
+    } catch {}
+  }, [generatedHtml, modulCacheKey]);
 
   // Sync state if config updates
   useEffect(() => {
@@ -480,63 +473,63 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
 
   return (
     <div className="flex flex-col lg:flex-row gap-6 min-h-[85vh]">
-      {/* Left Form Panel: Cyber HUD Stepper */}
-      <div className="w-full lg:w-[460px] glass-card rounded-2xl flex flex-col shrink-0 overflow-hidden border border-slate-200 dark:border-white/10 shadow-xl">
-        {/* Header HUD */}
-        <div className="p-5 bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-950 text-white relative border-b border-indigo-500/20">
+      {/* Left Form Panel: Stepper 3 Tahap */}
+      <div className="w-full lg:w-[460px] glass-card rounded-2xl flex flex-col shrink-0 overflow-hidden shadow-xs">
+        {/* Header Panel */}
+        <div className="p-5 bg-[#f7f9fa] dark:bg-slate-900/80 border-b border-[#d8e1e6] dark:border-slate-800">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2.5">
-              <div className="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center shadow-[0_0_15px_rgba(6,182,212,0.3)]">
-                <Sparkles className="w-5 h-5 text-cyan-300 animate-pulse" />
+              <div className="w-9 h-9 rounded-xl bg-[#0d7480] dark:bg-teal-600 flex items-center justify-center text-white shrink-0">
+                <Wand2 className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="font-extrabold text-base tracking-tight font-display bg-gradient-to-r from-white via-cyan-100 to-indigo-200 bg-clip-text text-transparent">
-                  AI Modul Ajar Generator
+                <h2 className="font-bold text-base tracking-tight font-display text-[#1f3038] dark:text-white">
+                  Penyusun Modul Ajar &amp; LKPD
                 </h2>
-                <p className="text-[11px] text-cyan-300/80 font-mono">
-                  DEEP_LEARNING_PRO &bull; MERDEKA_v2.4
+                <p className="text-[11px] text-[#51636c] dark:text-slate-400">
+                  Formulir ISO 015/017 Athirah &amp; Kurikulum Merdeka
                 </p>
               </div>
             </div>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950/80 text-cyan-300 border border-cyan-700/50">
-              STEP {activeStep}/3
+            <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 text-[#0d7480] dark:text-teal-300 border border-teal-200 dark:border-teal-800 font-semibold tabular-nums">
+              {activeStep}/3
             </span>
           </div>
 
           {/* Stepper Navigation Pills */}
-          <div className="grid grid-cols-3 gap-1.5 mt-4 pt-3 border-t border-white/10">
+          <div className="grid grid-cols-3 gap-1.5 mt-4 p-1 rounded-xl bg-[#ecf0f2] dark:bg-[#0a0d14] border border-[#d8e1e6] dark:border-white/10">
             <button
               type="button"
               onClick={() => setActiveStep(1)}
-              className={`py-1.5 px-2 rounded-lg text-[10px] font-bold font-mono transition-all text-center cursor-pointer ${
+              className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-colors text-center cursor-pointer ${
                 activeStep === 1
-                  ? "bg-cyan-500 text-slate-950 shadow-[0_0_12px_rgba(6,182,212,0.4)]"
-                  : "bg-white/5 text-slate-300 hover:bg-white/10"
+                  ? "bg-white dark:bg-[#1b2232] text-[#0d7480] dark:text-teal-300 shadow-xs"
+                  : "text-[#51636c] dark:text-slate-400 hover:text-[#1f3038] dark:hover:text-slate-200"
               }`}
             >
-              1. Identitas & Format
+              1. Identitas
             </button>
             <button
               type="button"
               onClick={() => setActiveStep(2)}
-              className={`py-1.5 px-2 rounded-lg text-[10px] font-bold font-mono transition-all text-center cursor-pointer ${
+              className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-colors text-center cursor-pointer ${
                 activeStep === 2
-                  ? "bg-cyan-500 text-slate-950 shadow-[0_0_12px_rgba(6,182,212,0.4)]"
-                  : "bg-white/5 text-slate-300 hover:bg-white/10"
+                  ? "bg-white dark:bg-[#1b2232] text-[#0d7480] dark:text-teal-300 shadow-xs"
+                  : "text-[#51636c] dark:text-slate-400 hover:text-[#1f3038] dark:hover:text-slate-200"
               }`}
             >
-              2. Skenario & Model
+              2. Skenario
             </button>
             <button
               type="button"
               onClick={() => setActiveStep(3)}
-              className={`py-1.5 px-2 rounded-lg text-[10px] font-bold font-mono transition-all text-center cursor-pointer ${
+              className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-colors text-center cursor-pointer ${
                 activeStep === 3
-                  ? "bg-cyan-500 text-slate-950 shadow-[0_0_12px_rgba(6,182,212,0.4)]"
-                  : "bg-white/5 text-slate-300 hover:bg-white/10"
+                  ? "bg-white dark:bg-[#1b2232] text-[#0d7480] dark:text-teal-300 shadow-xs"
+                  : "text-[#51636c] dark:text-slate-400 hover:text-[#1f3038] dark:hover:text-slate-200"
               }`}
             >
-              3. Review & Eksekusi
+              3. Eksekusi
             </button>
           </div>
         </div>
@@ -561,13 +554,13 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
           {activeStep === 1 && (
             <div className="space-y-4">
               {/* Section: PILIHAN TEMPLATE MODUL AJAR (2 PILIHAN UTAMA: BAWAAN & SEKOLAH) */}
-              <div className="space-y-3.5 p-4 bg-gradient-to-br from-indigo-50/80 via-slate-50 to-emerald-50/50 dark:from-indigo-950/40 dark:via-slate-900/40 dark:to-emerald-950/30 rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 shadow-sm">
+              <div className="space-y-3.5 p-4 bg-[#f7f9fa] dark:bg-slate-900/50 rounded-xl border border-[#d8e1e6] dark:border-slate-800">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-bold text-indigo-900 dark:text-indigo-200 uppercase tracking-wider flex items-center gap-1.5 font-display">
-                    <FileCheck className="w-4 h-4 text-indigo-600 dark:text-cyan-400" />
+                  <label className="text-[11px] font-bold text-[#1f3038] dark:text-white uppercase tracking-wider flex items-center gap-1.5 font-display">
+                    <FileCheck className="w-4 h-4 text-[#0d7480] dark:text-teal-400" />
                     Pilihan Template Modul Ajar *
                   </label>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-cyan-300 font-semibold border border-indigo-200 dark:border-indigo-700/60">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-[#0d7480] dark:text-teal-300 font-semibold border border-[#d8e1e6] dark:border-slate-700">
                     2 Opsi Template
                   </span>
                 </div>
@@ -587,25 +580,25 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                             : prev.formatOutput
                       }));
                     }}
-                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
+                    className={`p-3 rounded-xl border text-left transition-colors cursor-pointer relative overflow-hidden flex flex-col justify-between ${
                       !isSekolahAthirahFormat
-                        ? "bg-white dark:bg-slate-900 border-cyan-500 ring-2 ring-cyan-500/30 shadow-md"
-                        : "bg-white/50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 hover:border-cyan-400/50"
+                        ? "bg-white dark:bg-slate-900 border-[#0d7480] dark:border-teal-500 ring-2 ring-[#0d7480]/20 dark:ring-teal-500/25"
+                        : "bg-white/70 dark:bg-slate-900/40 border-[#d8e1e6] dark:border-slate-800 hover:border-[#0d7480]/50"
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-[#0d7480] dark:text-teal-300 border border-teal-200 dark:border-teal-800">
                           Standar Nasional
                         </span>
                         {!isSekolahAthirahFormat && (
-                          <CheckCircle2 className="w-4 h-4 text-cyan-500 shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-[#0d7480] dark:text-teal-400 shrink-0" />
                         )}
                       </div>
-                      <h4 className="font-bold text-xs text-slate-900 dark:text-white leading-snug">
+                      <h4 className="font-bold text-xs text-[#1f3038] dark:text-white leading-snug">
                         1. Template Bawaan
                       </h4>
-                      <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                      <p className="text-[10.5px] text-[#51636c] dark:text-slate-400 mt-1 leading-relaxed">
                         Format standar Kemdikbudristek, Deep Learning Pro, Ringkas 1-2 Lembar, & Kemenag/KBC.
                       </p>
                     </div>
@@ -624,26 +617,26 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                         kepemimpinan: prev.kepemimpinan || "Kalla Core Values & Kepemimpinan Athirah: Ikhlas, Cepat, Cerdas, Keras"
                       }));
                     }}
-                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
+                    className={`p-3 rounded-xl border text-left transition-colors cursor-pointer relative overflow-hidden flex flex-col justify-between ${
                       isSekolahAthirahFormat
-                        ? "bg-white dark:bg-slate-900 border-emerald-500 ring-2 ring-emerald-500/30 shadow-md"
-                        : "bg-white/50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 hover:border-emerald-400/50"
+                        ? "bg-white dark:bg-slate-900 border-emerald-600 dark:border-emerald-500 ring-2 ring-emerald-500/20"
+                        : "bg-white/70 dark:bg-slate-900/40 border-[#d8e1e6] dark:border-slate-800 hover:border-emerald-500/50"
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                           ISO 015 &amp; 017
                         </span>
                         {isSekolahAthirahFormat && (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                         )}
                       </div>
-                      <h4 className="font-bold text-xs text-slate-900 dark:text-white leading-snug flex items-center gap-1.5">
+                      <h4 className="font-bold text-xs text-[#1f3038] dark:text-white leading-snug flex items-center gap-1.5">
                         <span>2. Template Sekolah Saya</span>
                       </h4>
-                      <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                      <p className="text-[10.5px] text-[#51636c] dark:text-slate-400 mt-1 leading-relaxed">
                         Formulir Resmi 015 (Format 1 &amp; Format 2) &amp; 017 Sekolah Islam Athirah + Program Khas Public Speaking.
                       </p>
                     </div>
@@ -652,15 +645,15 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
 
                 {/* SUB-OPTIONS JIKA PILIH TEMPLATE BAWAAN */}
                 {!isSekolahAthirahFormat && (
-                  <div className="pt-2 border-t border-indigo-200/60 dark:border-indigo-800/40 space-y-2">
-                    <label className="text-[10.5px] font-semibold text-slate-700 dark:text-slate-300">
+                  <div className="pt-2 border-t border-[#d8e1e6] dark:border-slate-800 space-y-2">
+                    <label className="text-[10.5px] font-semibold text-[#1f3038] dark:text-slate-300">
                       Varian Template Bawaan:
                     </label>
                     <select
                       id="formatOutput"
                       value={form.formatOutput}
                       onChange={handleChange}
-                      className="w-full px-3 py-2 text-xs font-bold border rounded-lg bg-white dark:bg-slate-900 border-indigo-300 dark:border-indigo-700 text-indigo-950 dark:text-cyan-200 outline-none focus:ring-2 focus:ring-cyan-500 font-sans"
+                      className="w-full px-3 py-2 text-xs font-semibold border rounded-lg bg-white dark:bg-slate-900 border-[#d8e1e6] dark:border-slate-700 text-[#1f3038] dark:text-slate-100 outline-none focus:ring-2 focus:ring-[#0d7480] font-sans"
                     >
                       <option value="standar_merdeka">1. Standar Kurikulum Merdeka (Lengkap & Resmi Kemendikbud)</option>
                       <option value="deep_learning">2. Deep Learning Pro (Mindful, Meaningful, Joyful)</option>
@@ -668,7 +661,7 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                       <option value="kemenag_kbc">4. Integrasi Kemenag / KBC (PPRA & Karakter)</option>
                     </select>
 
-                    <div className="text-[10.5px] text-slate-600 dark:text-slate-300 leading-snug bg-white/70 dark:bg-slate-900/60 p-2.5 rounded-lg border border-indigo-100 dark:border-indigo-900">
+                    <div className="text-[10.5px] text-[#51636c] dark:text-slate-300 leading-snug bg-white dark:bg-slate-900/60 p-2.5 rounded-lg border border-[#d8e1e6] dark:border-slate-800">
                       {form.formatOutput === "standar_merdeka" && (
                         <span>Format lengkap Kemdikbudristek: I. Informasi Umum, II. Komponen Inti (Tujuan, Pemahaman Bermakna, Pertanyaan Pemantik, Kegiatan Per Pertemuan, Asesmen), III. Lampiran LKPD & Glosarium.</span>
                       )}
@@ -696,9 +689,9 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                         <button
                           type="button"
                           onClick={() => setForm(prev => ({ ...prev, templateCategory: "sekolah", formatOutput: "sekolah_format1_iso" }))}
-                          className={`px-2.5 py-2 rounded-lg text-[10.5px] font-bold border text-left transition-all cursor-pointer ${
+                          className={`px-2.5 py-2 rounded-lg text-[10.5px] font-bold border text-left transition-colors cursor-pointer ${
                             form.formatOutput !== "sekolah_format2_iso"
-                              ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                              ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
                               : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-emerald-300 dark:border-slate-700"
                           }`}
                         >
@@ -707,9 +700,9 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                         <button
                           type="button"
                           onClick={() => setForm(prev => ({ ...prev, templateCategory: "sekolah", formatOutput: "sekolah_format2_iso" }))}
-                          className={`px-2.5 py-2 rounded-lg text-[10.5px] font-bold border text-left transition-all cursor-pointer ${
+                          className={`px-2.5 py-2 rounded-lg text-[10.5px] font-bold border text-left transition-colors cursor-pointer ${
                             form.formatOutput === "sekolah_format2_iso"
-                              ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                              ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
                               : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-emerald-300 dark:border-slate-700"
                           }`}
                         >
@@ -991,10 +984,10 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                             key={kls}
                             type="button"
                             onClick={() => setForm(prev => ({ ...prev, kelas: kls }))}
-                            className={`text-[9.5px] px-1.5 py-0.5 rounded font-bold transition-all cursor-pointer ${
+                            className={`text-[10px] px-2 py-0.5 rounded font-semibold transition-colors cursor-pointer ${
                               form.kelas === kls
-                                ? "bg-cyan-600 text-white"
-                                : "bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-cyan-500/20"
+                                ? "bg-[#0d7480] dark:bg-teal-600 text-white"
+                                : "bg-[#ecf0f2] dark:bg-slate-800 text-[#1f3038] dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950/40"
                             }`}
                           >
                             {kls}
@@ -1020,10 +1013,10 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                             key={mpl}
                             type="button"
                             onClick={() => setForm(prev => ({ ...prev, mataPelajaran: mpl }))}
-                            className={`text-[9.5px] px-1.5 py-0.5 rounded font-bold transition-all cursor-pointer truncate max-w-[110px] ${
+                            className={`text-[10px] px-2 py-0.5 rounded font-semibold transition-colors cursor-pointer truncate max-w-[110px] ${
                               form.mataPelajaran === mpl
-                                ? "bg-indigo-600 text-white"
-                                : "bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-indigo-500/20"
+                                ? "bg-[#0d7480] dark:bg-teal-600 text-white"
+                                : "bg-[#ecf0f2] dark:bg-slate-800 text-[#1f3038] dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950/40"
                             }`}
                             title={mpl}
                           >
@@ -1039,10 +1032,10 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
               <button
                 type="button"
                 onClick={() => setActiveStep(2)}
-                className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 dark:bg-white/10 dark:hover:bg-white/20 text-white rounded-xl text-xs font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer"
+                className="w-full py-2.5 px-4 bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer min-h-[40px]"
               >
-                <span>Lanjut ke Skenario & Model</span>
-                <ArrowRight className="w-4 h-4 text-cyan-400" />
+                <span>Lanjut ke Skenario &amp; Model</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           )}
@@ -1050,9 +1043,9 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
           {/* STEP 2: PEDAGOGI & SKENARIO */}
           {activeStep === 2 && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-1.5">
-                <p className="text-[11px] font-bold text-cyan-700 dark:text-cyan-400 uppercase tracking-wider font-display">
-                  Topik & Strategi Pembelajaran (1 Bab Penuh)
+              <div className="flex items-center justify-between border-b border-[#d8e1e6] dark:border-white/10 pb-1.5">
+                <p className="text-[11px] font-bold text-[#0d7480] dark:text-teal-400 uppercase tracking-wider font-display">
+                  Topik &amp; Strategi Pembelajaran (1 Bab Penuh)
                 </p>
                 <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
                   {form.mataPelajaran} &bull; {form.kelas}
@@ -1060,23 +1053,25 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
               </div>
 
               {/* Card Status Sinkronisasi Generator Perangkat Ajar */}
-              <div className="p-3 bg-gradient-to-r from-cyan-950/40 via-indigo-950/30 to-blue-950/40 border border-cyan-500/30 rounded-xl flex items-center justify-between gap-3 shadow-sm">
+              <div className="p-3 bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/60 rounded-xl flex items-center justify-between gap-3">
                 <div className="flex items-center space-x-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center shrink-0">
-                    <Sparkles className="w-4 h-4 text-cyan-400 animate-pulse" />
+                  <div className="w-8 h-8 rounded-lg bg-[#0d7480] dark:bg-teal-600 text-white flex items-center justify-center shrink-0">
+                    <Sparkles className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold text-white font-display">
-                        Tersinkron dengan Perangkat Ajar AI
+                      <span className="text-[11px] font-bold text-[#1f3038] dark:text-white font-display">
+                        Sinkron Perangkat Ajar
                       </span>
-                      <span className={`text-[9.5px] font-mono px-2 py-0.5 rounded-full font-bold ${
-                        isSyncActive ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+                      <span className={`text-[9.5px] font-mono px-2 py-0.5 rounded-full font-semibold ${
+                        isSyncActive
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                          : "bg-white dark:bg-slate-800 text-[#0d7480] dark:text-teal-300 border border-[#d8e1e6] dark:border-slate-700"
                       }`}>
-                        {isSyncActive ? "✓ Sinkron Aktif" : "Standar Merdeka"}
+                        {isSyncActive ? "✓ Aktif" : "Standar Merdeka"}
                       </span>
                     </div>
-                    <p className="text-[10px] text-cyan-200/80 truncate">
+                    <p className="text-[10px] text-[#51636c] dark:text-slate-400 truncate">
                       {form.mataPelajaran} &bull; {form.fase} &bull; {daftarBab.length} Bab Teridentifikasi
                     </p>
                   </div>
@@ -1084,11 +1079,11 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                 <button
                   type="button"
                   onClick={handleManualSyncReload}
-                  className="px-2.5 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-[10px] font-mono font-bold flex items-center gap-1 shrink-0 transition-all cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#ecf0f2] dark:bg-slate-800 dark:hover:bg-slate-700 border border-[#d8e1e6] dark:border-slate-700 text-[#0d7480] dark:text-teal-300 text-[10px] font-semibold flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
                   title="Perbarui & sinkronkan ulang dari Generator Perangkat Ajar"
                 >
                   <RefreshCw className="w-3 h-3" />
-                  <span>Sinkronkan Ulang</span>
+                  <span>Sinkronkan</span>
                 </button>
               </div>
 
@@ -1268,7 +1263,7 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                 <button
                   type="button"
                   onClick={() => setActiveStep(1)}
-                  className="flex-1 py-2.5 px-3 bg-slate-200 dark:bg-white/5 hover:bg-slate-300 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold flex items-center justify-center space-x-1 transition-all cursor-pointer"
+                  className="flex-1 py-2.5 px-3 bg-[#ecf0f2] dark:bg-slate-800 hover:bg-[#dfe6ea] dark:hover:bg-slate-700 text-[#1f3038] dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center justify-center space-x-1 transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Kembali</span>
@@ -1276,10 +1271,10 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                 <button
                   type="button"
                   onClick={() => setActiveStep(3)}
-                  className="flex-2 py-2.5 px-4 bg-slate-800 hover:bg-slate-700 dark:bg-white/10 dark:hover:bg-white/20 text-white rounded-xl text-xs font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer"
+                  className="flex-2 py-2.5 px-4 bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer min-h-[40px]"
                 >
-                  <span>Review & Eksekusi</span>
-                  <ArrowRight className="w-4 h-4 text-cyan-400" />
+                  <span>Review &amp; Eksekusi</span>
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -1456,42 +1451,11 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
 
           {/* Multi-Stage AI Progress Stepper during Generation */}
           {loading && (
-            <div className="py-6 space-y-6 max-w-2xl mx-auto w-full">
+            <div className="py-8 max-w-2xl mx-auto w-full">
               <AiProgressStepper
                 overallProgress="Menyusun Modul Ajar Kurikulum Merdeka..."
                 estimatedSeconds={26}
               />
-
-              {/* Document Skeleton Placeholder */}
-              <div className="p-6 rounded-2xl bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 flex flex-col items-center justify-center text-center shadow-xs">
-                <div className="w-72 h-64 rounded-xl bg-[#f7f9fa] dark:bg-slate-900 border border-[#d8e1e6] dark:border-slate-800 relative overflow-hidden flex flex-col justify-between p-4 animate-pulse">
-                  {/* Header Wireframe */}
-                  <div className="space-y-2 opacity-60">
-                    <div className="h-3 w-1/2 bg-[#d8e1e6] dark:bg-slate-700 rounded mx-auto" />
-                    <div className="h-2 w-3/4 bg-[#ecf0f2] dark:bg-slate-800 rounded mx-auto" />
-                    <div className="h-0.5 w-full bg-[#d8e1e6] dark:bg-slate-700 mt-2" />
-                  </div>
-
-                  {/* Body Skeleton */}
-                  <div className="space-y-2 opacity-50">
-                    <div className="h-2 w-full bg-[#d8e1e6] dark:bg-slate-700 rounded" />
-                    <div className="h-2 w-5/6 bg-[#d8e1e6] dark:bg-slate-700 rounded" />
-                    <div className="h-2 w-4/6 bg-[#d8e1e6] dark:bg-slate-700 rounded" />
-                    <div className="h-10 w-full border border-cyan-400/30 rounded" />
-                  </div>
-
-                  {/* Hologram Footer */}
-                  <div className="flex justify-between opacity-70 pt-2 border-t border-cyan-400/20 text-[9px] font-mono text-cyan-700 dark:text-cyan-300">
-                    <span>MODUL_AJAR.HTML</span>
-                    <span>DEEP_LEARNING_3D</span>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center space-x-2 text-xs font-mono text-cyan-800 dark:text-cyan-300">
-                  <Activity className="w-3.5 h-3.5 text-cyan-500 animate-pulse" />
-                  <span className="font-semibold">{telemetryStages[telemetryStage]}</span>
-                </div>
-              </div>
             </div>
           )}
 

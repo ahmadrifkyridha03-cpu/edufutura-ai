@@ -129,7 +129,7 @@ export const RankingSiswaDashboard: React.FC<RankingSiswaDashboardProps> = ({
           nilaiAkhir,
           predikat: calc.predikat,
           keterangan: calc.keterangan,
-          isLulusKkm: nilaiAkhir !== null && nilaiAkhir >= 75,
+          isLulusKkm: nilaiAkhir !== null && nilaiAkhir >= 70,
           hasScore,
           mapelCount: 1
         };
@@ -213,7 +213,7 @@ export const RankingSiswaDashboard: React.FC<RankingSiswaDashboardProps> = ({
             nilaiAkhir: avgAkhir,
             predikat,
             keterangan,
-            isLulusKkm: avgAkhir >= 75,
+            isLulusKkm: avgAkhir >= 70,
             hasScore: true,
             mapelCount: subjectCalculations.length
           };
@@ -353,7 +353,7 @@ export const RankingSiswaDashboard: React.FC<RankingSiswaDashboardProps> = ({
       "Kontribusi UAS": item.hasScore ? item.kontribusiUas : "-",
       "Nilai Akhir": item.nilaiAkhir !== null ? item.nilaiAkhir : "-",
       "Predikat": item.predikat,
-      "Status KKM (75)": item.hasScore ? (item.isLulusKkm ? "Tuntas" : "Remedial") : "Belum Ada Nilai",
+      "Status KKM (70)": item.hasScore ? (item.isLulusKkm ? "Tuntas" : "Remedial") : "Belum Ada Nilai",
       "Keterangan": item.keterangan
     }));
 
@@ -500,7 +500,7 @@ export const RankingSiswaDashboard: React.FC<RankingSiswaDashboardProps> = ({
               <strong>Rumus:</strong> Nilai Akhir = (Rata-rata Sumatif × 0.50) + (Nilai UTS × 0.35) + (Nilai UAS × 0.15)
             </span>
             <span className="text-emerald-600 dark:text-emerald-400 font-bold hidden sm:inline">
-              KKM Standar: 75.0
+              KKM Standar: 70.0
             </span>
           </div>
         </div>
@@ -598,7 +598,7 @@ export const RankingSiswaDashboard: React.FC<RankingSiswaDashboardProps> = ({
         </div>
 
         <div className="p-3 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-200 dark:border-slate-800">
-          <span className="text-[11px] font-bold text-slate-500">Kelulusan KKM (≥ 75)</span>
+          <span className="text-[11px] font-bold text-slate-500">Kelulusan KKM (≥ 70)</span>
           <div className="flex items-baseline space-x-1.5 mt-0.5">
             <span className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
               {cohortStats.totalDinilai > 0 ? `${cohortStats.persenLulusKkm}%` : "-"}

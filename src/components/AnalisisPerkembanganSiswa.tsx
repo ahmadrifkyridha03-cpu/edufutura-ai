@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   TrendingUp,
   TrendingDown,
@@ -60,7 +60,7 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
   const [selectedMultiIds, setSelectedMultiIds] = useState<string[]>([]);
   const [showKkmLine, setShowKkmLine] = useState<boolean>(true);
   const [showClassAvgLine, setShowClassAvgLine] = useState<boolean>(true);
-  const [useSampleIfEmpty, setUseSampleIfEmpty] = useState<boolean>(true);
+  const [useSampleIfEmpty, setUseSampleIfEmpty] = useState<boolean>(false);
 
   // Modal Rincian Nilai State
   const [isDetailModalOpen, setIsDetailModalOpen] = useState<boolean>(false);
@@ -91,7 +91,7 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
   }, [siswaList, selectedKelas]);
 
   // Set default selected student saat filtered list berubah
-  useMemo(() => {
+  useEffect(() => {
     if (filteredSiswaList.length > 0) {
       if (!selectedSiswaId || !filteredSiswaList.some((s) => s.id === selectedSiswaId)) {
         setSelectedSiswaId(filteredSiswaList[0].id);
@@ -100,7 +100,7 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
         setSelectedMultiIds(filteredSiswaList.slice(0, 4).map((s) => s.id));
       }
     }
-  }, [filteredSiswaList]);
+  }, [filteredSiswaList, selectedSiswaId, selectedMultiIds.length]);
 
   // Filter nilai berdasarkan kelas dan mapel (kecualikan poin bonus 'nilai_tambah' dari kurva ujian 0-100)
   const filteredNilai = useMemo(() => {
@@ -255,7 +255,7 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
 
     // Siswa yang memerlukan bimbingan (nilai terendah atau delta negatif)
     const needAttentionList = [...studentTimelineData].filter(
-      (s) => (s.lastScore !== null && s.lastScore < 75) || (s.delta !== null && s.delta < -3)
+      (s) => (s.lastScore !== null && s.lastScore < 70) || (s.delta !== null && s.delta < -3)
     ).sort((a, b) => (a.avgScore || 0) - (b.avgScore || 0));
 
     const needAttention = needAttentionList.length > 0 ? needAttentionList[0] : null;
@@ -320,8 +320,8 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
     return path;
   };
 
-  // Garis referensi KKM (75)
-  const kkmY = getYCoord(75);
+  // Garis referensi KKM (70)
+  const kkmY = getYCoord(70);
 
   const toggleMultiStudent = (id: string) => {
     setSelectedMultiIds((prev) => {
@@ -429,10 +429,10 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
               setDetailModalSiswaId(selectedSiswaId || (filteredSiswaList[0]?.id ?? null));
               setIsDetailModalOpen(true);
             }}
-            className="text-xs font-bold px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-xs transition-transform active:scale-95 cursor-pointer flex items-center space-x-1.5"
+            className="text-xs font-semibold px-3.5 py-2 rounded-xl bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-xs transition-colors cursor-pointer flex items-center space-x-1.5"
             title="Lihat Rincian Nilai Sumatif (50%), UTS (35%), dan UAS (15%)"
           >
-            <Calculator className="w-3.5 h-3.5 text-amber-300" />
+            <Calculator className="w-3.5 h-3.5 text-teal-100" />
             <span>Rincian Nilai Siswa (50%:35%:15%)</span>
           </button>
         </div>
@@ -440,21 +440,65 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
 
       {/* Notice jika menggunakan simulasi kurva */}
       {!hasRealData && useSampleIfEmpty && (
-        <div className="flex items-center justify-between p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 text-xs">
-          <div className="flex items-center space-x-2 text-blue-800 dark:text-blue-200">
-            <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/50 text-xs">
+          <div className="flex items-center space-x-2 text-[#1f3038] dark:text-teal-200">
+            <Sparkles className="w-4 h-4 text-[#0d7480] dark:text-teal-400 shrink-0" />
             <span>
-              <strong>Mode Preview Aktif:</strong> Riwayat penilaian riil masih sedikit. Menampilkan simulasi kurva perkembangan berjenjang (Sumatif 1 &rarr; UAS) untuk melihat cara kerja analisis.
+              <strong>Mode Simulasi Grafik:</strong> Data asesmen riil belum cukup (minimal 2 asesmen). Menampilkan contoh kurva simulasi untuk pratinjau.
             </span>
           </div>
-          {onNavigateToPenilaian && (
+          <div className="flex items-center gap-3 shrink-0">
             <button
-              onClick={onNavigateToPenilaian}
-              className="font-bold underline text-blue-700 dark:text-blue-300 hover:text-blue-800 text-xs shrink-0 ml-3 cursor-pointer"
+              type="button"
+              onClick={() => setUseSampleIfEmpty(false)}
+              className="font-semibold text-[#51636c] dark:text-slate-300 hover:underline text-xs cursor-pointer"
             >
-              Input Nilai Baru &rarr;
+              Sembunyikan Simulasi
             </button>
-          )}
+            {onNavigateToPenilaian && (
+              <button
+                type="button"
+                onClick={onNavigateToPenilaian}
+                className="font-bold text-[#0d7480] dark:text-teal-300 hover:underline text-xs cursor-pointer"
+              >
+                Input Nilai Baru &rarr;
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!hasRealData && !useSampleIfEmpty && (
+        <div className="p-6 rounded-2xl bg-[#f7f9fa] dark:bg-slate-900/60 border border-dashed border-[#d8e1e6] dark:border-slate-700 text-center space-y-3">
+          <div className="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800 text-[#0d7480] dark:text-teal-400 flex items-center justify-center mx-auto">
+            <TrendingUp className="w-5 h-5" />
+          </div>
+          <div className="space-y-1 max-w-md mx-auto">
+            <h4 className="font-display font-bold text-sm text-[#1f3038] dark:text-white">
+              Belum Ada Data Asesmen Cukup untuk Kurva Tren
+            </h4>
+            <p className="text-xs text-[#51636c] dark:text-slate-400 leading-relaxed">
+              Minimal 2 penilaian ujian (misalnya Sumatif 1 &amp; Sumatif 2 atau UTS) dibutuhkan untuk menampilkan lintasan perkembangan nilai siswa secara akurat.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            {onNavigateToPenilaian && (
+              <button
+                type="button"
+                onClick={onNavigateToPenilaian}
+                className="px-4 py-2 rounded-xl bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Input Nilai Sekarang
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setUseSampleIfEmpty(true)}
+              className="px-4 py-2 rounded-xl bg-white hover:bg-[#ecf0f2] dark:bg-slate-800 dark:hover:bg-slate-700 text-[#1f3038] dark:text-slate-200 border border-[#d8e1e6] dark:border-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Lihat Contoh Simulasi Kurva
+            </button>
+          </div>
         </div>
       )}
 
@@ -644,7 +688,7 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
               setDetailModalSiswaId(activeStudentsForChart[0].siswa.id);
               setIsDetailModalOpen(true);
             }}
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow-xs cursor-pointer shrink-0 transition-transform active:scale-95"
+            className="px-4 py-2 rounded-xl bg-[#0d7480] hover:bg-[#0a5d67] dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-xs flex items-center justify-center space-x-1.5 cursor-pointer shrink-0 transition-colors"
           >
             <Calculator className="w-3.5 h-3.5" />
             <span>Lihat Rincian Nilai Siswa &rarr;</span>
@@ -653,6 +697,7 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
       )}
 
       {/* Area Visual Chart SVG */}
+      {assessmentStages.length > 0 && (
       <div className="space-y-3">
         {/* Toggle Garis Referensi & Legend */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -666,7 +711,7 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
               />
               <span className="flex items-center gap-1">
                 <span className="w-3 h-0.5 border-t-2 border-dashed border-amber-500 inline-block" />
-                <span>Garis KKM (75)</span>
+                <span>Garis KKM (70)</span>
               </span>
             </label>
 
@@ -971,13 +1016,13 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
                   </div>
                 )}
                 <div className="pt-0.5">
-                  {hoveredPoint.score >= 75 ? (
+                  {hoveredPoint.score >= 70 ? (
                     <span className="text-[9px] font-bold px-1.5 py-0.5 bg-emerald-900/80 text-emerald-300 rounded-sm">
-                      Lulus Target KKM (&ge;75)
+                      Lulus Target KKM (&ge;70)
                     </span>
                   ) : (
                     <span className="text-[9px] font-bold px-1.5 py-0.5 bg-rose-900/80 text-rose-300 rounded-sm">
-                      Di Bawah Target KKM (&lt;75)
+                      Di Bawah Target KKM (&lt;70)
                     </span>
                   )}
                 </div>
@@ -986,6 +1031,7 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
           )}
         </div>
       </div>
+      )}
 
       {/* Insight & Sorotan Analisis Kelas */}
       {insights && (
@@ -1098,6 +1144,7 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
       )}
 
       {/* Tabel Ringkasan Tren Semua Siswa */}
+      {assessmentStages.length > 0 && (
       <div className="space-y-3 pt-2">
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
@@ -1171,7 +1218,9 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
                       {item.avgScore ?? "-"}
                     </td>
                     <td className="px-3.5 py-2.5 text-center">
-                      {(item.avgScore ?? 0) >= 75 ? (
+                      {item.avgScore === null ? (
+                        <span className="text-slate-400">-</span>
+                      ) : item.avgScore >= 70 ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
                           Tercapai
                         </span>
@@ -1189,7 +1238,7 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
                             setSelectedSiswaId(item.siswa.id);
                             setViewMode("single");
                           }}
-                          className="px-2 py-1 rounded-lg text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer"
+                          className="px-2 py-1 rounded-lg text-[11px] font-bold text-[#0d7480] dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/40 cursor-pointer"
                           title="Lihat Kurva Tren Waktu ke Waktu"
                         >
                           Kurva
@@ -1200,10 +1249,10 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
                             setDetailModalSiswaId(item.siswa.id);
                             setIsDetailModalOpen(true);
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-bold text-[11px] flex items-center space-x-1 cursor-pointer transition-colors shadow-2xs"
+                          className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/50 dark:hover:bg-teal-900/60 text-[#0d7480] dark:text-teal-300 font-bold text-[11px] flex items-center space-x-1 cursor-pointer transition-colors"
                           title="Lihat Rincian Nilai Sumatif (50%), UTS (35%), dan UAS (15%)"
                         >
-                          <Calculator className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                          <Calculator className="w-3 h-3 text-[#0d7480] dark:text-teal-400" />
                           <span>Rincian</span>
                         </button>
                       </div>
@@ -1215,6 +1264,7 @@ export const AnalisisPerkembanganSiswa: React.FC<AnalisisPerkembanganSiswaProps>
           </table>
         </div>
       </div>
+      )}
 
       {/* Modal Rincian Nilai Siswa (Sumatif 50%, UTS 35%, UAS 15%) */}
       <RincianNilaiSiswaModal

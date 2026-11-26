@@ -420,9 +420,8 @@ export const CetakKartuQRView: React.FC<CetakKartuQRViewProps> = ({ siswaList, c
                   </span>
                   <div className="relative rounded-xl">
                     <div className="w-[220px] h-[348px] bg-white text-slate-900 relative rounded-2xl overflow-hidden shadow-2xl border border-slate-300 shrink-0 select-none">
-                      {/* Holographic Header Bar */}
+                      {/* Header Bar */}
                       <div className="h-[64px] bg-gradient-to-r from-blue-950 via-indigo-900 to-blue-900 text-white p-2.5 text-center flex flex-col justify-center relative overflow-hidden">
-                        <div className="absolute inset-0 cyber-shimmer opacity-30" />
                         <p className="text-[9.5px] font-extrabold uppercase leading-tight line-clamp-2 font-display relative z-10 text-cyan-100">
                           {config.Nama_Sekolah || "NAMA SEKOLAH ANDA"}
                         </p>
@@ -431,14 +430,14 @@ export const CetakKartuQRView: React.FC<CetakKartuQRViewProps> = ({ siswaList, c
                         </p>
                       </div>
 
-                      {/* Header Badge & Hologram Seal */}
+                      {/* Header Badge */}
                       <div className="flex items-center justify-between px-3 mt-2">
                         <p className="font-black text-blue-950 text-xs tracking-tight font-display">
                           KARTU PELAJAR
                         </p>
-                        <div className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-cyan-100 border border-cyan-300 text-[6.5px] font-mono text-cyan-900 font-bold">
-                          <Sparkles className="w-2 h-2 text-cyan-600" />
-                          <span>SMART_ID</span>
+                        <div className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-[6.5px] font-mono text-teal-900 font-bold">
+                          <Sparkles className="w-2 h-2 text-[#0d7480]" />
+                          <span>KARTU RESMI</span>
                         </div>
                       </div>
                       <div className="w-11/12 mx-auto h-[1.5px] bg-gradient-to-r from-transparent via-cyan-500 to-transparent my-1" />
@@ -524,13 +523,13 @@ export const CetakKartuQRView: React.FC<CetakKartuQRViewProps> = ({ siswaList, c
             </div>
           </div>
         ) : (
-          <div className="text-center py-16 text-slate-400 text-xs border-2 border-dashed border-slate-200 dark:border-white/10 rounded-2xl bg-white/20 dark:bg-white/5">
-            <IdCard className="w-12 h-12 text-slate-400 dark:text-slate-600 mx-auto mb-3 animate-pulse" />
-            <p className="font-bold text-slate-600 dark:text-slate-300 text-sm">
+          <div className="text-center py-16 text-slate-400 text-xs border-2 border-dashed border-[#d8e1e6] dark:border-white/10 rounded-2xl bg-white dark:bg-[#131824]">
+            <IdCard className="w-12 h-12 text-[#0d7480] dark:text-teal-400 mx-auto mb-3 opacity-70" />
+            <p className="font-bold text-[#1f3038] dark:text-slate-200 text-sm">
               Belum Ada Kelas yang Dipilih
             </p>
-            <p className="text-xs text-slate-400 mt-1">
-              Pilih kelas di dropdown pojok kanan atas untuk melihat pratinjau kartu 3D interaktif.
+            <p className="text-xs text-[#51636c] dark:text-slate-400 mt-1">
+              Pilih kelas pada dropdown di atas untuk melihat pratinjau kartu pelajar &amp; kode QR siswa.
             </p>
           </div>
         )}

@@ -15,7 +15,6 @@ import {
   Printer,
   Settings,
   GraduationCap,
-  Trash2,
   X,
   FileCheck,
   Award,
@@ -100,8 +99,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       group: "Laporan & Sistem",
       items: [
         { id: "laporan", label: "Pusat Laporan PDF", icon: Printer },
-        { id: "pengaturan", label: "Pengaturan & Profil", icon: Settings },
-        { id: "resetdb", label: "Hapus Isi Database", icon: Trash2, dangerous: true }
+        { id: "pengaturan", label: "Pengaturan & Profil", icon: Settings }
       ]
     }
   ];
@@ -110,7 +108,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 bg-slate-950/60 z-40 backdrop-blur-xs transition-opacity"
+          className="fixed inset-0 bg-slate-950/60 z-40 backdrop-blur-xs transition-opacity lg:hidden"
           onClick={() => setIsOpen(false)}
           aria-hidden="true"
         />
@@ -118,8 +116,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <aside
         aria-label="Navigasi utama"
-        className={`fixed top-0 bottom-0 left-0 z-50 w-72 bg-white dark:bg-[#0d121c] text-[#1f3038] dark:text-[#e9edf3] flex flex-col border-r border-[#d8e1e6] dark:border-white/10 shadow-xl transition-transform duration-200 ease-out ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
+        className={`fixed lg:sticky top-0 bottom-0 left-0 lg:h-screen z-50 lg:z-20 w-72 shrink-0 bg-white dark:bg-[#0d121c] text-[#1f3038] dark:text-[#e9edf3] flex flex-col border-r border-[#d8e1e6] dark:border-white/10 shadow-xl lg:shadow-none transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+          isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
         {/* Brand Header */}
@@ -140,7 +138,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <button
             type="button"
-            className="text-[#51636c] dark:text-slate-400 hover:text-[#1f3038] dark:hover:text-white hover:bg-[#ecf0f2] dark:hover:bg-white/10 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors cursor-pointer"
+            className="lg:hidden text-[#51636c] dark:text-slate-400 hover:text-[#1f3038] dark:hover:text-white hover:bg-[#ecf0f2] dark:hover:bg-white/10 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors cursor-pointer"
             onClick={() => setIsOpen(false)}
             aria-label="Tutup menu navigasi"
           >

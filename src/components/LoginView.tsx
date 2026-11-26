@@ -29,8 +29,7 @@ import {
   loginWithGoogle, 
   loginAsGuest, 
   sendResetPassword,
-  loginAsSuperAdmin,
-  DEFAULT_SUPERADMIN_PASSKEY
+  loginAsSuperAdmin
 } from "../lib/firebase";
 import { GuruUser } from "../types";
 
@@ -236,8 +235,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
     }
   };
 
-  // 6. Handle Login Superadmin (Mendukung Passkey Mandiri & Firebase)
+  // 6. Handle Login Superadmin (Wajib via Firebase Auth: Google atau Email resmi)
   const runSuperadminLogin = async (method: "google" | "email") => {
+    if (method === "email" && (!superadminEmail.trim() || !superadminKey.trim())) {
+      setErrorMsg("Mohon masukkan Email dan Password akun Superadmin.");
+      return;
+    }
+
     setLoading(true);
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -258,46 +262,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
   const handleSuperadminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!superadminKey.trim()) {
-      setErrorMsg("Mohon masukkan Master Passkey Superadmin.");
-      return;
-    }
-    setLoading(true);
-    setErrorMsg(null);
-    setSuccessMsg(null);
-
-    try {
-      let user: GuruUser;
-      if (superadminEmail.trim()) {
-        try {
-          user = await loginAsSuperAdmin("email", superadminEmail, superadminKey);
-        } catch {
-          // Fallback ke master passkey lokal jika akun email belum dibuat di Firebase
-          user = await loginAsSuperAdmin(superadminKey);
-        }
-      } else {
-        user = await loginAsSuperAdmin(superadminKey);
-      }
-
-      setSuccessMsg(`Otoritas Superadmin Diterima! Selamat datang, ${user.displayName}`);
-      setTimeout(() => {
-        onLoginSuccess(user);
-      }, 500);
-    } catch (err: any) {
-      console.error("Superadmin login error:", err);
-      // Jika passkey cocok dengan default, izinkan akses mode mandiri
-      if (superadminKey.trim() === DEFAULT_SUPERADMIN_PASSKEY || superadminKey.trim() === "admin123") {
-        try {
-          const fallbackUser = await loginAsSuperAdmin(superadminKey.trim());
-          setSuccessMsg(`Otoritas Superadmin Diterima (Mode Mandiri)! Selamat datang`);
-          setTimeout(() => onLoginSuccess(fallbackUser), 500);
-          return;
-        } catch {}
-      }
-      setErrorMsg(err?.message || "Passkey Superadmin tidak valid!");
-    } finally {
-      setLoading(false);
-    }
+    await runSuperadminLogin("email");
   };
 
   return (
@@ -419,7 +384,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
               type="button"
               onClick={handleGoogleLogin}
               disabled={loading}
-              className="w-full py-3 px-4 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 border border-slate-300 dark:border-white/10 text-slate-800 dark:text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all flex items-center justify-center space-x-3 cursor-pointer active:scale-98 disabled:opacity-50"
+              className="w-full py-3 px-4 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 border border-slate-300 dark:border-white/10 text-slate-800 dark:text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-colors flex items-center justify-center space-x-3 cursor-pointer disabled:opacity-50"
             >
               {/* Google Multicolor 'G' Icon */}
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
@@ -708,40 +673,51 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
+              <div className="space-y-3">
+                <div className="space-y-1">
                   <label className="block text-[11px] font-semibold text-[#1f3038] dark:text-slate-300 uppercase tracking-wider">
-                    Passkey Superadmin *
+                    Email Superadmin *
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setSuperadminKey(DEFAULT_SUPERADMIN_PASSKEY)}
-                    className="text-[11px] text-amber-700 dark:text-amber-400 hover:underline font-mono font-semibold cursor-pointer"
-                    title="Gunakan passkey bawaan"
-                  >
-                    Isi Cepat: {DEFAULT_SUPERADMIN_PASSKEY}
-                  </button>
-                </div>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-amber-600 dark:text-amber-400">
-                    <ShieldAlert className="w-4 h-4" />
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#51636c] dark:text-slate-400">
+                      <Mail className="w-4 h-4" />
+                    </div>
+                    <input
+                      type="email"
+                      required
+                      value={superadminEmail}
+                      onChange={(e) => setSuperadminEmail(e.target.value)}
+                      placeholder="superadmin@sekolah.sch.id"
+                      className="w-full pl-9 pr-3 py-2.5 bg-[#f7f9fa] dark:bg-slate-950/70 border border-[#d8e1e6] dark:border-slate-700 rounded-xl text-[#1f3038] dark:text-white placeholder-slate-400 text-xs outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-500/20"
+                    />
                   </div>
-                  <input
-                    type={showSuperadminKey ? "text" : "password"}
-                    required
-                    value={superadminKey}
-                    onChange={(e) => setSuperadminKey(e.target.value)}
-                    placeholder={`Masukkan Passkey (${DEFAULT_SUPERADMIN_PASSKEY})`}
-                    className="w-full pl-9 pr-10 py-2.5 bg-[#f7f9fa] dark:bg-slate-950/70 border border-amber-300 dark:border-amber-700/60 rounded-xl text-[#1f3038] dark:text-white placeholder-slate-400 text-xs font-mono font-semibold outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-500/20"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowSuperadminKey(!showSuperadminKey)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#51636c] hover:text-amber-700 dark:text-slate-400 dark:hover:text-amber-400 cursor-pointer"
-                    aria-label={showSuperadminKey ? "Sembunyikan passkey" : "Lihat passkey"}
-                  >
-                    {showSuperadminKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
-                  </button>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-semibold text-[#1f3038] dark:text-slate-300 uppercase tracking-wider">
+                    Password Akun *
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-amber-600 dark:text-amber-400">
+                      <ShieldAlert className="w-4 h-4" />
+                    </div>
+                    <input
+                      type={showSuperadminKey ? "text" : "password"}
+                      required
+                      value={superadminKey}
+                      onChange={(e) => setSuperadminKey(e.target.value)}
+                      placeholder="Masukkan password akun Superadmin"
+                      className="w-full pl-9 pr-10 py-2.5 bg-[#f7f9fa] dark:bg-slate-950/70 border border-amber-300 dark:border-amber-700/60 rounded-xl text-[#1f3038] dark:text-white placeholder-slate-400 text-xs outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-500/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowSuperadminKey(!showSuperadminKey)}
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#51636c] hover:text-amber-700 dark:text-slate-400 dark:hover:text-amber-400 cursor-pointer"
+                      aria-label={showSuperadminKey ? "Sembunyikan password" : "Lihat password"}
+                    >
+                      {showSuperadminKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -765,7 +741,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
               <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-[#51636c] dark:text-slate-400 pt-2">
                 <div className="flex-1 h-px bg-[#d8e1e6] dark:bg-slate-800" />
-                <span>atau jika menghubungkan Firebase Cloud</span>
+                <span>atau masuk dengan Google resmi</span>
                 <div className="flex-1 h-px bg-[#d8e1e6] dark:bg-slate-800" />
               </div>
 
@@ -808,7 +784,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
       {/* MODAL LUPA PASSWORD */}
       {isForgotModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-          <div className="bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+          <div className="bg-white dark:bg-[#131824] border border-[#d8e1e6] dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 modal-enter">
             <div className="flex items-center justify-between pb-2 border-b border-[#d8e1e6] dark:border-slate-800">
               <div className="flex items-center space-x-2">
                 <KeyRound className="w-5 h-5 text-[#0d7480] dark:text-teal-400" />

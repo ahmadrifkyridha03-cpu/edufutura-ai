@@ -66,23 +66,22 @@ export const PusatLaporanView: React.FC<PusatLaporanViewProps> = ({
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return true;
 
-    const year = d.getFullYear();
     const month = d.getMonth() + 1; // 1-12
 
     if (sem === "ganjil") {
-      // Juli - Desember 2026
-      return year === 2026 && month >= 7 && month <= 12;
+      // Semester Ganjil: Juli - Desember (lintas tahun ajaran)
+      return month >= 7 && month <= 12;
     } else if (sem === "genap") {
-      // Januari - Juni 2027
-      return year === 2027 && month >= 1 && month <= 6;
+      // Semester Genap: Januari - Juni (lintas tahun ajaran)
+      return month >= 1 && month <= 6;
     }
 
     return true;
   };
 
   const getSemesterLabel = (sem: "semua" | "ganjil" | "genap") => {
-    if (sem === "ganjil") return "SEMESTER GANJIL TA 2026/2027 (JULI - DESEMBER 2026)";
-    if (sem === "genap") return "SEMESTER GENAP TA 2026/2027 (JANUARI - JUNI 2027)";
+    if (sem === "ganjil") return "SEMESTER GANJIL (JULI – DESEMBER)";
+    if (sem === "genap") return "SEMESTER GENAP (JANUARI – JUNI)";
     return "SEMUA PERIODE";
   };
 

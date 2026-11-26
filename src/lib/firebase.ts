@@ -510,19 +510,6 @@ export async function getTeacherProfile(userId: string): Promise<GuruUser | null
 //    Sangat cocok untuk penggunaan mandiri tanpa perlu menghubungkan backend Firebase.
 // 2. Mode Cloud: Login menggunakan Google atau Email terverifikasi via Firebase Auth.
 // ============================================================================
-export const DEFAULT_SUPERADMIN_PASSKEY = "superadmin2026";
-
-export function getSuperAdminPasskey(): string {
-  if (typeof window === "undefined") return DEFAULT_SUPERADMIN_PASSKEY;
-  return localStorage.getItem("edadmin_superadmin_passkey") || DEFAULT_SUPERADMIN_PASSKEY;
-}
-
-export function setSuperAdminPasskey(newKey: string): void {
-  if (typeof window !== "undefined") {
-    localStorage.setItem("edadmin_superadmin_passkey", newKey);
-  }
-}
-
 const SUPERADMIN_EMAILS = [
   "ahmadrifkyridha@gmail.com",
   "superadmin@edufutura.ai",
@@ -540,17 +527,15 @@ function resolveRole(firebaseUser: FirebaseUser, profile: GuruUser | null): "sup
 }
 
 /**
- * Login Superadmin:
- * - Jika dipanggil dengan "google" -> autentikasi via Google Auth.
- * - Jika dipanggil dengan "email" -> autentikasi via Email & Password Firebase.
- * - Jika dipanggil dengan Passkey string -> mode mandiri lokal (default: "superadmin2026" / "admin123").
+ * Login Superadmin wajib melalui Firebase Authentication ("google" atau "email")
+ * dan diverifikasi terhadap peran Superadmin serta Firestore Security Rules.
  */
 export async function loginAsSuperAdmin(
-  methodOrPasskey: string, 
+  method: "google" | "email" | string, 
   nameOrEmail?: string, 
   pass?: string
 ): Promise<GuruUser> {
-  if (methodOrPasskey === "google") {
+  if (method === "google") {
     const user = await loginWithGoogle();
     if (user.role !== "superadmin") {
       await logoutUser();
@@ -559,7 +544,7 @@ export async function loginAsSuperAdmin(
     return user;
   }
 
-  if (methodOrPasskey === "email") {
+  if (method === "email") {
     const user = await loginWithEmail(nameOrEmail || "", pass || "");
     if (user.role !== "superadmin") {
       await logoutUser();
@@ -568,33 +553,7 @@ export async function loginAsSuperAdmin(
     return user;
   }
 
-  // Mode Standalone Local Passkey (Tanpa Firebase)
-  const currentKey = getSuperAdminPasskey();
-  const validKeys = [currentKey, "superadmin2026", "admin123"];
-  if (!validKeys.includes(methodOrPasskey.trim())) {
-    throw new Error("Master Passkey Superadmin tidak valid! Gunakan passkey bawaan 'superadmin2026'.");
-  }
-
-  const superAdminUser: GuruUser = {
-    uid: "superadmin_master",
-    email: "superadmin@edufutura.ai",
-    displayName: nameOrEmail?.trim() || "Super Administrator (Master HQ)",
-    photoURL: null,
-    nip: "19880101-SUPERADMIN",
-    sekolah: "EDUFUTURA AI KEMENTERIAN / MASTER HQ",
-    mapelUtama: "Super Administrator / Seluruh Akses",
-    isGuest: false,
-    role: "superadmin",
-    createdAt: Date.now()
-  };
-
-  if (typeof window !== "undefined") {
-    localStorage.setItem("edadmin_superadmin_user", JSON.stringify(superAdminUser));
-    localStorage.setItem("edadmin_active_uid", "superadmin_master");
-  }
-
-  setActiveUserId("superadmin_master");
-  return superAdminUser;
+  throw new Error("Akses Superadmin wajib melalui akun Google atau Email resmi yang terverifikasi di Firebase Auth.");
 }
 
 export async function getAllRegisteredTeachers(): Promise<GuruUser[]> {
@@ -785,22 +744,12 @@ export async function sendResetPassword(email: string): Promise<void> {
 }
 
 export function subscribeAuthUser(callback: (user: GuruUser | null) => void): () => void {
-  // 1. Cek sesi aktif Superadmin Mode Standalone (Offline / Tanpa Firebase)
-  if (typeof window !== "undefined") {
-    const superAdminRaw = localStorage.getItem("edadmin_superadmin_user");
-    if (superAdminRaw) {
-      try {
-        const superAdmin = JSON.parse(superAdminRaw) as GuruUser;
-        if (superAdmin && superAdmin.role === "superadmin") {
-          setActiveUserId(superAdmin.uid);
-          callback(superAdmin);
-          return () => {};
-        }
-      } catch {}
-    }
+  // Bersihkan sesi passkey lokal lawas bila ada (wajib login via Firebase Auth)
+  if (typeof window !== "undefined" && localStorage.getItem("edadmin_superadmin_user")) {
+    localStorage.removeItem("edadmin_superadmin_user");
   }
 
-  // 2. Mode tamu (data hanya di perangkat ini)
+  // Mode tamu (data hanya di perangkat ini)
   if (typeof window !== "undefined") {
     const guestRaw = localStorage.getItem("edadmin_guest_user");
     if (guestRaw) {

@@ -90,11 +90,11 @@ export const AiProgressStepper: React.FC<AiProgressStepperProps> = ({
         </div>
       </div>
 
-      {/* Progress Bar */}
+      {/* Progress Bar (GPU-accelerated scaleX per emil-design-eng) */}
       <div className="w-full bg-[#ecf0f2] dark:bg-slate-800 rounded-full h-2 overflow-hidden relative">
         <div
-          className="h-full bg-[#0d7480] dark:bg-teal-500 transition-all duration-700 ease-out rounded-full"
-          style={{ width: `${percentage}%` }}
+          className="h-full w-full bg-[#0d7480] dark:bg-teal-500 origin-left transition-transform duration-300 ease-out rounded-full"
+          style={{ transform: `scaleX(${Math.max(0.02, percentage / 100)})` }}
         />
       </div>
 

@@ -31,8 +31,7 @@ import {
   updateTeacherRole, 
   deleteTeacherProfile,
   setActiveUserId,
-  getActiveUserId,
-  getSuperAdminPasskey
+  getActiveUserId
 } from "../lib/firebase";
 
 interface SuperadminViewProps {
@@ -614,9 +613,9 @@ export const SuperadminView: React.FC<SuperadminViewProps> = ({
                 </span>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-white/10 flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400 font-medium">Master Passkey Lokal:</span>
-                <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
-                  {getSuperAdminPasskey()}
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Metode Autentikasi:</span>
+                <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                  Firebase Auth Terverifikasi
                 </span>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-white/10 flex items-center justify-between">

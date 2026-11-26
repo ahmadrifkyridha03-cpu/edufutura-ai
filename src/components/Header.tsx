@@ -12,7 +12,8 @@ import {
   CheckCircle2,
   School,
   BookOpen,
-  Crown
+  Crown,
+  Search
 } from "lucide-react";
 import { Pengaturan, GuruUser } from "../types";
 
@@ -29,6 +30,7 @@ interface HeaderProps {
   onOpenSettings?: () => void;
   onOpenWelcomeGuide?: () => void;
   onOpenSuperadmin?: () => void;
+  onOpenCommandPalette?: () => void;
 }
 
 const TAB_TITLES: Record<string, string> = {
@@ -65,7 +67,8 @@ export const Header: React.FC<HeaderProps> = ({
   onLogout,
   onOpenSettings,
   onOpenWelcomeGuide,
-  onOpenSuperadmin
+  onOpenSuperadmin,
+  onOpenCommandPalette
 }) => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
@@ -86,12 +89,12 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="sticky top-0 h-16 bg-white/95 dark:bg-[#0d121c]/95 backdrop-blur-md border-b border-[#d8e1e6] dark:border-white/10 flex items-center justify-between px-3 sm:px-5 lg:px-6 shrink-0 z-30 transition-colors">
-      {/* Left: Drawer trigger + Brand & Active Page Title */}
+      {/* Left: Mobile Drawer trigger + Brand (mobile) & Active Page Title */}
       <div className="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="min-w-[44px] min-h-[44px] rounded-lg text-[#1f3038] dark:text-slate-200 hover:bg-[#ecf0f2] dark:hover:bg-white/10 active:scale-[0.97] transition-all flex items-center justify-center shrink-0 cursor-pointer"
+          className="lg:hidden min-w-[44px] min-h-[44px] rounded-lg text-[#1f3038] dark:text-slate-200 hover:bg-[#ecf0f2] dark:hover:bg-white/10 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
           aria-label="Buka menu navigasi"
           title="Buka menu navigasi"
         >
@@ -99,18 +102,24 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
 
         <div className="flex items-center space-x-2.5 min-w-0">
-          <div className="w-9 h-9 bg-[#0d7480] dark:bg-teal-600 rounded-lg flex items-center justify-center text-white shrink-0">
+          <div className="lg:hidden w-9 h-9 bg-[#0d7480] dark:bg-teal-600 rounded-lg flex items-center justify-center text-white shrink-0">
             <GraduationCap className="w-5 h-5" />
           </div>
 
           <div className="flex flex-col min-w-0 leading-tight justify-center">
-            <span className="font-display font-bold text-sm sm:text-base tracking-tight text-[#1f3038] dark:text-[#e9edf3] whitespace-nowrap">
+            <span className="lg:hidden font-display font-bold text-sm sm:text-base tracking-tight text-[#1f3038] dark:text-[#e9edf3] whitespace-nowrap">
               EduFutura AI
             </span>
-            <span className="text-xs text-[#51636c] dark:text-slate-400 font-medium truncate max-w-[150px] sm:max-w-xs">
+            <h2 className="hidden lg:block font-display font-bold text-base text-[#1f3038] dark:text-[#e9edf3] truncate">
+              {TAB_TITLES[activeTab] || "Dashboard"}
+            </h2>
+            <span className="lg:hidden text-xs text-[#51636c] dark:text-slate-400 font-medium truncate max-w-[150px] sm:max-w-xs">
               {activeTab !== "dashboard" && TAB_TITLES[activeTab]
                 ? TAB_TITLES[activeTab]
                 : sekolah}
+            </span>
+            <span className="hidden lg:block text-[11px] text-[#51636c] dark:text-slate-400 truncate max-w-xs">
+              {sekolah}
             </span>
           </div>
         </div>
@@ -118,6 +127,21 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Right Controls */}
       <div className="flex items-center space-x-2 shrink-0 ml-2">
+        {onOpenCommandPalette && (
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            className="inline-flex items-center space-x-2 px-2.5 sm:px-3 min-h-[38px] rounded-lg bg-[#f7f9fa] hover:bg-[#ecf0f2] dark:bg-white/5 dark:hover:bg-white/10 text-[#51636c] dark:text-slate-300 border border-[#d8e1e6] dark:border-white/10 transition-colors text-xs cursor-pointer shrink-0"
+            title="Cari cepat menu atau siswa (Ctrl+K)"
+            aria-label="Cari cepat menu atau siswa"
+          >
+            <Search className="w-3.5 h-3.5 text-[#0d7480] dark:text-teal-400" />
+            <span className="hidden md:inline font-medium">Cari menu atau siswa...</span>
+            <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-[#d8e1e6] dark:border-slate-700 font-mono text-[10px] text-[#51636c] dark:text-slate-400">
+              Ctrl K
+            </kbd>
+          </button>
+        )}
         {/* Calm Sync Status Pill */}
         <div
           className={`hidden md:inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
@@ -234,7 +258,7 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           {isProfileOpen && (
-            <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 bg-white dark:bg-[#131824] rounded-xl border border-[#d8e1e6] dark:border-white/12 p-4 shadow-xl z-50 animate-enter">
+            <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 bg-white dark:bg-[#131824] rounded-xl border border-[#d8e1e6] dark:border-white/12 p-4 shadow-xl z-50 popover-enter">
               <div className="flex items-center space-x-3 pb-3 border-b border-[#d8e1e6] dark:border-white/10">
                 {currentUser?.photoURL ? (
                   <img
