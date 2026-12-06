@@ -263,6 +263,12 @@ Peserta didik mampu merumuskan pertanyaan, mengumpulkan, menyajikan, dan mengana
   const pertemuanGenap = pertemuanPerMinggu > 0 ? totGenapEff * pertemuanPerMinggu : 0;
   const totalPertemuanTahunan = pertemuanGanjil + pertemuanGenap;
 
+  // Sinkronkan Alokasi Waktu Total otomatis setiap kali RME, JP/Minggu, atau Roster berubah
+  useEffect(() => {
+    const autoTotalJpText = `${totalJpCalculated} JP / Tahun (${jpGanjil} JP Sem 1, ${jpGenap} JP Sem 2)`;
+    setFormData((prev) => (prev.totalJp === autoTotalJpText ? prev : { ...prev, totalJp: autoTotalJpText }));
+  }, [totalJpCalculated, jpGanjil, jpGenap]);
+
   const handleAddCustomRosterSlot = () => {
     const slot: RosterSlot = {
       id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
