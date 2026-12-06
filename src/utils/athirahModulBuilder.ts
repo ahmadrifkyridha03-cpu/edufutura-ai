@@ -36,6 +36,9 @@ export interface AthirahModulInput {
   programKhas?: string;
   kepemimpinan?: string;
   spiritualisasi?: string;
+  polaJpPerPertemuan?: number[];
+  hariPertemuanList?: string[];
+  rosterRingkasan?: string;
 }
 
 /**
@@ -145,7 +148,9 @@ function parseMeetingTiming(
   waktu: string = "4 x 45 JP",
   jumlahPertemuan: number = 2,
   jenjang?: string,
-  jpPerPertemuanInput?: number
+  jpPerPertemuanInput?: number,
+  polaJpPerPertemuan?: number[],
+  meetingNumber?: number
 ): MeetingTiming {
   const safeMeetings = Math.max(1, jumlahPertemuan);
   const w = String(waktu || "");
@@ -161,7 +166,22 @@ function parseMeetingTiming(
     ? 40
     : 45;
 
-  let jpPerPertemuan = Number(jpPerPertemuanInput) || 0;
+  let jpPerPertemuan = 0;
+  if (
+    Array.isArray(polaJpPerPertemuan) &&
+    polaJpPerPertemuan.length > 0 &&
+    typeof meetingNumber === "number" &&
+    meetingNumber >= 1
+  ) {
+    const slotJp = Number(polaJpPerPertemuan[(meetingNumber - 1) % polaJpPerPertemuan.length]);
+    if (Number.isFinite(slotJp) && slotJp > 0) {
+      jpPerPertemuan = Math.min(8, Math.round(slotJp));
+    }
+  }
+
+  if (!jpPerPertemuan) {
+    jpPerPertemuan = Number(jpPerPertemuanInput) || 0;
+  }
   if (!jpPerPertemuan) {
     // Pola seperti "12 JP (4 Pertemuan × 3 JP @ 40 Menit)"
     const perMeetMatch = w.match(/[×x]\s*(\d+)\s*JP/i);
@@ -418,7 +438,6 @@ export function buildPerMeetingLkpdHtml(
     .filter((line) => line.length >= 10);
   const waktu = formData.waktu || "4 x 45 JP";
   const totalPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
-  const timing = parseMeetingTiming(waktu, totalPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const isAthirah =
     formData.formatOutput === "sekolah_format1_iso" ||
     formData.formatOutput === "sekolah_format2_iso" ||
@@ -434,6 +453,18 @@ export function buildPerMeetingLkpdHtml(
   const endP = options?.selectedMeeting && options.selectedMeeting >= 1 ? Math.min(totalPertemuan, options.selectedMeeting) : totalPertemuan;
 
   for (let p = startP; p <= endP; p++) {
+    const timing = parseMeetingTiming(
+      waktu,
+      totalPertemuan,
+      formData.jenjang,
+      formData.jpPerPertemuan,
+      formData.polaJpPerPertemuan,
+      p
+    );
+    const hariP =
+      Array.isArray(formData.hariPertemuanList) && formData.hariPertemuanList.length > 0
+        ? formData.hariPertemuanList[(p - 1) % formData.hariPertemuanList.length]
+        : "";
     const subFokus = getMeetingSubFocus(p, totalPertemuan);
     const kopHtml = isAthirah && formData.sertakanKop !== false
       ? buildAthirahIsoKopTable({
@@ -446,7 +477,7 @@ export function buildPerMeetingLkpdHtml(
       : "";
 
     const needPageBreak = !(options?.standalone && p === startP);
-    const alokasiPertemuanLabel = `${timing.jpPerPertemuan} JP (${timing.totalMenit} Menit)`;
+    const alokasiPertemuanLabel = `${timing.jpPerPertemuan} JP (${timing.totalMenit} Menit)${hariP ? ` • ${hariP}` : ""}`;
 
     lkpdPages.push(`
       ${needPageBreak ? '<div class="page-break" style="page-break-before: always; margin-top: 24px;"></div>' : ""}
@@ -612,7 +643,6 @@ export function buildExactAthirahModulHtml(formData: AthirahModulInput): string 
   const topik = formData.topik || "Materi Pokok Pembelajaran";
   const waktu = formData.waktu || "4 x 45 JP";
   const jumlahPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
-  const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const karakteristik =
     formData.karakteristik ||
@@ -652,6 +682,19 @@ export function buildExactAthirahModulHtml(formData: AthirahModulInput): string 
   const merefleksiPerPertemuan: string[] = [];
 
   for (let p = 1; p <= jumlahPertemuan; p++) {
+    const timing = parseMeetingTiming(
+      waktu,
+      jumlahPertemuan,
+      formData.jenjang,
+      formData.jpPerPertemuan,
+      formData.polaJpPerPertemuan,
+      p
+    );
+    const hariP =
+      Array.isArray(formData.hariPertemuanList) && formData.hariPertemuanList.length > 0
+        ? formData.hariPertemuanList[(p - 1) % formData.hariPertemuanList.length]
+        : "";
+    const hariLabel = hariP ? ` • ${hariP}` : "";
     const tujuanPertemuan = rawTujuan[(p - 1) % rawTujuan.length] || rawTujuan[0];
     const plan = buildDetailedMeetingPlan(p, jumlahPertemuan, {
       topik,
@@ -670,7 +713,7 @@ export function buildExactAthirahModulHtml(formData: AthirahModulInput): string 
     memahamiPerPertemuan.push(`
       <div style="${dividerStyle}">
         <div style="font-weight: bold; margin-bottom: 4px;">
-          Pertemuan Ke-${p} dari ${jumlahPertemuan} (${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit) — <em>Sub-Fokus: ${plan.subFokus}</em>
+          Pertemuan Ke-${p} dari ${jumlahPertemuan} (${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit${hariLabel}) — <em>Sub-Fokus: ${plan.subFokus}</em>
         </div>
         <div style="margin-top: 4px; font-weight: bold;">A. Kegiatan Pembuka / Pendahuluan (${timing.menitPembuka} Menit):</div>
         ${renderBulletList(plan.pembukaPoints)}
@@ -1258,7 +1301,6 @@ export function buildExactAthirahFormat2Html(formData: AthirahModulInput): strin
     16,
     Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2)
   );
-  const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const karakteristik =
     formData.karakteristik ||
@@ -1307,6 +1349,19 @@ export function buildExactAthirahFormat2Html(formData: AthirahModulInput): strin
   const merefleksiBlocks: string[] = [];
 
   for (let p = 1; p <= jumlahPertemuan; p++) {
+    const timing = parseMeetingTiming(
+      waktu,
+      jumlahPertemuan,
+      formData.jenjang,
+      formData.jpPerPertemuan,
+      formData.polaJpPerPertemuan,
+      p
+    );
+    const hariP =
+      Array.isArray(formData.hariPertemuanList) && formData.hariPertemuanList.length > 0
+        ? formData.hariPertemuanList[(p - 1) % formData.hariPertemuanList.length]
+        : "";
+    const hariLabel = hariP ? ` • ${hariP}` : "";
     const tujuanPertemuan = tujuanLines[(p - 1) % Math.max(1, tujuanLines.length)] || tujuanRaw;
     const plan = buildDetailedMeetingPlan(p, jumlahPertemuan, {
       topik,
@@ -1325,7 +1380,7 @@ export function buildExactAthirahFormat2Html(formData: AthirahModulInput): strin
     memahamiBlocks.push(`
       <div style="${dividerStyle}">
         <div style="font-weight: bold; margin-bottom: 3px;">
-          Pertemuan Ke-${p} dari ${jumlahPertemuan} (${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit) — <em>${plan.subFokus}</em>
+          Pertemuan Ke-${p} dari ${jumlahPertemuan} (${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit${hariLabel}) — <em>${plan.subFokus}</em>
         </div>
         <div style="margin-top: 3px; font-weight: bold;">A. Kegiatan Pembuka / Pendahuluan (${timing.menitPembuka} Menit):</div>
         ${renderBulletList(plan.pembukaPoints)}
@@ -1511,7 +1566,6 @@ export function buildCompleteModulAjarHtml(formData: AthirahModulInput): string 
   const topik = formData.topik || "Materi Pokok";
   const waktu = formData.waktu || "4 x 45 JP";
   const jumlahPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
-  const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const programKhas = formData.programKhas?.trim() || "Public Speaking";
   const karakteristik =
@@ -1531,6 +1585,18 @@ export function buildCompleteModulAjarHtml(formData: AthirahModulInput): string 
 
   const pertemuanRows = Array.from({ length: jumlahPertemuan }, (_, idx) => {
     const p = idx + 1;
+    const timing = parseMeetingTiming(
+      waktu,
+      jumlahPertemuan,
+      formData.jenjang,
+      formData.jpPerPertemuan,
+      formData.polaJpPerPertemuan,
+      p
+    );
+    const hariP =
+      Array.isArray(formData.hariPertemuanList) && formData.hariPertemuanList.length > 0
+        ? formData.hariPertemuanList[(p - 1) % formData.hariPertemuanList.length]
+        : "";
     const tujuanPertemuan = tujuanLines[idx % Math.max(1, tujuanLines.length)] || tujuan;
     const plan = buildDetailedMeetingPlan(p, jumlahPertemuan, {
       topik,
@@ -1545,7 +1611,7 @@ export function buildCompleteModulAjarHtml(formData: AthirahModulInput): string 
       <tr>
         <td style="${tdStyle} text-align: center; font-weight: bold;">
           Pertemuan Ke-${p}<br/>
-          <span style="font-size: 9.5pt; font-weight: normal;">(${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit)</span><br/>
+          <span style="font-size: 9.5pt; font-weight: normal;">(${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit${hariP ? ` • ${hariP}` : ""})</span><br/>
           <div style="margin-top: 6px; font-size: 9.5pt; font-weight: normal; text-align: left; background-color: #f8fafc; padding: 4px 6px; border: 1px solid #cbd5e1;">
             <strong>Sub-Fokus:</strong><br/>${plan.subFokus}
           </div>

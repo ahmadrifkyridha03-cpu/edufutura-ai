@@ -23,10 +23,11 @@ import {
   ArrowRightLeft,
   Wand2
 } from "lucide-react";
-import { Pengaturan, RmeMonthItem, AgendaSekolahItem, Siswa, Mapel } from "../types";
+import { Pengaturan, RmeMonthItem, AgendaSekolahItem, Siswa, Mapel, Jadwal, RosterSlot } from "../types";
 import { notifySimpanSuccess, notifySimpanError, notifyUnduhSuccess } from "../lib/swal";
 import { buildKurikulumMerdekaDocument } from "../utils/kurikulumMerdekaBuilder";
 import { savePerangkatSyncData, extractSyncDataFromPerangkat } from "../utils/perangkatSyncHelper";
+import { HARI_SEKOLAH, buildRosterSummaryFromSlots, deriveRosterFromJadwal } from "../utils/rosterHelper";
 import { getActiveUserId } from "../lib/firebase";
 import { AiProgressStepper } from "./AiProgressStepper";
 import { sanitizeHtml } from "../utils/sanitizeHtml";
@@ -35,7 +36,9 @@ interface GeneratorPerangkatAjarAIViewProps {
   config: Pengaturan;
   siswaList?: Siswa[];
   mapelList?: Mapel[];
+  jadwalList?: Jadwal[];
   onNavigateToModulAjar?: () => void;
+  onNavigateToJadwal?: () => void;
 }
 
 const DEFAULT_RME_GANJIL: RmeMonthItem[] = [
@@ -76,7 +79,9 @@ export const GeneratorPerangkatAjarAIView: React.FC<GeneratorPerangkatAjarAIView
   config,
   siswaList = [],
   mapelList = [],
-  onNavigateToModulAjar
+  jadwalList = [],
+  onNavigateToModulAjar,
+  onNavigateToJadwal
 }) => {
   const availableKelas = Array.from(new Set(siswaList.map((s) => s.kelas).filter(Boolean))).sort();
   const availableMapels = Array.from(new Set(mapelList.map((m) => m.namaMapel || m.nama).filter(Boolean))).sort();
@@ -187,8 +192,57 @@ Peserta didik mampu merumuskan pertanyaan, mengumpulkan, menyajikan, dan mengana
   const [isRmeExpanded, setIsRmeExpanded] = useState<boolean>(true);
   const [activeRmeTab, setActiveRmeTab] = useState<"ganjil" | "genap" | "agenda">("ganjil");
 
+  // State Opsional Roster Pelajaran Mingguan (tidak wajib diisi; otomatis aktif jika jadwal cocok atau guru membuat pola cepat)
+  const [useRosterMode, setUseRosterMode] = useState<"auto" | "custom" | "off">(() => {
+    try {
+      const saved = localStorage.getItem(`${perangkatCacheKey}_roster_mode`);
+      if (saved === "auto" || saved === "custom" || saved === "off") return saved;
+    } catch {}
+    return "auto";
+  });
+  const [customRosterSlots, setCustomRosterSlots] = useState<RosterSlot[]>(() => {
+    try {
+      const saved = localStorage.getItem(`${perangkatCacheKey}_roster`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+  const [newRosterHari, setNewRosterHari] = useState<string>("Senin");
+  const [newRosterJp, setNewRosterJp] = useState<number>(2);
+  const [newRosterJam, setNewRosterJam] = useState<string>("07:30 - 09:00");
+  const [isRosterPanelOpen, setIsRosterPanelOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(`${perangkatCacheKey}_roster_mode`, useRosterMode);
+    } catch {}
+  }, [useRosterMode, perangkatCacheKey]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(`${perangkatCacheKey}_roster`, JSON.stringify(customRosterSlots));
+    } catch {}
+  }, [customRosterSlots, perangkatCacheKey]);
+
+  const jadwalRoster = deriveRosterFromJadwal(jadwalList, formData.subject, formData.level);
+  const customRoster = buildRosterSummaryFromSlots(customRosterSlots, formData.level);
+  const activeRoster =
+    useRosterMode === "off"
+      ? buildRosterSummaryFromSlots([], formData.level)
+      : useRosterMode === "custom"
+      ? customRoster
+      : jadwalRoster.isActive
+      ? jadwalRoster
+      : customRoster;
+
   // Kalkulasi Otomatis Total Pekan & Distribusi Jam Pelajaran (JP)
-  const parsedJpPerMinggu = parseInt(formData.jpPerMinggu) || 3;
+  const parsedJpPerMinggu = activeRoster.isActive
+    ? activeRoster.totalJpPerMinggu
+    : parseInt(formData.jpPerMinggu) || 3;
+  const pertemuanPerMinggu = activeRoster.isActive ? activeRoster.pertemuanPerMinggu : 0;
 
   const totGanjilTotal = rmeGanjil.reduce((acc, m) => acc + (Number(m.totalWeeks) || 0), 0);
   const totGanjilNon = rmeGanjil.reduce((acc, m) => acc + (Number(m.nonEffective) || 0), 0);
@@ -205,6 +259,24 @@ Peserta didik mampu merumuskan pertanyaan, mengumpulkan, menyajikan, dan mengana
   const totTahunanEff = totGanjilEff + totGenapEff;
   const totalJpCalculated = totTahunanEff * parsedJpPerMinggu;
   const jpIntrakurikuler = totalJpCalculated;
+  const pertemuanGanjil = pertemuanPerMinggu > 0 ? totGanjilEff * pertemuanPerMinggu : 0;
+  const pertemuanGenap = pertemuanPerMinggu > 0 ? totGenapEff * pertemuanPerMinggu : 0;
+  const totalPertemuanTahunan = pertemuanGanjil + pertemuanGenap;
+
+  const handleAddCustomRosterSlot = () => {
+    const slot: RosterSlot = {
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      hari: newRosterHari,
+      jam: newRosterJam.trim() || undefined,
+      jp: Math.min(8, Math.max(1, Number(newRosterJp) || 2))
+    };
+    setCustomRosterSlots((prev) => [...prev, slot]);
+    setUseRosterMode("custom");
+  };
+
+  const handleRemoveCustomRosterSlot = (idx: number) => {
+    setCustomRosterSlots((prev) => prev.filter((_, i) => i !== idx));
+  };
 
   const handleRmeGanjilChange = (index: number, field: keyof RmeMonthItem, value: any) => {
     setRmeGanjil((prev) => {
@@ -443,7 +515,11 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
           </tr>
           <tr>
             <td style="font-weight:bold; background-color:#f1f5f9; border:1px solid #333; padding:6px 8px;">Beban Tatap Muka</td>
-            <td style="border:1px solid #333; padding:6px 8px;">${formData.jpPerMinggu}</td>
+            <td style="border:1px solid #333; padding:6px 8px;">${
+              activeRoster.isActive
+                ? `${activeRoster.totalJpPerMinggu} JP/Minggu (${activeRoster.ringkasanSingkat})`
+                : formData.jpPerMinggu
+            }</td>
             <td style="font-weight:bold; background-color:#f1f5f9; border:1px solid #333; padding:6px 8px;">Guru Pengampu</td>
             <td style="border:1px solid #333; padding:6px 8px;">${formData.teacher}</td>
           </tr>
@@ -564,6 +640,45 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
           ${catatanKalender || 'Kalender Pendidikan berpedoman pada Keputusan Dinas Pendidikan dan Kalender Akademik Resmi Sekolah.'}
         </div>
 
+        ${
+          activeRoster.isActive
+            ? `
+        <div style="font-size:11.5pt; font-weight:bold; color:#1a3a5c; border-bottom:1.5px solid #1a3a5c; padding-bottom:4px; margin-top:20px; margin-bottom:10px;">
+          F. DISTRIBUSI ROSTER PELAJARAN MINGGUAN (${activeRoster.totalJpPerMinggu} JP / ${activeRoster.pertemuanPerMinggu} PERTEMUAN PER PEKAN)
+        </div>
+        <table style="width:100%; border-collapse:collapse; margin-bottom:16px; font-size:10pt;">
+          <thead>
+            <tr style="background-color:#1a3a5c; color:#ffffff;">
+              <th style="width:8%; border:1px solid #333; padding:6px; text-align:center;">Sesi</th>
+              <th style="width:20%; border:1px solid #333; padding:6px;">Hari</th>
+              <th style="width:24%; border:1px solid #333; padding:6px; text-align:center;">Rentang Jam / Jam Ke</th>
+              <th style="width:18%; border:1px solid #333; padding:6px; text-align:center;">Alokasi JP</th>
+              <th style="border:1px solid #333; padding:6px; text-align:center;">Estimasi Durasi Tatap Muka</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${activeRoster.slots
+              .map(
+                (slot, sIdx) => `
+              <tr>
+                <td style="border:1px solid #333; padding:6px 8px; text-align:center; font-weight:bold;">${sIdx + 1}</td>
+                <td style="border:1px solid #333; padding:6px 8px;"><strong>${slot.hari}</strong></td>
+                <td style="border:1px solid #333; padding:6px 8px; text-align:center;">${slot.jam || "-"}${slot.jamKe ? ` (Jam ke-${slot.jamKe})` : ""}</td>
+                <td style="border:1px solid #333; padding:6px 8px; text-align:center; font-weight:bold;">${slot.jp} JP</td>
+                <td style="border:1px solid #333; padding:6px 8px; text-align:center;">${slot.jp * (slot.menitPerJp || activeRoster.menitPerJp)} Menit (@ ${slot.menitPerJp || activeRoster.menitPerJp} mnt/JP)</td>
+              </tr>`
+              )
+              .join("")}
+            <tr style="background-color:#f1f5f9; font-weight:bold;">
+              <td colspan="3" style="border:1px solid #333; padding:6px 8px; text-align:right;">Total per Pekan &amp; Estimasi Tatap Muka Tahunan:</td>
+              <td style="border:1px solid #333; padding:6px 8px; text-align:center; color:#1a3a5c;">${activeRoster.totalJpPerMinggu} JP</td>
+              <td style="border:1px solid #333; padding:6px 8px; text-align:center; color:#1a3a5c;">${totalPertemuanTahunan} Pertemuan/Tahun (Ganjil ${pertemuanGanjil}, Genap ${pertemuanGenap})</td>
+            </tr>
+          </tbody>
+        </table>`
+            : ""
+        }
+
         <table style="width:100%; border:none; margin-top:30px; font-size:10pt;">
           <tr>
             <td style="border:none; text-align:center; width:50%; vertical-align:top;">
@@ -617,8 +732,13 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
       ? config.Alamat_Sekolah
       : "Jalan Pendidikan Terpadu No. 01 — Akreditasi A | Email: info@sekolah.sch.id";
 
+    const effectiveJpMingguText = activeRoster.isActive
+      ? `${activeRoster.totalJpPerMinggu} JP/Minggu (${activeRoster.pertemuanPerMinggu} Pertemuan/Pekan)`
+      : formData.jpPerMinggu;
+
     return {
       ...formData,
+      jpPerMinggu: effectiveJpMingguText,
       pemerintah,
       schoolAddress,
       rme: {
@@ -634,7 +754,14 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
           jpGenap,
           totalJp: totalJpCalculated,
           jpIntrakurikuler,
-          jpPerMinggu: parsedJpPerMinggu
+          jpPerMinggu: parsedJpPerMinggu,
+          pertemuanPerMinggu: activeRoster.isActive ? activeRoster.pertemuanPerMinggu : undefined,
+          polaJpPerPertemuan: activeRoster.isActive ? activeRoster.polaJpPerPertemuan : undefined,
+          hariPertemuanList: activeRoster.isActive ? activeRoster.hariPertemuanList : undefined,
+          rosterRingkasan: activeRoster.isActive ? activeRoster.ringkasanSingkat : undefined,
+          pertemuanGanjil: activeRoster.isActive ? pertemuanGanjil : undefined,
+          pertemuanGenap: activeRoster.isActive ? pertemuanGenap : undefined,
+          totalPertemuanTahunan: activeRoster.isActive ? totalPertemuanTahunan : undefined
         }
       }
     };
@@ -670,6 +797,9 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
     formData.customInstructions,
     formData.jpPerMinggu,
     formData.totalJp,
+    useRosterMode,
+    activeRoster.ringkasanSingkat,
+    activeRoster.totalJpPerMinggu,
     rmeGanjil,
     rmeGenap,
     agendaSekolah,
@@ -1419,14 +1549,157 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
           </div>
 
           <div>
-            <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">JP per Minggu</label>
+            <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
+              JP per Minggu {activeRoster.isActive && <span className="text-[10px] text-[#0d7480] dark:text-teal-400">(Sinkron Roster)</span>}
+            </label>
             <input
               type="text"
-              value={formData.jpPerMinggu}
+              value={activeRoster.isActive ? `${activeRoster.totalJpPerMinggu} JP/Minggu` : formData.jpPerMinggu}
+              disabled={activeRoster.isActive}
               onChange={(e) => setFormData({ ...formData, jpPerMinggu: e.target.value })}
-              className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500"
+              className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500 disabled:opacity-80"
             />
           </div>
+        </div>
+
+        {/* Panel Opsional: Roster Pelajaran Mingguan */}
+        <div className="rounded-xl border border-teal-200/80 dark:border-teal-800/50 bg-teal-50/40 dark:bg-teal-950/20 p-4 space-y-3 text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <CalendarDays className="w-4 h-4 text-[#0d7480] dark:text-teal-400" />
+                <span className="font-bold text-[#1f3038] dark:text-white">
+                  Roster Pelajaran Mingguan (Opsional &mdash; Tidak Wajib Diisi)
+                </span>
+                <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-semibold ${
+                  activeRoster.isActive
+                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                    : "bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                }`}>
+                  {activeRoster.isActive ? `Aktif: ${activeRoster.totalJpPerMinggu} JP (${activeRoster.pertemuanPerMinggu}×/Pekan)` : "Mode Standar (Tanpa Roster)"}
+                </span>
+              </div>
+              <p className="text-[11px] text-[#51636c] dark:text-slate-400">
+                {activeRoster.isActive
+                  ? `Pola pertemuan aktif: ${activeRoster.ringkasanSingkat}${activeRoster.matchedKelas ? ` [Kelas ${activeRoster.matchedKelas}]` : ""}. Otomatis mengatur jumlah pertemuan & durasi tiap sesi sampai ke Modul Ajar & LKPD.`
+                  : "Kosongkan saja jika memakai JP per Minggu biasa, atau atur pembagian sesi harian (mis. Selasa 3 JP + Jumat 2 JP) agar RME, Prota, Prosem, Modul Ajar, dan LKPD menyesuaikan otomatis."}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              {jadwalRoster.isActive && (
+                <button
+                  type="button"
+                  onClick={() => setUseRosterMode("auto")}
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                    useRosterMode === "auto"
+                      ? "bg-[#0d7480] text-white border-[#0d7480]"
+                      : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  Dari Jadwal ({jadwalRoster.totalJpPerMinggu} JP)
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRosterPanelOpen((v) => !v);
+                  if (useRosterMode === "off") setUseRosterMode("custom");
+                }}
+                className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white hover:bg-[#ecf0f2] dark:bg-slate-800 dark:hover:bg-slate-700 text-[#0d7480] dark:text-teal-300 border border-teal-200 dark:border-teal-800 cursor-pointer"
+              >
+                {isRosterPanelOpen ? "Tutup Editor Sesi" : "Atur Sesi Roster"}
+              </button>
+              {activeRoster.isActive && (
+                <button
+                  type="button"
+                  onClick={() => setUseRosterMode("off")}
+                  className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-slate-200 dark:border-slate-700 cursor-pointer"
+                >
+                  Matikan
+                </button>
+              )}
+              {onNavigateToJadwal && (
+                <button
+                  type="button"
+                  onClick={onNavigateToJadwal}
+                  className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white hover:bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 cursor-pointer"
+                >
+                  Menu Jadwal &rarr;
+                </button>
+              )}
+            </div>
+          </div>
+
+          {isRosterPanelOpen && (
+            <div className="pt-2 border-t border-teal-200/70 dark:border-teal-800/40 space-y-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Hari</label>
+                  <select
+                    value={newRosterHari}
+                    onChange={(e) => setNewRosterHari(e.target.value)}
+                    className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                  >
+                    {HARI_SEKOLAH.map((h) => (
+                      <option key={h} value={h}>{h}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Jumlah JP</label>
+                  <select
+                    value={newRosterJp}
+                    onChange={(e) => setNewRosterJp(Number(e.target.value) || 2)}
+                    className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                  >
+                    {[1, 2, 3, 4, 5, 6].map((n) => (
+                      <option key={n} value={n}>{n} JP</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Jam (Opsional)</label>
+                  <input
+                    type="text"
+                    value={newRosterJam}
+                    onChange={(e) => setNewRosterJam(e.target.value)}
+                    placeholder="07:30 - 09:00"
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAddCustomRosterSlot}
+                  className="px-3 py-1.5 rounded-lg bg-[#0d7480] hover:bg-[#0a5d67] text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Tambah Sesi</span>
+                </button>
+              </div>
+
+              {customRosterSlots.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {customRosterSlots.map((slot, idx) => (
+                    <span
+                      key={slot.id || `${slot.hari}-${idx}`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-800 text-[11px] font-semibold text-[#1f3038] dark:text-slate-200"
+                    >
+                      <span>{slot.hari}: {slot.jp} JP</span>
+                      {slot.jam && <span className="text-[10px] text-slate-400">({slot.jam})</span>}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCustomRosterSlot(idx)}
+                        className="text-rose-500 hover:text-rose-700 cursor-pointer"
+                        title="Hapus sesi"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2">

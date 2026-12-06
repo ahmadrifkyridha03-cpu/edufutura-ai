@@ -9,6 +9,7 @@ import {
   getPerangkatSyncData,
   syncModulStateToPerangkat
 } from "../src/utils/perangkatSyncHelper";
+import { deriveRosterFromJadwal, calculateMeetingsFromPattern } from "../src/utils/rosterHelper";
 import { DataNilai } from "../src/types";
 
 const makeNilai = (jenis: string, nilai: number | ""): DataNilai => ({
@@ -263,5 +264,97 @@ test("rantai sinkronisasi Perangkat -> Modul -> LKPD mempertahankan selectedBabI
     // Pastikan isolasi data antar akun guru
     localStorage.setItem("edadmin_active_uid", "guru_uid_B");
     assert.equal(getPerangkatSyncData(), null);
+  });
+});
+
+test("deriveRosterFromJadwal menghitung pola JP tidak seragam dan mencegah duplikasi kelas paralel", () => {
+  const jadwalParalel = [
+    { id: "1", hari: "Selasa", jam: "07:30 - 09:30", kelas: "VIII A", mapel: "Matematika", jumlahJp: 3 },
+    { id: "2", hari: "Jumat", jam: "09:45 - 11:05", kelas: "VIII A", mapel: "Matematika" }, // 80 menit @40 mnt = 2 JP
+    { id: "3", hari: "Senin", jam: "07:30 - 09:30", kelas: "VIII B", mapel: "Matematika", jumlahJp: 3 },
+    { id: "4", hari: "Kamis", jam: "09:45 - 11:05", kelas: "VIII B", mapel: "Matematika", jumlahJp: 2 }
+  ];
+
+  // Memilih VIII A saja agar JP mingguan tetap 5 JP (bukan 10 JP gabungan VIII A + VIII B)
+  const summary = deriveRosterFromJadwal(jadwalParalel, "Matematika", "Fase D / Kelas VIII");
+  assert.equal(summary.isActive, true);
+  assert.equal(summary.matchedKelas, "VIII A");
+  assert.equal(summary.totalJpPerMinggu, 5);
+  assert.equal(summary.pertemuanPerMinggu, 2);
+  assert.deepEqual(summary.polaJpPerPertemuan, [3, 2]);
+  assert.deepEqual(summary.hariPertemuanList, ["Selasa", "Jumat"]);
+
+  const alloc10Jp = calculateMeetingsFromPattern(10, summary.polaJpPerPertemuan, summary.hariPertemuanList, 40);
+  assert.equal(alloc10Jp.jumlahPertemuan, 4);
+  assert.deepEqual(alloc10Jp.polaBab, [3, 2, 3, 2]);
+  assert.deepEqual(alloc10Jp.hariBab, ["Selasa", "Jumat", "Selasa", "Jumat"]);
+});
+
+test("rantai penuh Roster [3, 2] meneruskan durasi dinamis per pertemuan ke Modul Ajar 015 dan LKPD", () => {
+  withMockLocalStorage(() => {
+    const syncWithRoster = extractSyncDataFromPerangkat({
+      subject: "Matematika",
+      level: "Fase D / Kelas VIII",
+      jpPerMinggu: "5 JP/Minggu (2 Pertemuan/Pekan)",
+      customInstructions: "Bab 1: Teorema Pythagoras (10 JP)\nBab 2: Lingkaran (10 JP)",
+      rme: {
+        summary: {
+          pekanGanjil: 19,
+          pekanGenap: 18,
+          jpGanjil: 95,
+          jpGenap: 90,
+          jpPerMinggu: 5,
+          pertemuanPerMinggu: 2,
+          polaJpPerPertemuan: [3, 2],
+          hariPertemuanList: ["Selasa", "Jumat"],
+          rosterRingkasan: "Selasa (3 JP) & Jumat (2 JP) • 5 JP/Minggu (2 Pertemuan/Pekan)"
+        }
+      }
+    });
+
+    assert.equal(syncWithRoster.daftarBab[0].jumlahPertemuan, "4");
+    assert.deepEqual(syncWithRoster.daftarBab[0].polaJpPerPertemuan, [3, 2, 3, 2]);
+    assert.deepEqual(syncWithRoster.daftarBab[0].hariPertemuanList, ["Selasa", "Jumat", "Selasa", "Jumat"]);
+
+    const modulHtml = buildCompleteModulAjarHtml({
+      namaGuru: "Guru Roster",
+      namaSekolah: "SMP Islam Athirah",
+      mataPelajaran: "Matematika",
+      topik: syncWithRoster.daftarBab[0].judulBab,
+      kelas: "VIII A",
+      fase: "Fase D",
+      jenjang: "SMP",
+      waktu: syncWithRoster.daftarBab[0].alokasiWaktu,
+      jumlahPertemuan: syncWithRoster.daftarBab[0].jumlahPertemuan,
+      polaJpPerPertemuan: syncWithRoster.daftarBab[0].polaJpPerPertemuan,
+      hariPertemuanList: syncWithRoster.daftarBab[0].hariPertemuanList,
+      model: "Problem Based Learning (PBL)",
+      formatOutput: "sekolah_format1_iso",
+      templateCategory: "sekolah",
+      programKhas: "Public Speaking"
+    });
+
+    assert.ok(modulHtml.includes("Pertemuan Ke-1 dari 4 (3 JP / 120 Menit • Selasa)"));
+    assert.ok(modulHtml.includes("Pertemuan Ke-2 dari 4 (2 JP / 80 Menit • Jumat)"));
+    assert.ok(modulHtml.includes("#9CC2E5"));
+
+    const lkpdHtml = buildPerMeetingLkpdHtml({
+      namaGuru: "Guru Roster",
+      namaSekolah: "SMP Islam Athirah",
+      mataPelajaran: "Matematika",
+      topik: syncWithRoster.daftarBab[0].judulBab,
+      kelas: "VIII A",
+      fase: "Fase D",
+      jenjang: "SMP",
+      waktu: syncWithRoster.daftarBab[0].alokasiWaktu,
+      jumlahPertemuan: "4",
+      polaJpPerPertemuan: [3, 2, 3, 2],
+      hariPertemuanList: ["Selasa", "Jumat", "Selasa", "Jumat"],
+      formatOutput: "sekolah_format1_iso",
+      templateCategory: "sekolah"
+    });
+
+    assert.ok(lkpdHtml.includes("3 JP (120 Menit) • Selasa"));
+    assert.ok(lkpdHtml.includes("2 JP (80 Menit) • Jumat"));
   });
 });

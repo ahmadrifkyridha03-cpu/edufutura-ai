@@ -691,7 +691,7 @@ ${sertakanLkpd ? `
 - Jenjang: ${formData.jenjang || 'SMP'}
 - Fase: ${formData.fase || 'Fase D (Kelas 7-9)'}
 - Kelas: ${formData.kelas || 'VII'}
-- Alokasi Waktu: ${formData.waktu || '4 x 45 JP'}
+- Alokasi Waktu: ${formData.waktu || '4 x 45 JP'}${formData.rosterRingkasan ? `\n- Pola Roster Mingguan: ${formData.rosterRingkasan}` : ''}${Array.isArray(formData.polaJpPerPertemuan) && formData.polaJpPerPertemuan.length > 0 ? `\n- Pembagian JP Tiap Pertemuan Berurutan: ${formData.polaJpPerPertemuan.map((jp: number, i: number) => `Pertemuan ${i + 1} (${jp} JP)`).join(', ')}` : ''}
 - Mata Pelajaran: ${formData.mataPelajaran || 'Umum'}
 - Bab / Topik Utama (1 Bab Penuh): ${formData.topik || 'Topik Pembelajaran'}
 - Jumlah Pertemuan Bab: ${formData.jumlahPertemuan || '2'} Pertemuan (Jelaskan seluruh pertemuan 1 s.d. ${formData.jumlahPertemuan || '2'} secara berurutan dan mendalam dari awal hingga penuntasan bab)
@@ -901,7 +901,7 @@ PERINGATAN SANGAT PENTING:
 
         rmeContext = `
 [REFERENSI RESMI RENCANA MINGGU EFEKTIF (RME) & KALENDER PENDIDIKAN DARI SEKOLAH]:
-- Beban Mengajar Mingguan: ${jpPerMinggu}
+- Beban Mengajar Mingguan: ${jpPerMinggu}${sm.rosterRingkasan ? `\n- Pola Roster Tatap Muka per Pekan: ${sm.rosterRingkasan}${sm.totalPertemuanTahunan ? ` (Total ~${sm.totalPertemuanTahunan} Pertemuan/Tahun)` : ''}` : ''}
 - Semester Ganjil: ${sm.pekanGanjil || 20} Pekan Efektif (${sm.jpGanjil || 60} JP)
 ${ganjilStr}
 

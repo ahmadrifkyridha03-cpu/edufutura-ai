@@ -14,10 +14,22 @@ export interface Mapel {
   updatedAt?: number;
 }
 
+export interface RosterSlot {
+  id?: string;
+  hari: string;
+  jam?: string;
+  jamKe?: string;
+  jp: number;
+  menitPerJp?: number;
+}
+
 export interface Jadwal {
   id: string;
   hari: string;
   jam: string;
+  jamKe?: string;
+  jumlahJp?: number;
+  menitPerJp?: number;
   kelas: string;
   mapel: string;
   updatedAt?: number;
@@ -133,6 +145,9 @@ export interface ModulFormState {
   topik: string;
   jumlahPertemuan: string;
   jpPerPertemuan?: number;
+  polaJpPerPertemuan?: number[];
+  hariPertemuanList?: string[];
+  rosterRingkasan?: string;
   model: string;
   metode?: string;
   tujuan: string;
@@ -186,5 +201,12 @@ export interface RmeData {
     totalJp: number;
     jpIntrakurikuler: number;
     jpPerMinggu?: number;
+    pertemuanPerMinggu?: number;
+    polaJpPerPertemuan?: number[];
+    hariPertemuanList?: string[];
+    rosterRingkasan?: string;
+    pertemuanGanjil?: number;
+    pertemuanGenap?: number;
+    totalPertemuanTahunan?: number;
   };
 }

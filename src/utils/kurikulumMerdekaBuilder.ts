@@ -12,6 +12,8 @@
  * Can be executed on server or client side (100% resilient fallback).
  */
 
+import { calculateMeetingsFromPattern, inferMenitPerJp } from "./rosterHelper";
+
 export interface KurikulumMerdekaFormData {
   school?: string;
   schoolName?: string;
@@ -220,6 +222,17 @@ export function buildKurikulumMerdekaDocument(
     cpElemen: formData.cpElemen || `Elemen 1 — Menyimak: Peserta didik mampu mengevaluasi dan mengkreasi informasi berupa gagasan dari berbagai tipe teks lisan.\nElemen 2 — Membaca dan Memirsa: Peserta didik mampu mengevaluasi gagasan dari berbagai teks nonsastra dan sastra.\nElemen 3 — Berbicara dan Mempresentasikan: Peserta didik mampu mengolah dan menyajikan gagasan secara santun dan logis.\nElemen 4 — Menulis: Peserta didik mampu menulis gagasan tertulis secara terstruktur dan kreatif.`,
     rme: formData.rme || {}
   };
+
+  const rosterRingkasan = d.rme?.summary?.rosterRingkasan;
+  const polaRoster = Array.isArray(d.rme?.summary?.polaJpPerPertemuan)
+    ? d.rme.summary.polaJpPerPertemuan
+    : undefined;
+  const hariRoster = Array.isArray(d.rme?.summary?.hariPertemuanList)
+    ? d.rme.summary.hariPertemuanList
+    : undefined;
+  const rosterInfoRow = rosterRingkasan
+    ? `<tr><td style="font-weight:bold; background-color:#f1f5f9;">Pola Roster Mingguan</td><td>${rosterRingkasan}</td></tr>`
+    : "";
 
   const kop = renderKop(d);
   const ttd = renderSignatures(d);
@@ -491,6 +504,7 @@ ${kop}
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td><td>${d.subject} (${d.singkatanMapel})</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td><td>${d.level}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Alokasi Jam Pelajaran</td><td>${d.totalJp} (${d.jpPerMinggu})</td></tr>
+  ${rosterInfoRow}
 </table>
 
 <div class="section-title">B. ALUR TUJUAN PEMBELAJARAN SEMESTER 1 (GANJIL)</div>
@@ -615,6 +629,15 @@ ${ttd}
     const sem1Jp = distributeJp(jpGanjilTotal, sem1Elemen.length);
     const sem2Jp = distributeJp(jpGenapTotal, sem2Elemen.length);
 
+    const menitPerJpRoster = inferMenitPerJp(d.level);
+    const formatProtaKet = (jpBab: number) => {
+      if (polaRoster && polaRoster.length > 0) {
+        const alloc = calculateMeetingsFromPattern(jpBab, polaRoster, hariRoster, menitPerJpRoster);
+        return `Tatap Muka Intrakurikuler (${alloc.jumlahPertemuan} Pertemuan — Pola ${polaRoster.join("+")} JP) &amp; Asesmen`;
+      }
+      return "Tatap Muka Intrakurikuler &amp; Asesmen Formatif/Sumatif";
+    };
+
     const sem1Rows = sem1Elemen
       .map(
         (e, i) => `
@@ -623,7 +646,7 @@ ${ttd}
       <td>TP.${d.singkatanMapel}.0${i + 1}.01</td>
       <td><strong>Bab ${i + 1}: ${e.name}</strong> — ${e.desc}</td>
       <td style="text-align:center; font-weight:bold;">${sem1Jp[i]} JP</td>
-      <td>Tatap Muka Intrakurikuler &amp; Asesmen Formatif/Sumatif</td>
+      <td>${formatProtaKet(sem1Jp[i])}</td>
     </tr>`
       )
       .join("");
@@ -636,7 +659,7 @@ ${ttd}
       <td>TP.${d.singkatanMapel}.0${sem1Elemen.length + i + 1}.01</td>
       <td><strong>Bab ${sem1Elemen.length + i + 1}: ${e.name}</strong> — ${e.desc}</td>
       <td style="text-align:center; font-weight:bold;">${sem2Jp[i]} JP</td>
-      <td>Tatap Muka Intrakurikuler &amp; Asesmen Formatif/Sumatif</td>
+      <td>${formatProtaKet(sem2Jp[i])}</td>
     </tr>`
       )
       .join("");
@@ -653,6 +676,7 @@ ${kop}
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td><td>${d.subject} (${d.singkatanMapel})</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td><td>${d.level}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Alokasi Jam Mengajar</td><td>${totalJpAll} JP / Tahun (${d.jpPerMinggu})</td></tr>
+  ${rosterInfoRow}
 </table>
 
 <div class="section-title">B. MATRIKS ALOKASI WAKTU PROGRAM TAHUNAN</div>
@@ -860,7 +884,7 @@ ${kop}
   </tr>
   <tr>
     <td style="font-weight:bold; background-color:#f1f5f9;">Beban Tatap Muka</td>
-    <td>${d.jpPerMinggu}</td>
+    <td>${d.jpPerMinggu}${rosterRingkasan ? `<br/><span style="font-size:8.5pt; color:#475569;">${rosterRingkasan}</span>` : ""}</td>
     <td style="font-weight:bold; background-color:#f1f5f9;">Total Alokasi 2 Semester</td>
     <td><strong>${totalJpAll} JP / Tahun</strong> (Sem 1: ${jpGanjilTotal} JP / ${pekanGanjil} Pekan &bull; Sem 2: ${jpGenapTotal} JP / ${pekanGenap} Pekan)</td>
   </tr>

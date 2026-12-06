@@ -583,6 +583,7 @@ export default function App() {
                 jadwalList={jadwalList}
                 mapelList={mapelList}
                 siswaList={siswaList}
+                onNavigateToPerangkat={() => setActiveTab("perangkat_ai")}
               />
             )}
 
@@ -648,7 +649,9 @@ export default function App() {
                 config={config}
                 siswaList={siswaList}
                 mapelList={mapelList}
+                jadwalList={jadwalList}
                 onNavigateToModulAjar={() => setActiveTab("modulai")}
+                onNavigateToJadwal={() => setActiveTab("jadwal")}
               />
             )}
 
@@ -657,6 +660,7 @@ export default function App() {
                 config={config}
                 siswaList={siswaList}
                 mapelList={mapelList}
+                jadwalList={jadwalList}
                 onNavigateToLkpd={() => setActiveTab("lkpdai")}
                 onNavigateToPerangkat={() => setActiveTab("perangkat_ai")}
               />
@@ -669,6 +673,7 @@ export default function App() {
                 config={config}
                 siswaList={siswaList}
                 mapelList={mapelList}
+                jadwalList={jadwalList}
                 onNavigateToModulAjar={() => setActiveTab("modulai")}
                 onNavigateToPerangkat={() => setActiveTab("perangkat_ai")}
               />

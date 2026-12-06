@@ -12,7 +12,7 @@ import {
   Wand2,
   ArrowLeft
 } from "lucide-react";
-import { Pengaturan, Siswa, Mapel, ModulFormState } from "../types";
+import { Pengaturan, Siswa, Mapel, ModulFormState, Jadwal } from "../types";
 import {
   getPerangkatSyncData,
   getDefaultBabList,
@@ -20,6 +20,7 @@ import {
   PerangkatAjarSyncData,
   PerangkatBabItem
 } from "../utils/perangkatSyncHelper";
+import { deriveRosterFromJadwal } from "../utils/rosterHelper";
 import { buildPerMeetingLkpdHtml } from "../utils/athirahModulBuilder";
 import { sanitizeHtml } from "../utils/sanitizeHtml";
 import {
@@ -34,6 +35,7 @@ interface GeneratorLkpdAIViewProps {
   config?: Pengaturan;
   siswaList?: Siswa[];
   mapelList?: Mapel[];
+  jadwalList?: Jadwal[];
   onNavigateToModulAjar?: () => void;
   onNavigateToPerangkat?: () => void;
 }
@@ -42,6 +44,7 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
   config,
   siswaList = [],
   mapelList = [],
+  jadwalList = [],
   onNavigateToModulAjar,
   onNavigateToPerangkat
 }) => {
@@ -68,6 +71,9 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     waktu: "2 x 45 Menit",
     jumlahPertemuan: "2",
     jpPerPertemuan: 2,
+    polaJpPerPertemuan: undefined as number[] | undefined,
+    hariPertemuanList: undefined as string[] | undefined,
+    rosterRingkasan: undefined as string | undefined,
     model: "Problem Based Learning (PBL)",
     programKhas: "Public Speaking",
     formatOutput: "sekolah_format1_iso" as NonNullable<ModulFormState["formatOutput"]>,
@@ -134,66 +140,88 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     setIsManualBab(useManual);
     setSelectedBabId(useManual ? "custom" : resolvedBabId);
 
-    setForm((prev) => ({
-      ...prev,
-      mataPelajaran: data.mataPelajaran || prev.mataPelajaran,
-      jenjang: data.jenjang || prev.jenjang,
-      fase: data.fase || prev.fase,
-      kelas: data.kelas || prev.kelas,
-      tahunAjaran: data.tahunAjaran || prev.tahunAjaran,
-      semester:
-        useManual && data.activeSemester
-          ? data.activeSemester
-          : useActiveRefinements && data.activeSemester
-          ? data.activeSemester
-          : activeBab
-          ? activeBab.semester === "2" || activeBab.semester === "Genap"
-            ? "Genap"
-            : "Ganjil"
-          : prev.semester,
-      pemerintah: data.pemerintah || prev.pemerintah,
-      namaSekolah: data.namaSekolah || prev.namaSekolah,
-      alamatSekolah: data.alamatSekolah || prev.alamatSekolah,
-      namaGuru: data.namaGuru || prev.namaGuru,
-      nipGuru: data.nipGuru || prev.nipGuru,
-      namaKepsek: data.namaKepsek || prev.namaKepsek,
-      nipKepsek: data.nipKepsek || prev.nipKepsek,
-      tempatTtd: data.tempatTtd || prev.tempatTtd,
-      topik:
-        useManual && data.activeTopik
-          ? data.activeTopik
-          : useActiveRefinements && data.activeTopik
-          ? data.activeTopik
-          : activeBab?.judulBab || prev.topik,
-      tujuan:
-        useManual && data.activeTujuan
-          ? data.activeTujuan
-          : useActiveRefinements && data.activeTujuan
-          ? data.activeTujuan
-          : activeBab?.tujuanPembelajaran || prev.tujuan,
-      waktu:
-        useManual && data.activeWaktu
-          ? data.activeWaktu
-          : useActiveRefinements && data.activeWaktu
-          ? data.activeWaktu
-          : activeBab?.alokasiWaktu || prev.waktu,
-      jumlahPertemuan:
-        useManual && data.activeJumlahPertemuan
-          ? data.activeJumlahPertemuan
-          : useActiveRefinements && data.activeJumlahPertemuan
-          ? data.activeJumlahPertemuan
-          : activeBab?.jumlahPertemuan || prev.jumlahPertemuan,
-      jpPerPertemuan:
-        useManual && data.activeJpPerPertemuan
-          ? data.activeJpPerPertemuan
-          : useActiveRefinements && data.activeJpPerPertemuan
-          ? data.activeJpPerPertemuan
-          : activeBab?.jpPerPertemuan || prev.jpPerPertemuan,
-      model: data.model || prev.model,
-      programKhas: data.programKhas || prev.programKhas,
-      formatOutput: data.formatOutput || prev.formatOutput,
-      templateCategory: data.templateCategory || prev.templateCategory
-    }));
+    setForm((prev) => {
+      const nextMapel = data.mataPelajaran || prev.mataPelajaran;
+      const nextKelas = data.kelas || prev.kelas;
+      const derivedJadwalRoster = deriveRosterFromJadwal(jadwalList, nextMapel, nextKelas || data.fase || prev.fase);
+      const nextPola =
+        (useActiveRefinements && data.polaJpPerPertemuan) ||
+        activeBab?.polaJpPerPertemuan ||
+        data.polaJpPerPertemuan ||
+        (derivedJadwalRoster.isActive ? derivedJadwalRoster.polaJpPerPertemuan : undefined);
+      const nextHari =
+        (useActiveRefinements && data.hariPertemuanList) ||
+        activeBab?.hariPertemuanList ||
+        data.hariPertemuanList ||
+        (derivedJadwalRoster.isActive ? derivedJadwalRoster.hariPertemuanList : undefined);
+      const nextRosterRingkasan =
+        data.rosterRingkasan ||
+        (derivedJadwalRoster.isActive ? derivedJadwalRoster.ringkasanSingkat : undefined);
+
+      return {
+        ...prev,
+        mataPelajaran: nextMapel,
+        jenjang: data.jenjang || prev.jenjang,
+        fase: data.fase || prev.fase,
+        kelas: nextKelas,
+        tahunAjaran: data.tahunAjaran || prev.tahunAjaran,
+        semester:
+          useManual && data.activeSemester
+            ? data.activeSemester
+            : useActiveRefinements && data.activeSemester
+            ? data.activeSemester
+            : activeBab
+            ? activeBab.semester === "2" || activeBab.semester === "Genap"
+              ? "Genap"
+              : "Ganjil"
+            : prev.semester,
+        pemerintah: data.pemerintah || prev.pemerintah,
+        namaSekolah: data.namaSekolah || prev.namaSekolah,
+        alamatSekolah: data.alamatSekolah || prev.alamatSekolah,
+        namaGuru: data.namaGuru || prev.namaGuru,
+        nipGuru: data.nipGuru || prev.nipGuru,
+        namaKepsek: data.namaKepsek || prev.namaKepsek,
+        nipKepsek: data.nipKepsek || prev.nipKepsek,
+        tempatTtd: data.tempatTtd || prev.tempatTtd,
+        topik:
+          useManual && data.activeTopik
+            ? data.activeTopik
+            : useActiveRefinements && data.activeTopik
+            ? data.activeTopik
+            : activeBab?.judulBab || prev.topik,
+        tujuan:
+          useManual && data.activeTujuan
+            ? data.activeTujuan
+            : useActiveRefinements && data.activeTujuan
+            ? data.activeTujuan
+            : activeBab?.tujuanPembelajaran || prev.tujuan,
+        waktu:
+          useManual && data.activeWaktu
+            ? data.activeWaktu
+            : useActiveRefinements && data.activeWaktu
+            ? data.activeWaktu
+            : activeBab?.alokasiWaktu || prev.waktu,
+        jumlahPertemuan:
+          useManual && data.activeJumlahPertemuan
+            ? data.activeJumlahPertemuan
+            : useActiveRefinements && data.activeJumlahPertemuan
+            ? data.activeJumlahPertemuan
+            : activeBab?.jumlahPertemuan || prev.jumlahPertemuan,
+        jpPerPertemuan:
+          useManual && data.activeJpPerPertemuan
+            ? data.activeJpPerPertemuan
+            : useActiveRefinements && data.activeJpPerPertemuan
+            ? data.activeJpPerPertemuan
+            : activeBab?.jpPerPertemuan || prev.jpPerPertemuan,
+        polaJpPerPertemuan: nextPola,
+        hariPertemuanList: nextHari,
+        rosterRingkasan: nextRosterRingkasan,
+        model: data.model || prev.model,
+        programKhas: data.programKhas || prev.programKhas,
+        formatOutput: data.formatOutput || prev.formatOutput,
+        templateCategory: data.templateCategory || prev.templateCategory
+      };
+    });
   };
 
   useEffect(() => {
@@ -263,6 +291,7 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     if (bab) {
       setIsManualBab(false);
       setSelectedMeetingFilter(0);
+      const derivedJadwalRoster = deriveRosterFromJadwal(jadwalList, form.mataPelajaran, form.kelas || form.fase);
       const nextForm = {
         ...form,
         semester: bab.semester === "2" || bab.semester === "Genap" ? "Genap" : "Ganjil",
@@ -270,7 +299,10 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
         tujuan: bab.tujuanPembelajaran,
         waktu: bab.alokasiWaktu || form.waktu,
         jumlahPertemuan: bab.jumlahPertemuan || form.jumlahPertemuan,
-        jpPerPertemuan: bab.jpPerPertemuan || form.jpPerPertemuan
+        jpPerPertemuan: bab.jpPerPertemuan || form.jpPerPertemuan,
+        polaJpPerPertemuan: bab.polaJpPerPertemuan || (derivedJadwalRoster.isActive ? derivedJadwalRoster.polaJpPerPertemuan : form.polaJpPerPertemuan),
+        hariPertemuanList: bab.hariPertemuanList || (derivedJadwalRoster.isActive ? derivedJadwalRoster.hariPertemuanList : form.hariPertemuanList),
+        rosterRingkasan: form.rosterRingkasan || (derivedJadwalRoster.isActive ? derivedJadwalRoster.ringkasanSingkat : undefined)
       };
       setForm(nextForm);
       syncModulStateToPerangkat(nextForm, daftarBab, bId, false, "lkpd_ai");
@@ -662,6 +694,12 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
                 />
               </div>
             </div>
+
+            {form.rosterRingkasan && (
+              <div className="px-2.5 py-1.5 rounded-lg bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/80 dark:border-teal-800/50 text-[10.5px] text-[#0d7480] dark:text-teal-300 font-medium">
+                Roster Aktif: <strong>{form.rosterRingkasan}</strong> &mdash; durasi JP per pertemuan mengikuti pola roster.
+              </div>
+            )}
 
             <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-800 dark:text-emerald-300 flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />

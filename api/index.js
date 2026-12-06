@@ -4,6 +4,82 @@ import path from "path";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 
+// src/utils/rosterHelper.ts
+function inferMenitPerJp(levelOrJenjang, explicitMenit) {
+  if (typeof explicitMenit === "number" && Number.isFinite(explicitMenit) && explicitMenit >= 25 && explicitMenit <= 60) {
+    return Math.round(explicitMenit);
+  }
+  const s = (levelOrJenjang || "").toLowerCase();
+  if (s.includes("fase a") || s.includes("fase b") || s.includes("fase c") || /\bsd\b|\bmi\b|kelas\s*[1-6]\b/i.test(s)) {
+    return 35;
+  }
+  if (s.includes("fase d") || /\bsmp\b|\bmts\b|vii|viii|\bix\b|kelas\s*[7-9]\b/i.test(s)) {
+    return 40;
+  }
+  return 45;
+}
+function calculateMeetingsFromPattern(totalJpBab, polaJp, hariList, menitPerJp = 40, fallbackJpPerPertemuan = 2, startSlotIndex = 0) {
+  const safeTotalJp = Math.max(1, Math.round(totalJpBab));
+  if (!polaJp || polaJp.length === 0) {
+    const jpEach = Math.max(1, Math.round(fallbackJpPerPertemuan));
+    const jumlahPertemuan = Math.min(16, Math.max(1, Math.round(safeTotalJp / jpEach)));
+    const polaBab2 = Array.from({ length: jumlahPertemuan }, () => jpEach);
+    return {
+      jumlahPertemuan,
+      polaBab: polaBab2,
+      hariBab: [],
+      alokasiWaktu: `${safeTotalJp} JP (${jumlahPertemuan} Pertemuan \xD7 ${jpEach} JP @ ${menitPerJp} Menit)`,
+      jpPertemuanUtama: jpEach,
+      nextSlotIndex: 0
+    };
+  }
+  const cleanPattern = polaJp.map((v) => Math.max(1, Math.round(Number(v) || 2)));
+  const isUniform = cleanPattern.every((v) => v === cleanPattern[0]);
+  if (isUniform) {
+    const jpEach = cleanPattern[0];
+    const jumlahPertemuan = Math.min(16, Math.max(1, Math.round(safeTotalJp / jpEach)));
+    const polaBab2 = Array.from({ length: jumlahPertemuan }, () => jpEach);
+    const hariBab2 = hariList && hariList.length > 0 ? Array.from({ length: jumlahPertemuan }, (_, i) => hariList[(startSlotIndex + i) % hariList.length]) : [];
+    return {
+      jumlahPertemuan,
+      polaBab: polaBab2,
+      hariBab: hariBab2,
+      alokasiWaktu: `${safeTotalJp} JP (${jumlahPertemuan} Pertemuan \xD7 ${jpEach} JP @ ${menitPerJp} Menit)`,
+      jpPertemuanUtama: jpEach,
+      nextSlotIndex: hariList && hariList.length > 0 ? (startSlotIndex + jumlahPertemuan) % hariList.length : 0
+    };
+  }
+  let bestM = 1;
+  let bestDiff = Infinity;
+  let bestSum = cleanPattern[0];
+  let runningSum = 0;
+  for (let m = 1; m <= 16; m++) {
+    runningSum += cleanPattern[(startSlotIndex + m - 1) % cleanPattern.length];
+    const diff = Math.abs(runningSum - safeTotalJp);
+    if (diff < bestDiff || diff === bestDiff && runningSum >= safeTotalJp && bestSum < safeTotalJp) {
+      bestDiff = diff;
+      bestM = m;
+      bestSum = runningSum;
+    }
+    if (runningSum >= safeTotalJp && diff > bestDiff) {
+      break;
+    }
+  }
+  const polaBab = Array.from(
+    { length: bestM },
+    (_, i) => cleanPattern[(startSlotIndex + i) % cleanPattern.length]
+  );
+  const hariBab = hariList && hariList.length > 0 ? Array.from({ length: bestM }, (_, i) => hariList[(startSlotIndex + i) % hariList.length]) : [];
+  return {
+    jumlahPertemuan: bestM,
+    polaBab,
+    hariBab,
+    alokasiWaktu: `${safeTotalJp} JP (${bestM} Pertemuan \u2014 Pola ${cleanPattern.join("+")} JP @ ${menitPerJp} Menit)`,
+    jpPertemuanUtama: polaBab[0] || cleanPattern[0],
+    nextSlotIndex: (startSlotIndex + bestM) % cleanPattern.length
+  };
+}
+
 // src/utils/kurikulumMerdekaBuilder.ts
 var COMMON_CSS = `
 <style>
@@ -177,6 +253,10 @@ Elemen 3 \u2014 Berbicara dan Mempresentasikan: Peserta didik mampu mengolah dan
 Elemen 4 \u2014 Menulis: Peserta didik mampu menulis gagasan tertulis secara terstruktur dan kreatif.`,
     rme: formData.rme || {}
   };
+  const rosterRingkasan = d.rme?.summary?.rosterRingkasan;
+  const polaRoster = Array.isArray(d.rme?.summary?.polaJpPerPertemuan) ? d.rme.summary.polaJpPerPertemuan : void 0;
+  const hariRoster = Array.isArray(d.rme?.summary?.hariPertemuanList) ? d.rme.summary.hariPertemuanList : void 0;
+  const rosterInfoRow = rosterRingkasan ? `<tr><td style="font-weight:bold; background-color:#f1f5f9;">Pola Roster Mingguan</td><td>${rosterRingkasan}</td></tr>` : "";
   const kop = renderKop(d);
   const ttd = renderSignatures(d);
   const customInst = (d.customInstructions || d.instruksiKhusus || "").trim();
@@ -425,6 +505,7 @@ ${kop}
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td><td>${d.subject} (${d.singkatanMapel})</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td><td>${d.level}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Alokasi Jam Pelajaran</td><td>${d.totalJp} (${d.jpPerMinggu})</td></tr>
+  ${rosterInfoRow}
 </table>
 
 <div class="section-title">B. ALUR TUJUAN PEMBELAJARAN SEMESTER 1 (GANJIL)</div>
@@ -544,6 +625,14 @@ ${ttd}
     };
     const sem1Jp = distributeJp(jpGanjilTotal, sem1Elemen.length);
     const sem2Jp = distributeJp(jpGenapTotal, sem2Elemen.length);
+    const menitPerJpRoster = inferMenitPerJp(d.level);
+    const formatProtaKet = (jpBab) => {
+      if (polaRoster && polaRoster.length > 0) {
+        const alloc = calculateMeetingsFromPattern(jpBab, polaRoster, hariRoster, menitPerJpRoster);
+        return `Tatap Muka Intrakurikuler (${alloc.jumlahPertemuan} Pertemuan \u2014 Pola ${polaRoster.join("+")} JP) &amp; Asesmen`;
+      }
+      return "Tatap Muka Intrakurikuler &amp; Asesmen Formatif/Sumatif";
+    };
     const sem1Rows = sem1Elemen.map(
       (e, i) => `
     <tr>
@@ -551,7 +640,7 @@ ${ttd}
       <td>TP.${d.singkatanMapel}.0${i + 1}.01</td>
       <td><strong>Bab ${i + 1}: ${e.name}</strong> \u2014 ${e.desc}</td>
       <td style="text-align:center; font-weight:bold;">${sem1Jp[i]} JP</td>
-      <td>Tatap Muka Intrakurikuler &amp; Asesmen Formatif/Sumatif</td>
+      <td>${formatProtaKet(sem1Jp[i])}</td>
     </tr>`
     ).join("");
     const sem2Rows = sem2Elemen.map(
@@ -561,7 +650,7 @@ ${ttd}
       <td>TP.${d.singkatanMapel}.0${sem1Elemen.length + i + 1}.01</td>
       <td><strong>Bab ${sem1Elemen.length + i + 1}: ${e.name}</strong> \u2014 ${e.desc}</td>
       <td style="text-align:center; font-weight:bold;">${sem2Jp[i]} JP</td>
-      <td>Tatap Muka Intrakurikuler &amp; Asesmen Formatif/Sumatif</td>
+      <td>${formatProtaKet(sem2Jp[i])}</td>
     </tr>`
     ).join("");
     return `
@@ -576,6 +665,7 @@ ${kop}
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td><td>${d.subject} (${d.singkatanMapel})</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td><td>${d.level}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Alokasi Jam Mengajar</td><td>${totalJpAll} JP / Tahun (${d.jpPerMinggu})</td></tr>
+  ${rosterInfoRow}
 </table>
 
 <div class="section-title">B. MATRIKS ALOKASI WAKTU PROGRAM TAHUNAN</div>
@@ -756,7 +846,7 @@ ${kop}
   </tr>
   <tr>
     <td style="font-weight:bold; background-color:#f1f5f9;">Beban Tatap Muka</td>
-    <td>${d.jpPerMinggu}</td>
+    <td>${d.jpPerMinggu}${rosterRingkasan ? `<br/><span style="font-size:8.5pt; color:#475569;">${rosterRingkasan}</span>` : ""}</td>
     <td style="font-weight:bold; background-color:#f1f5f9;">Total Alokasi 2 Semester</td>
     <td><strong>${totalJpAll} JP / Tahun</strong> (Sem 1: ${jpGanjilTotal} JP / ${pekanGanjil} Pekan &bull; Sem 2: ${jpGenapTotal} JP / ${pekanGenap} Pekan)</td>
   </tr>
@@ -1047,13 +1137,22 @@ function getDefaultSpiritualisasi(mapel = "", topik = "", customSpiritualisasi) 
   }
   return `<strong>QS. Al-Mujadilah [58]: 11</strong> \u2014 <em>"Allah akan meninggikan orang-orang yang beriman di antaramu dan orang-orang yang diberi ilmu pengetahuan beberapa derajat."</em> &amp; Hadits Nabi SAW: <em>"Sebaik-baik manusia adalah yang paling bermanfaat bagi manusia lainnya."</em> (HR. Ahmad).`;
 }
-function parseMeetingTiming(waktu = "4 x 45 JP", jumlahPertemuan = 2, jenjang, jpPerPertemuanInput) {
+function parseMeetingTiming(waktu = "4 x 45 JP", jumlahPertemuan = 2, jenjang, jpPerPertemuanInput, polaJpPerPertemuan, meetingNumber) {
   const safeMeetings = Math.max(1, jumlahPertemuan);
   const w = String(waktu || "");
   const menitExplicit = w.match(/(?:@|x|×)\s*(30|35|40|45|50)\s*(?:menit|mnt)/i);
   const jLower = String(jenjang || "").toLowerCase();
   const menitPerJp = menitExplicit ? parseInt(menitExplicit[1], 10) : jLower.includes("sd") ? 35 : jLower.includes("smp") ? 40 : 45;
-  let jpPerPertemuan = Number(jpPerPertemuanInput) || 0;
+  let jpPerPertemuan = 0;
+  if (Array.isArray(polaJpPerPertemuan) && polaJpPerPertemuan.length > 0 && typeof meetingNumber === "number" && meetingNumber >= 1) {
+    const slotJp = Number(polaJpPerPertemuan[(meetingNumber - 1) % polaJpPerPertemuan.length]);
+    if (Number.isFinite(slotJp) && slotJp > 0) {
+      jpPerPertemuan = Math.min(8, Math.round(slotJp));
+    }
+  }
+  if (!jpPerPertemuan) {
+    jpPerPertemuan = Number(jpPerPertemuanInput) || 0;
+  }
   if (!jpPerPertemuan) {
     const perMeetMatch = w.match(/[×x]\s*(\d+)\s*JP/i);
     if (perMeetMatch) {
@@ -1231,7 +1330,6 @@ function buildPerMeetingLkpdHtml(formData, optionsOrMeeting, standaloneArg) {
   const tujuanItems = (formData.tujuan || "").split(/\n+/).map((line) => line.replace(/^\d+[\.\)]\s*/, "").trim()).filter((line) => line.length >= 10);
   const waktu = formData.waktu || "4 x 45 JP";
   const totalPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
-  const timing = parseMeetingTiming(waktu, totalPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const isAthirah = formData.formatOutput === "sekolah_format1_iso" || formData.formatOutput === "sekolah_format2_iso" || formData.templateCategory === "sekolah";
   const cellStyle = "border: 1px solid #000000; padding: 6px 8px; font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000000; vertical-align: top; line-height: 1.35;";
   const headerCellStyle = "border: 1px solid #000000; padding: 6px 8px; background-color: #9CC2E5; font-family: 'Times New Roman', Times, serif; font-size: 11pt; font-weight: bold; color: #000000; text-align: center; vertical-align: middle;";
@@ -1239,6 +1337,15 @@ function buildPerMeetingLkpdHtml(formData, optionsOrMeeting, standaloneArg) {
   const startP = options?.selectedMeeting && options.selectedMeeting >= 1 ? options.selectedMeeting : 1;
   const endP = options?.selectedMeeting && options.selectedMeeting >= 1 ? Math.min(totalPertemuan, options.selectedMeeting) : totalPertemuan;
   for (let p = startP; p <= endP; p++) {
+    const timing = parseMeetingTiming(
+      waktu,
+      totalPertemuan,
+      formData.jenjang,
+      formData.jpPerPertemuan,
+      formData.polaJpPerPertemuan,
+      p
+    );
+    const hariP = Array.isArray(formData.hariPertemuanList) && formData.hariPertemuanList.length > 0 ? formData.hariPertemuanList[(p - 1) % formData.hariPertemuanList.length] : "";
     const subFokus = getMeetingSubFocus(p, totalPertemuan);
     const kopHtml = isAthirah && formData.sertakanKop !== false ? buildAthirahIsoKopTable({
       formTitle: "LEMBAR KERJA PESERTA DIDIK (LKPD)",
@@ -1248,7 +1355,7 @@ function buildPerMeetingLkpdHtml(formData, optionsOrMeeting, standaloneArg) {
       halaman: `${p} dari ${totalPertemuan}`
     }) : "";
     const needPageBreak = !(options?.standalone && p === startP);
-    const alokasiPertemuanLabel = `${timing.jpPerPertemuan} JP (${timing.totalMenit} Menit)`;
+    const alokasiPertemuanLabel = `${timing.jpPerPertemuan} JP (${timing.totalMenit} Menit)${hariP ? ` \u2022 ${hariP}` : ""}`;
     lkpdPages.push(`
       ${needPageBreak ? '<div class="page-break" style="page-break-before: always; margin-top: 24px;"></div>' : ""}
       <div class="lkpd-pertemuan-container" style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000000; line-height: 1.35;">
@@ -1399,7 +1506,6 @@ function buildExactAthirahModulHtml(formData) {
   const topik = formData.topik || "Materi Pokok Pembelajaran";
   const waktu = formData.waktu || "4 x 45 JP";
   const jumlahPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
-  const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const karakteristik = formData.karakteristik || "Peserta didik reguler dengan keberagaman kesiapan belajar serta gaya belajar visual, auditori, dan kinestetik.";
   const docNumber015 = formData.docNumberIso || "015/F/KUR/00/IX/2025";
@@ -1417,6 +1523,16 @@ function buildExactAthirahModulHtml(formData) {
   const mengaplikasiPerPertemuan = [];
   const merefleksiPerPertemuan = [];
   for (let p = 1; p <= jumlahPertemuan; p++) {
+    const timing = parseMeetingTiming(
+      waktu,
+      jumlahPertemuan,
+      formData.jenjang,
+      formData.jpPerPertemuan,
+      formData.polaJpPerPertemuan,
+      p
+    );
+    const hariP = Array.isArray(formData.hariPertemuanList) && formData.hariPertemuanList.length > 0 ? formData.hariPertemuanList[(p - 1) % formData.hariPertemuanList.length] : "";
+    const hariLabel = hariP ? ` \u2022 ${hariP}` : "";
     const tujuanPertemuan = rawTujuan[(p - 1) % rawTujuan.length] || rawTujuan[0];
     const plan = buildDetailedMeetingPlan(p, jumlahPertemuan, {
       topik,
@@ -1431,7 +1547,7 @@ function buildExactAthirahModulHtml(formData) {
     memahamiPerPertemuan.push(`
       <div style="${dividerStyle}">
         <div style="font-weight: bold; margin-bottom: 4px;">
-          Pertemuan Ke-${p} dari ${jumlahPertemuan} (${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit) \u2014 <em>Sub-Fokus: ${plan.subFokus}</em>
+          Pertemuan Ke-${p} dari ${jumlahPertemuan} (${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit${hariLabel}) \u2014 <em>Sub-Fokus: ${plan.subFokus}</em>
         </div>
         <div style="margin-top: 4px; font-weight: bold;">A. Kegiatan Pembuka / Pendahuluan (${timing.menitPembuka} Menit):</div>
         ${renderBulletList(plan.pembukaPoints)}
@@ -1984,7 +2100,6 @@ function buildExactAthirahFormat2Html(formData) {
     16,
     Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2)
   );
-  const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const karakteristik = formData.karakteristik || "Peserta didik reguler dengan keberagaman kesiapan belajar serta gaya belajar visual, auditori, dan kinestetik.";
   const programKhas = formData.programKhas?.trim() || "Public Speaking";
@@ -2010,6 +2125,16 @@ function buildExactAthirahFormat2Html(formData) {
   const mengaplikasiBlocks = [];
   const merefleksiBlocks = [];
   for (let p = 1; p <= jumlahPertemuan; p++) {
+    const timing = parseMeetingTiming(
+      waktu,
+      jumlahPertemuan,
+      formData.jenjang,
+      formData.jpPerPertemuan,
+      formData.polaJpPerPertemuan,
+      p
+    );
+    const hariP = Array.isArray(formData.hariPertemuanList) && formData.hariPertemuanList.length > 0 ? formData.hariPertemuanList[(p - 1) % formData.hariPertemuanList.length] : "";
+    const hariLabel = hariP ? ` \u2022 ${hariP}` : "";
     const tujuanPertemuan = tujuanLines[(p - 1) % Math.max(1, tujuanLines.length)] || tujuanRaw;
     const plan = buildDetailedMeetingPlan(p, jumlahPertemuan, {
       topik,
@@ -2024,7 +2149,7 @@ function buildExactAthirahFormat2Html(formData) {
     memahamiBlocks.push(`
       <div style="${dividerStyle}">
         <div style="font-weight: bold; margin-bottom: 3px;">
-          Pertemuan Ke-${p} dari ${jumlahPertemuan} (${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit) \u2014 <em>${plan.subFokus}</em>
+          Pertemuan Ke-${p} dari ${jumlahPertemuan} (${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit${hariLabel}) \u2014 <em>${plan.subFokus}</em>
         </div>
         <div style="margin-top: 3px; font-weight: bold;">A. Kegiatan Pembuka / Pendahuluan (${timing.menitPembuka} Menit):</div>
         ${renderBulletList(plan.pembukaPoints)}
@@ -2195,7 +2320,6 @@ function buildCompleteModulAjarHtml(formData) {
   const topik = formData.topik || "Materi Pokok";
   const waktu = formData.waktu || "4 x 45 JP";
   const jumlahPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
-  const timing = parseMeetingTiming(waktu, jumlahPertemuan, formData.jenjang, formData.jpPerPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const programKhas = formData.programKhas?.trim() || "Public Speaking";
   const karakteristik = formData.karakteristik || "Peserta didik reguler dengan keberagaman kesiapan belajar serta gaya belajar visual, auditori, dan kinestetik.";
@@ -2206,6 +2330,15 @@ function buildCompleteModulAjarHtml(formData) {
   const tdStyle = "border: 1px solid #1e293b; padding: 7px 10px; vertical-align: top; color: #000000;";
   const pertemuanRows = Array.from({ length: jumlahPertemuan }, (_, idx) => {
     const p = idx + 1;
+    const timing = parseMeetingTiming(
+      waktu,
+      jumlahPertemuan,
+      formData.jenjang,
+      formData.jpPerPertemuan,
+      formData.polaJpPerPertemuan,
+      p
+    );
+    const hariP = Array.isArray(formData.hariPertemuanList) && formData.hariPertemuanList.length > 0 ? formData.hariPertemuanList[(p - 1) % formData.hariPertemuanList.length] : "";
     const tujuanPertemuan = tujuanLines[idx % Math.max(1, tujuanLines.length)] || tujuan;
     const plan = buildDetailedMeetingPlan(p, jumlahPertemuan, {
       topik,
@@ -2220,7 +2353,7 @@ function buildCompleteModulAjarHtml(formData) {
       <tr>
         <td style="${tdStyle} text-align: center; font-weight: bold;">
           Pertemuan Ke-${p}<br/>
-          <span style="font-size: 9.5pt; font-weight: normal;">(${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit)</span><br/>
+          <span style="font-size: 9.5pt; font-weight: normal;">(${timing.jpPerPertemuan} JP / ${timing.totalMenit} Menit${hariP ? ` \u2022 ${hariP}` : ""})</span><br/>
           <div style="margin-top: 6px; font-size: 9.5pt; font-weight: normal; text-align: left; background-color: #f8fafc; padding: 4px 6px; border: 1px solid #cbd5e1;">
             <strong>Sub-Fokus:</strong><br/>${plan.subFokus}
           </div>
@@ -2913,7 +3046,9 @@ ${sertakanLkpd ? `
 - Jenjang: ${formData.jenjang || "SMP"}
 - Fase: ${formData.fase || "Fase D (Kelas 7-9)"}
 - Kelas: ${formData.kelas || "VII"}
-- Alokasi Waktu: ${formData.waktu || "4 x 45 JP"}
+- Alokasi Waktu: ${formData.waktu || "4 x 45 JP"}${formData.rosterRingkasan ? `
+- Pola Roster Mingguan: ${formData.rosterRingkasan}` : ""}${Array.isArray(formData.polaJpPerPertemuan) && formData.polaJpPerPertemuan.length > 0 ? `
+- Pembagian JP Tiap Pertemuan Berurutan: ${formData.polaJpPerPertemuan.map((jp, i) => `Pertemuan ${i + 1} (${jp} JP)`).join(", ")}` : ""}
 - Mata Pelajaran: ${formData.mataPelajaran || "Umum"}
 - Bab / Topik Utama (1 Bab Penuh): ${formData.topik || "Topik Pembelajaran"}
 - Jumlah Pertemuan Bab: ${formData.jumlahPertemuan || "2"} Pertemuan (Jelaskan seluruh pertemuan 1 s.d. ${formData.jumlahPertemuan || "2"} secara berurutan dan mendalam dari awal hingga penuntasan bab)
@@ -3096,7 +3231,8 @@ PERINGATAN SANGAT PENTING:
         const sm = rmeData.summary || {};
         rmeContext = `
 [REFERENSI RESMI RENCANA MINGGU EFEKTIF (RME) & KALENDER PENDIDIKAN DARI SEKOLAH]:
-- Beban Mengajar Mingguan: ${jpPerMinggu}
+- Beban Mengajar Mingguan: ${jpPerMinggu}${sm.rosterRingkasan ? `
+- Pola Roster Tatap Muka per Pekan: ${sm.rosterRingkasan}${sm.totalPertemuanTahunan ? ` (Total ~${sm.totalPertemuanTahunan} Pertemuan/Tahun)` : ""}` : ""}
 - Semester Ganjil: ${sm.pekanGanjil || 20} Pekan Efektif (${sm.jpGanjil || 60} JP)
 ${ganjilStr}
 

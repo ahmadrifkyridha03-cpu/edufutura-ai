@@ -4,6 +4,7 @@
  * Menyimpan dan mengekstrak data Bab, CP, TP/ATP, model pembelajaran, dan format template per akun guru.
  */
 import type { ModulFormState } from "../types";
+import { calculateMeetingsFromPattern, inferMenitPerJp } from "./rosterHelper";
 
 export interface PerangkatBabItem {
   id: string;
@@ -16,6 +17,8 @@ export interface PerangkatBabItem {
   jumlahPertemuan: string;
   totalJpBab?: number;
   jpPerPertemuan?: number;
+  polaJpPerPertemuan?: number[];
+  hariPertemuanList?: string[];
   semester: "1" | "2" | "Ganjil" | "Genap";
 }
 
@@ -28,23 +31,37 @@ function parseJpMetrics(formData: any): {
   jpGanjil: number;
   jpGenap: number;
   menitPerJp: number;
+  polaRoster?: number[];
+  hariRoster?: string[];
 } {
-  const jpPerMingguMatch = String(formData?.jpPerMinggu || "3").match(/\d+/);
-  const jpPerMinggu = Math.max(1, parseInt(jpPerMingguMatch?.[0] || "3", 10) || 3);
-
-  // Standar pertemuan tatap muka: 2 JP jika 2 atau 4 JP/minggu, 3 JP jika 3 atau 5+ JP/minggu
-  const jpPerPertemuan =
-    jpPerMinggu === 1 ? 1 : jpPerMinggu === 2 || jpPerMinggu === 4 ? 2 : 3;
-
-  const levelStr = String(formData?.level || "").toLowerCase();
-  const menitPerJp =
-    levelStr.includes("fase a") || levelStr.includes("fase b") || levelStr.includes("fase c") || levelStr.includes("sd")
-      ? 35
-      : levelStr.includes("fase d") || levelStr.includes("smp") || levelStr.includes("vii") || levelStr.includes("viii") || levelStr.includes("ix")
-      ? 40
-      : 45;
-
   const summary = formData?.rme?.summary;
+  const rawPola: number[] | undefined = Array.isArray(summary?.polaJpPerPertemuan)
+    ? summary.polaJpPerPertemuan.map((n: any) => Number(n)).filter((n: number) => Number.isFinite(n) && n > 0)
+    : undefined;
+  const polaRoster = rawPola && rawPola.length > 0 ? rawPola : undefined;
+  const hariRoster: string[] | undefined = Array.isArray(summary?.hariPertemuanList)
+    ? summary.hariPertemuanList.map((h: any) => String(h || "").trim()).filter(Boolean)
+    : undefined;
+
+  const jpPerMingguFromPola = polaRoster
+    ? polaRoster.reduce((acc, n) => acc + n, 0)
+    : 0;
+  const jpPerMingguMatch = String(formData?.jpPerMinggu || "3").match(/\d+/);
+  const jpPerMinggu = jpPerMingguFromPola > 0
+    ? jpPerMingguFromPola
+    : Math.max(1, parseInt(jpPerMingguMatch?.[0] || "3", 10) || 3);
+
+  // Standar pertemuan tatap muka: ikuti slot pertama Roster bila aktif, atau heuristik standar
+  const jpPerPertemuan = polaRoster && polaRoster.length > 0
+    ? Math.max(1, Math.round(polaRoster[0]))
+    : jpPerMinggu === 1
+    ? 1
+    : jpPerMinggu === 2 || jpPerMinggu === 4
+    ? 2
+    : 3;
+
+  const menitPerJp = inferMenitPerJp(formData?.level);
+
   const totalJpMatch = String(formData?.totalJp || "").match(/\d+/);
   const totalJpFallback = parseInt(totalJpMatch?.[0] || "", 10) || jpPerMinggu * 36;
 
@@ -55,7 +72,7 @@ function parseJpMetrics(formData: any): {
     ? Number(summary.jpGenap)
     : Math.max(jpPerPertemuan, totalJpFallback - jpGanjil);
 
-  return { jpPerMinggu, jpPerPertemuan, jpGanjil, jpGenap, menitPerJp };
+  return { jpPerMinggu, jpPerPertemuan, jpGanjil, jpGenap, menitPerJp, polaRoster, hariRoster };
 }
 
 /**
@@ -117,7 +134,7 @@ function syncBabAllocationsWithRme(
   generatedDocs?: Record<string, string>
 ): PerangkatBabItem[] {
   if (!babList.length) return babList;
-  const { jpPerPertemuan, jpGanjil, jpGenap, menitPerJp } = parseJpMetrics(formData);
+  const { jpPerPertemuan, jpGanjil, jpGenap, menitPerJp, polaRoster, hariRoster } = parseJpMetrics(formData);
   const docJpList = extractJpPerBabFromDocs(babList, generatedDocs);
 
   const sem1Indices: number[] = [];
@@ -128,9 +145,24 @@ function syncBabAllocationsWithRme(
     else sem1Indices.push(idx);
   });
 
-  // Distribusikan JP semester secara merata (kelipatan jpPerPertemuan) jika tidak ditemukan di Prota/ATP
+  // Distribusikan JP semester secara merata mengikuti pola Roster bila aktif, atau kelipatan jpPerPertemuan
   const distributeSemesterJp = (totalSemJp: number, count: number): number[] => {
     if (count <= 0) return [];
+    if (polaRoster && polaRoster.length > 0) {
+      const sumCycle = Math.max(1, polaRoster.reduce((a, b) => a + b, 0));
+      const approxMeetings = Math.max(count, Math.round((totalSemJp / sumCycle) * polaRoster.length));
+      const baseMeetings = Math.floor(approxMeetings / count);
+      const remainder = approxMeetings - baseMeetings * count;
+      let cursor = 0;
+      return Array.from({ length: count }, (_, i) => {
+        const meetings = Math.min(16, Math.max(1, baseMeetings + (i < remainder ? 1 : 0)));
+        let sumJp = 0;
+        for (let k = 0; k < meetings; k++) {
+          sumJp += polaRoster[(cursor++) % polaRoster.length];
+        }
+        return sumJp;
+      });
+    }
     const totalMeetings = Math.max(count, Math.round(totalSemJp / jpPerPertemuan));
     const baseMeetings = Math.floor(totalMeetings / count);
     const remainder = totalMeetings - baseMeetings * count;
@@ -145,6 +177,8 @@ function syncBabAllocationsWithRme(
 
   let s1Cursor = 0;
   let s2Cursor = 0;
+  let s1SlotCursor = 0;
+  let s2SlotCursor = 0;
 
   return babList.map((bab, idx) => {
     const isSem2 = bab.semester === "2" || String(bab.semester).toLowerCase() === "genap";
@@ -153,15 +187,27 @@ function syncBabAllocationsWithRme(
       ? bab.totalJpBab
       : (docJpList && docJpList[idx] ? docJpList[idx] : fallbackJp);
     const totalJpBab = Math.max(jpPerPertemuan, rawJp || jpPerPertemuan * 2);
-    const jumlahPertemuanNum = Math.min(16, Math.max(1, Math.round(totalJpBab / jpPerPertemuan)));
-    const alokasiWaktu = `${totalJpBab} JP (${jumlahPertemuanNum} Pertemuan × ${jpPerPertemuan} JP @ ${menitPerJp} Menit)`;
+
+    const startSlot = isSem2 ? s2SlotCursor : s1SlotCursor;
+    const alloc = calculateMeetingsFromPattern(
+      totalJpBab,
+      polaRoster,
+      hariRoster,
+      menitPerJp,
+      jpPerPertemuan,
+      startSlot
+    );
+    if (isSem2) s2SlotCursor = alloc.nextSlotIndex;
+    else s1SlotCursor = alloc.nextSlotIndex;
 
     return {
       ...bab,
       totalJpBab,
-      jpPerPertemuan,
-      alokasiWaktu,
-      jumlahPertemuan: String(jumlahPertemuanNum),
+      jpPerPertemuan: alloc.jpPertemuanUtama,
+      polaJpPerPertemuan: polaRoster && polaRoster.length > 0 ? alloc.polaBab : undefined,
+      hariPertemuanList: alloc.hariBab.length > 0 ? alloc.hariBab : undefined,
+      alokasiWaktu: alloc.alokasiWaktu,
+      jumlahPertemuan: String(alloc.jumlahPertemuan),
     };
   });
 }
@@ -189,6 +235,10 @@ export interface PerangkatAjarSyncData {
   activeWaktu?: string;
   activeJumlahPertemuan?: string;
   activeJpPerPertemuan?: number;
+  polaJpPerPertemuan?: number[];
+  hariPertemuanList?: string[];
+  rosterRingkasan?: string;
+  pertemuanPerMinggu?: number;
   activeSemester?: string;
   model?: string;
   programKhas?: string;
@@ -935,6 +985,10 @@ export function extractSyncDataFromPerangkat(
       ? previousSync.selectedBabId
       : daftarBab[0]?.id;
 
+  const activeBabForDefaults =
+    daftarBab.find((b) => b.id === preservedSelectedBabId) || daftarBab[0];
+  const summaryRoster = formData?.rme?.summary;
+
   return {
     mataPelajaran: subject,
     singkatanMapel,
@@ -952,6 +1006,18 @@ export function extractSyncDataFromPerangkat(
     cpRasional,
     daftarBab,
     selectedBabId: preservedSelectedBabId,
+    polaJpPerPertemuan:
+      activeBabForDefaults?.polaJpPerPertemuan ||
+      (Array.isArray(summaryRoster?.polaJpPerPertemuan) && summaryRoster.polaJpPerPertemuan.length > 0
+        ? summaryRoster.polaJpPerPertemuan
+        : undefined),
+    hariPertemuanList:
+      activeBabForDefaults?.hariPertemuanList ||
+      (Array.isArray(summaryRoster?.hariPertemuanList) && summaryRoster.hariPertemuanList.length > 0
+        ? summaryRoster.hariPertemuanList
+        : undefined),
+    rosterRingkasan: summaryRoster?.rosterRingkasan || undefined,
+    pertemuanPerMinggu: Number(summaryRoster?.pertemuanPerMinggu) || undefined,
     model: isSameSubject ? previousSync?.model : undefined,
     programKhas: (isSameSubject && previousSync?.programKhas) || "Public Speaking",
     formatOutput: isSameSubject ? previousSync?.formatOutput : undefined,
@@ -1057,6 +1123,10 @@ export function syncModulStateToPerangkat(
     activeWaktu: form.waktu ?? existing?.activeWaktu,
     activeJumlahPertemuan: form.jumlahPertemuan ?? existing?.activeJumlahPertemuan,
     activeJpPerPertemuan: form.jpPerPertemuan ?? existing?.activeJpPerPertemuan,
+    polaJpPerPertemuan: form.polaJpPerPertemuan ?? existing?.polaJpPerPertemuan,
+    hariPertemuanList: form.hariPertemuanList ?? existing?.hariPertemuanList,
+    rosterRingkasan: form.rosterRingkasan ?? existing?.rosterRingkasan,
+    pertemuanPerMinggu: existing?.pertemuanPerMinggu,
     activeSemester: form.semester ?? existing?.activeSemester,
     model: form.model ?? existing?.model,
     programKhas: (form.programKhas && form.programKhas.trim()) || existing?.programKhas || "Public Speaking",
