@@ -1,7 +1,36 @@
 import React, { useState, useEffect, useRef } from "react";
 import { ClipboardCheck, Camera, CheckCircle2, Save, UserCheck, AlertCircle, History, BarChart3, Pencil, Trash2, Search, Filter, X, Check } from "lucide-react";
-import jsQR from "jsqr";
 import { Siswa, Mapel, LogAbsensi, Pengaturan } from "../types";
+
+const SCAN_COOLDOWN_MS = 3000;
+
+// Umpan balik audio singkat (~140ms) tanpa file audio eksternal saat presensi QR berhasil
+const playScanSuccessBeep = () => {
+  try {
+    if (typeof window === "undefined") return;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.setValueAtTime(1318.5, ctx.currentTime + 0.06);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.14);
+    setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 250);
+  } catch {
+    // Abaikan jika browser memblokir AudioContext
+  }
+};
 import { saveDocument, deleteDocument, batchSaveDocuments, COLLECTIONS } from "../lib/firebase";
 import { 
   notifySimpanSuccess, 
@@ -52,8 +81,16 @@ export const InputAbsensiView: React.FC<InputAbsensiViewProps> = ({
   const [cameraActive, setCameraActive] = useState<boolean>(false);
   const [cameraError, setCameraError] = useState<string>("");
   const [manualScanNisn, setManualScanNisn] = useState<string>("");
+  const [lastScannedInfo, setLastScannedInfo] = useState<{
+    nama: string;
+    nisn: string;
+    kelas: string;
+    waktu: string;
+  } | null>(null);
   const isScanningRef = useRef<boolean>(false);
   const activeStreamRef = useRef<MediaStream | null>(null);
+  const jsQrRef = useRef<((data: Uint8ClampedArray, width: number, height: number) => { data: string } | null) | null>(null);
+  const lastScanCooldownRef = useRef<Record<string, number>>({});
 
   const kelasOptions = Array.from(new Set(siswaList.map((s) => s.kelas).filter(Boolean))).sort();
   const studentsInClass = siswaList.filter((s) => s.kelas === selectedKelas);
@@ -182,6 +219,44 @@ export const InputAbsensiView: React.FC<InputAbsensiViewProps> = ({
   const countSakit = filteredAbsensiList.filter((a) => a.status === "Sakit").length;
   const countAlpa = filteredAbsensiList.filter((a) => a.status === "Alpa").length;
 
+  // Helper bersama untuk mencatat hasil scan QR / input NISN dan memberi umpan balik lapangan
+  const recordScannedStudent = (matched: Siswa, defaultMapel: string, showModalAlert: boolean) => {
+    setAttendanceState((prev) => ({ ...prev, [matched.id]: "Hadir" }));
+    const successText = `BERHASIL: ${matched.nama} (NISN: ${matched.nisn}) -> HADIR`;
+    setScanStatus(successText);
+    setStatusMsg({ type: "success", text: successText });
+    setLastScannedInfo({
+      nama: matched.nama,
+      nisn: matched.nisn || "-",
+      kelas: matched.kelas,
+      waktu: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    });
+
+    playScanSuccessBeep();
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(60);
+    }
+
+    if (showModalAlert) {
+      notifySimpanSuccess(successText);
+    }
+
+    const docId = `${tanggal}_${selectedKelas || matched.kelas}_${selectedMapel || defaultMapel}_${matched.id}`;
+    saveDocument(COLLECTIONS.LOG_ABSENSI, docId, {
+      id: docId,
+      waktu: tanggal,
+      tanggal: tanggal,
+      kelas: selectedKelas || matched.kelas,
+      mapel: selectedMapel || defaultMapel,
+      idSiswa: matched.id,
+      namaSiswa: matched.nama,
+      status: "Hadir",
+      bulan: tanggal.split("-")[1] || "01",
+      tahun: tanggal.split("-")[0] || "2026",
+      namaGuru: config.Nama_Guru || "Guru"
+    });
+  };
+
   // Manual Scan Submit
   const handleManualScanSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,25 +266,7 @@ export const InputAbsensiView: React.FC<InputAbsensiViewProps> = ({
     const matched = siswaList.find((s) => s.nisn === val || s.id === val);
 
     if (matched) {
-      setAttendanceState((prev) => ({ ...prev, [matched.id]: "Hadir" }));
-      const statusText = `BERHASIL: ${matched.nama} (NISN: ${matched.nisn}) -> HADIR`;
-      setScanStatus(statusText);
-      notifySimpanSuccess(statusText);
-
-      const docId = `${tanggal}_${selectedKelas || matched.kelas}_${selectedMapel || 'Scan'}_${matched.id}`;
-      saveDocument(COLLECTIONS.LOG_ABSENSI, docId, {
-        id: docId,
-        waktu: tanggal,
-        tanggal: tanggal,
-        kelas: selectedKelas || matched.kelas,
-        mapel: selectedMapel || "Absensi QR",
-        idSiswa: matched.id,
-        namaSiswa: matched.nama,
-        status: "Hadir",
-        bulan: tanggal.split("-")[1] || "01",
-        tahun: tanggal.split("-")[0] || "2026",
-        namaGuru: config.Nama_Guru || "Guru"
-      });
+      recordScannedStudent(matched, "Absensi QR", true);
       setManualScanNisn("");
     } else {
       const errorText = `NISN/Kode '${val}' tidak ditemukan dalam database siswa.`;
@@ -221,7 +278,7 @@ export const InputAbsensiView: React.FC<InputAbsensiViewProps> = ({
   // Start Camera Process
   const startCameraProcess = async () => {
     setCameraError("");
-    setScanStatus("Mengaktifkan kamera...");
+    setScanStatus("Memuat modul pemindai & mengaktifkan kamera...");
 
     if (activeStreamRef.current) {
       activeStreamRef.current.getTracks().forEach((track) => track.stop());
@@ -238,6 +295,11 @@ export const InputAbsensiView: React.FC<InputAbsensiViewProps> = ({
     }
 
     try {
+      if (!jsQrRef.current) {
+        const mod = await import("jsqr");
+        jsQrRef.current = mod.default;
+      }
+
       let stream: MediaStream;
       try {
         const constraints: MediaStreamConstraints = {
@@ -315,36 +377,25 @@ export const InputAbsensiView: React.FC<InputAbsensiViewProps> = ({
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const code = jsQR(imageData.data, imageData.width, imageData.height);
+        const decodeQr = jsQrRef.current;
+        const code = decodeQr ? decodeQr(imageData.data, imageData.width, imageData.height) : null;
 
         if (code && code.data) {
           const codeVal = code.data.trim();
-          const matchedSiswa = siswaList.find(
-            (s) => s.nisn === codeVal || s.id === codeVal
-          );
+          const now = Date.now();
+          const lastScanAt = lastScanCooldownRef.current[codeVal] || 0;
 
-          if (matchedSiswa) {
-            setAttendanceState((prev) => ({ ...prev, [matchedSiswa.id]: "Hadir" }));
-            const successText = `BERHASIL: ${matchedSiswa.nama} (NISN: ${matchedSiswa.nisn}) -> HADIR`;
-            setScanStatus(successText);
-            setStatusMsg({ type: "success", text: successText });
+          if (now - lastScanAt >= SCAN_COOLDOWN_MS) {
+            lastScanCooldownRef.current[codeVal] = now;
+            const matchedSiswa = siswaList.find(
+              (s) => s.nisn === codeVal || s.id === codeVal
+            );
 
-            const docId = `${tanggal}_${selectedKelas || matchedSiswa.kelas}_${selectedMapel || 'Scan'}_${matchedSiswa.id}`;
-            saveDocument(COLLECTIONS.LOG_ABSENSI, docId, {
-              id: docId,
-              waktu: tanggal,
-              tanggal: tanggal,
-              kelas: selectedKelas || matchedSiswa.kelas,
-              mapel: selectedMapel || "Scan QR",
-              idSiswa: matchedSiswa.id,
-              namaSiswa: matchedSiswa.nama,
-              status: "Hadir",
-              bulan: tanggal.split("-")[1] || "01",
-              tahun: tanggal.split("-")[0] || "2026",
-              namaGuru: config.Nama_Guru || "Guru"
-            });
-          } else {
-            setScanStatus(`QR Terbaca: '${codeVal}' (Data siswa tidak ditemukan)`);
+            if (matchedSiswa) {
+              recordScannedStudent(matchedSiswa, "Scan QR", false);
+            } else {
+              setScanStatus(`QR Terbaca: '${codeVal}' (Data siswa tidak ditemukan)`);
+            }
           }
         }
       }
@@ -655,6 +706,25 @@ export const InputAbsensiView: React.FC<InputAbsensiViewProps> = ({
               <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 border border-blue-200 text-xs font-bold max-w-md mx-auto">
                 {scanStatus}
               </div>
+
+              {lastScannedInfo && (
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/70 max-w-md mx-auto flex items-center justify-between text-left gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200 truncate">
+                        {lastScannedInfo.nama}
+                      </p>
+                      <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-mono">
+                        NISN: {lastScannedInfo.nisn} • {lastScannedInfo.kelas}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-300 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800 shrink-0">
+                    {lastScannedInfo.waktu}
+                  </span>
+                </div>
+              )}
 
               {/* Alternative Manual Barcode / NISN Input */}
               <div className="pt-4 border-t border-slate-200 dark:border-slate-800 max-w-md mx-auto">

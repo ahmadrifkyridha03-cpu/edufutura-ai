@@ -26,7 +26,7 @@ import {
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { Siswa, Mapel, LogAbsensi, DataNilai, Pengaturan } from "../types";
-import { categorizeJenisPenilaian, hitungNilaiAkhirSiswa } from "./InputPenilaianView";
+import { categorizeJenisPenilaian, hitungNilaiAkhirSiswa } from "../utils/penilaianHelper";
 import { notifyCetakSuccess, notifyCetakError, showToastSuccess } from "../lib/swal";
 
 interface CetakRaportViewProps {

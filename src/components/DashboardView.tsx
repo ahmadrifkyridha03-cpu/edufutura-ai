@@ -24,7 +24,7 @@ import { Siswa, Mapel, LogAbsensi, DataNilai, Jadwal } from "../types";
 import { AnalisisPerkembanganSiswa } from "./AnalisisPerkembanganSiswa";
 import { RincianNilaiSiswaModal } from "./RincianNilaiSiswaModal";
 import { RankingSiswaDashboard } from "./RankingSiswaDashboard";
-import { categorizeJenisPenilaian } from "./InputPenilaianView";
+import { categorizeJenisPenilaian } from "../utils/penilaianHelper";
 import { getPerangkatSyncData } from "../utils/perangkatSyncHelper";
 
 interface DashboardViewProps {

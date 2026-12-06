@@ -1,0 +1,25 @@
+{
+  "name": "EduFutura AI — Administrasi & Perangkat Ajar Guru",
+  "short_name": "EduFutura AI",
+  "description": "Aplikasi administrasi guru untuk mengelola data kelas, presensi QR, input penilaian, perangkat ajar Kurikulum Merdeka, modul ajar, dan LKPD.",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f9fa",
+  "theme_color": "#0d7480",
+  "icons": [
+    {
+      "src": "/logo-athirah.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo-athirah.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

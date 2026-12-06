@@ -4,7 +4,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { Siswa, Mapel, LogAbsensi, DataNilai, JurnalAgenda, BimbinganWali, Pengaturan } from "../types";
 import { notifyCetakSuccess, notifyCetakError } from "../lib/swal";
-import { categorizeJenisPenilaian, hitungNilaiAkhirSiswa } from "./InputPenilaianView";
+import { categorizeJenisPenilaian, hitungNilaiAkhirSiswa } from "../utils/penilaianHelper";
 
 interface PusatLaporanViewProps {
   siswaList: Siswa[];

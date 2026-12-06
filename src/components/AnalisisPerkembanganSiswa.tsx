@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { Siswa, Mapel, DataNilai } from "../types";
 import { RincianNilaiSiswaModal } from "./RincianNilaiSiswaModal";
-import { categorizeJenisPenilaian } from "./InputPenilaianView";
+import { categorizeJenisPenilaian } from "../utils/penilaianHelper";
 
 interface AnalisisPerkembanganSiswaProps {
   siswaList: Siswa[];

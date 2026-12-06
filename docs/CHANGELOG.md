@@ -4,6 +4,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
 ## [Unreleased]
 
+### Optimalisasi Performa Bundle, PWA Offline, Scanner QR & Unit Tests
+- **Penghapusan Bloat Bundle Awal & Peringatan Vite**: Memisahkan `categorizeJenisPenilaian` dan `hitungNilaiAkhirSiswa` ke `src/utils/penilaianHelper.ts` (dengan re-ekspor tetap di `InputPenilaianView.tsx`), mengonversi pemuatan library `xlsx` (`InputPenilaianView`, `RankingSiswaDashboard`, `KelolaSiswaView`) dan `jsqr` (`InputAbsensiView`) menjadi *dynamic on-demand import*, serta menjadikan `WelcomeGuideModal` dan `RincianNilaiSiswaModal` di `App.tsx` dimuat lazy.
+- **Dukungan PWA (*Installable App*) & Logo Lokal**: Menambahkan `public/manifest.webmanifest` dan Service Worker aman `public/sw.js` (*network-first* untuk navigasi, *stale-while-revalidate* untuk aset versi, tanpa menyentuh `/api/*`), serta memindahkan default logo sekolah ke aset lokal `/logo-athirah.png`.
+- **Peningkatan UX Scan QR Presensi (`InputAbsensiView.tsx`)**: Menambahkan *cooldown* anti-duplikat scan `3 detik` per siswa agar tidak menulis berulang ke Firestore, konfirmasi audio *beep* Web Audio API, getaran perangkat, dan kartu status siswa terakhir yang berhasil di-scan.
+- **Unit Test Otomatis & Kebersihan Source Control**: Menambahkan `tests/core.test.ts` (`npm test` berbasis `tsx --test` + `node:test`) untuk menguji rumus Nilai Akhir 50/35/15, template Athirah ISO 015/017, dan Prosem 2 semester, mengintegrasikannya ke `.github/workflows/ci.yml`, serta menambahkan `graphify-out/cache/` ke `.gitignore`.
+
 ### Skalabilitas AI Multi-Guru (BYOK & Smart Queue) + Migrasi Firebase
 - **Kunci API Gemini Pribadi per Guru (BYOK)**: Menambahkan pengaturan opsional `Kunci API Gemini Pribadi` pada `PengaturanView` yang disimpan lokal per UID di browser (`edufutura_gemini_key_{uid}`) tanpa dikirim ke Firestore maupun ekspor JSON, serta disisipkan otomatis via header `X-User-Gemini-Key` di `installApiAuthInterceptor()`.
 - **Load-Balancing Multi-Model & Antrean Cerdas (`server.ts`)**: Memperbarui panggilan AI ke Interactions API (`client.interactions.create` dengan `store: false`), memakai pool model aktif (`gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`) dengan rotasi *round-robin*, pembatas konkurensi in-memory per kunci, *jittered backoff*, *fallback* otomatis kunci pribadi ke kunci server, serta penyesuaian timeout endpoint hingga 45 detik.

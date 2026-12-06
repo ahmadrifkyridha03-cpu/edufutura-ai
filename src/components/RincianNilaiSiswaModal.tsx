@@ -20,7 +20,7 @@ import {
   FileSpreadsheet
 } from "lucide-react";
 import { Siswa, Mapel, DataNilai } from "../types";
-import { categorizeJenisPenilaian, hitungNilaiAkhirSiswa } from "./InputPenilaianView";
+import { categorizeJenisPenilaian, hitungNilaiAkhirSiswa } from "../utils/penilaianHelper";
 
 interface RincianNilaiSiswaModalProps {
   isOpen: boolean;

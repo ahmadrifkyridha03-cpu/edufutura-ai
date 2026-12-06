@@ -20,7 +20,6 @@ import {
   Layers,
   ArrowUpDown
 } from "lucide-react";
-import * as XLSX from "xlsx";
 import { Siswa } from "../types";
 import { saveDocument, deleteDocument, batchSaveDocuments, COLLECTIONS } from "../lib/firebase";
 import { 
@@ -236,8 +235,9 @@ export const KelolaSiswaView: React.FC<KelolaSiswaViewProps> = ({ siswaList }) =
   };
 
   // Download XLSX template
-  const downloadTemplate = () => {
+  const downloadTemplate = async () => {
     try {
+      const XLSX = await import("xlsx");
       const data = [
         { NISN: "0012345678", "Nama Siswa": "Ahmad Fulan", Kelas: "VII A" },
         { NISN: "0012345679", "Nama Siswa": "Siti Aminah", Kelas: "VII A" },
@@ -261,6 +261,7 @@ export const KelolaSiswaView: React.FC<KelolaSiswaViewProps> = ({ siswaList }) =
     const reader = new FileReader();
     reader.onload = async (evt) => {
       try {
+        const XLSX = await import("xlsx");
         const buffer = evt.target?.result;
         const wb = XLSX.read(buffer, { type: "binary" });
         const wsName = wb.SheetNames[0];

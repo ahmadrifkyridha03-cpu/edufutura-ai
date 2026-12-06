@@ -692,8 +692,8 @@ export async function registerTeacher(
     Nama_Kepsek: "Kepala Sekolah, M.Pd.",
     NIP_Kepsek: "-",
     Tempat_Tanda_Tangan: "Kota",
-    Logo_Kiri: "https://lh3.googleusercontent.com/d/19TVwFRIp_t7sHTMntziM9SgZVoJAkhQU",
-    Logo_Kanan: "https://lh3.googleusercontent.com/d/19TVwFRIp_t7sHTMntziM9SgZVoJAkhQU"
+    Logo_Kiri: "/logo-athirah.png",
+    Logo_Kanan: "/logo-athirah.png"
   };
   await savePengaturan(defaultTeacherConfig, user.uid);
 

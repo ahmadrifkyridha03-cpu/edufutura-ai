@@ -21,9 +21,8 @@ import {
   BookOpen,
   Users
 } from "lucide-react";
-import * as XLSX from "xlsx";
 import { Siswa, Mapel, DataNilai } from "../types";
-import { categorizeJenisPenilaian, hitungNilaiAkhirSiswa } from "./InputPenilaianView";
+import { categorizeJenisPenilaian, hitungNilaiAkhirSiswa } from "../utils/penilaianHelper";
 
 interface RankingSiswaDashboardProps {
   siswaList: Siswa[];
@@ -339,7 +338,8 @@ export const RankingSiswaDashboard: React.FC<RankingSiswaDashboardProps> = ({
   }, [rankedStudents]);
 
   // Export to Excel handler
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
+    const XLSX = await import("xlsx");
     const dataToExport = displayedStudents.map((item) => ({
       "Peringkat": item.hasScore ? item.rank : "Belum Dinilai",
       "Nama Siswa": item.siswa.nama,

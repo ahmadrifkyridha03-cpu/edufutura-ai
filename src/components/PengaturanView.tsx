@@ -61,8 +61,8 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
     Nama_Kepsek: "",
     NIP_Kepsek: "",
     Tempat_Tanda_Tangan: "",
-    Logo_Kiri: "https://lh3.googleusercontent.com/d/19TVwFRIp_t7sHTMntziM9SgZVoJAkhQU",
-    Logo_Kanan: "https://lh3.googleusercontent.com/d/19TVwFRIp_t7sHTMntziM9SgZVoJAkhQU"
+    Logo_Kiri: "/logo-athirah.png",
+    Logo_Kanan: "/logo-athirah.png"
   });
 
   useEffect(() => {
@@ -76,8 +76,8 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
         Nama_Kepsek: config.Nama_Kepsek || "",
         NIP_Kepsek: config.NIP_Kepsek || "",
         Tempat_Tanda_Tangan: config.Tempat_Tanda_Tangan || "",
-        Logo_Kiri: config.Logo_Kiri || "https://lh3.googleusercontent.com/d/19TVwFRIp_t7sHTMntziM9SgZVoJAkhQU",
-        Logo_Kanan: config.Logo_Kanan || "https://lh3.googleusercontent.com/d/19TVwFRIp_t7sHTMntziM9SgZVoJAkhQU"
+        Logo_Kiri: config.Logo_Kiri || "/logo-athirah.png",
+        Logo_Kanan: config.Logo_Kanan || "/logo-athirah.png"
       });
     }
   }, [config]);

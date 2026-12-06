@@ -22,10 +22,11 @@ import {
 } from "lucide-react";
 import { Sidebar } from "./components/Sidebar";
 import { Header } from "./components/Header";
-import { WelcomeGuideModal } from "./components/WelcomeGuideModal";
 import { ViewLoadingSkeleton } from "./components/ViewLoadingSkeleton";
 import { CommandPaletteModal } from "./components/CommandPaletteModal";
-import { RincianNilaiSiswaModal } from "./components/RincianNilaiSiswaModal";
+
+const WelcomeGuideModal = lazy(() => import("./components/WelcomeGuideModal").then(m => ({ default: m.WelcomeGuideModal })));
+const RincianNilaiSiswaModal = lazy(() => import("./components/RincianNilaiSiswaModal").then(m => ({ default: m.RincianNilaiSiswaModal })));
 
 // Dynamic Code-Splitting for all views to reduce initial bundle size and maximize load speed
 const DashboardView = lazy(() => import("./components/DashboardView").then(m => ({ default: m.DashboardView })));
@@ -86,8 +87,8 @@ const DEFAULT_CONFIG: Pengaturan = {
   Nama_Kepsek: "Nama Kepala Sekolah",
   NIP_Kepsek: "-",
   Tempat_Tanda_Tangan: "Makassar",
-  Logo_Kiri: "https://lh3.googleusercontent.com/d/19TVwFRIp_t7sHTMntziM9SgZVoJAkhQU",
-  Logo_Kanan: "https://lh3.googleusercontent.com/d/19TVwFRIp_t7sHTMntziM9SgZVoJAkhQU"
+  Logo_Kiri: "/logo-athirah.png",
+  Logo_Kanan: "/logo-athirah.png"
 };
 
 // Sub-Menu Categories Definitions for Complete Android Navigation
@@ -949,12 +950,16 @@ export default function App() {
       </div>
 
       {/* Welcome Guide Modal for New Teachers */}
-      <WelcomeGuideModal
-        isOpen={isWelcomeGuideOpen}
-        onClose={() => setIsWelcomeGuideOpen(false)}
-        onNavigate={(tab) => setActiveTab(tab)}
-        teacherName={config.Nama_Guru}
-      />
+      {isWelcomeGuideOpen && (
+        <Suspense fallback={null}>
+          <WelcomeGuideModal
+            isOpen={isWelcomeGuideOpen}
+            onClose={() => setIsWelcomeGuideOpen(false)}
+            onNavigate={(tab) => setActiveTab(tab)}
+            teacherName={config.Nama_Guru}
+          />
+        </Suspense>
+      )}
 
       {/* Global Command Palette (Ctrl+K) */}
       <CommandPaletteModal
@@ -966,17 +971,21 @@ export default function App() {
       />
 
       {/* Global Student Score Breakdown Modal opened from Command Palette */}
-      <RincianNilaiSiswaModal
-        isOpen={Boolean(globalDetailSiswaId)}
-        onClose={() => setGlobalDetailSiswaId(null)}
-        siswaId={globalDetailSiswaId}
-        siswaList={siswaList}
-        mapelList={mapelList}
-        nilaiList={nilaiList}
-        onNavigateToPenilaian={() => setActiveTab("penilaian")}
-        onNavigateToRaport={() => setActiveTab("raport")}
-        onSelectSiswaId={(newId) => setGlobalDetailSiswaId(newId)}
-      />
+      {Boolean(globalDetailSiswaId) && (
+        <Suspense fallback={null}>
+          <RincianNilaiSiswaModal
+            isOpen={Boolean(globalDetailSiswaId)}
+            onClose={() => setGlobalDetailSiswaId(null)}
+            siswaId={globalDetailSiswaId}
+            siswaList={siswaList}
+            mapelList={mapelList}
+            nilaiList={nilaiList}
+            onNavigateToPenilaian={() => setActiveTab("penilaian")}
+            onNavigateToRaport={() => setActiveTab("raport")}
+            onSelectSiswaId={(newId) => setGlobalDetailSiswaId(newId)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
