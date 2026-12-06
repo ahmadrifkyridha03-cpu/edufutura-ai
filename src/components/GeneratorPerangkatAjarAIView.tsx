@@ -27,6 +27,7 @@ import { Pengaturan, RmeMonthItem, AgendaSekolahItem, Siswa, Mapel } from "../ty
 import { notifySimpanSuccess, notifySimpanError, notifyUnduhSuccess } from "../lib/swal";
 import { buildKurikulumMerdekaDocument } from "../utils/kurikulumMerdekaBuilder";
 import { savePerangkatSyncData, extractSyncDataFromPerangkat } from "../utils/perangkatSyncHelper";
+import { getActiveUserId } from "../lib/firebase";
 import { AiProgressStepper } from "./AiProgressStepper";
 import { sanitizeHtml } from "../utils/sanitizeHtml";
 
@@ -79,7 +80,8 @@ export const GeneratorPerangkatAjarAIView: React.FC<GeneratorPerangkatAjarAIView
 }) => {
   const availableKelas = Array.from(new Set(siswaList.map((s) => s.kelas).filter(Boolean))).sort();
   const availableMapels = Array.from(new Set(mapelList.map((m) => m.namaMapel || m.nama).filter(Boolean))).sort();
-  const perangkatCacheKey = `edufutura_cache_perangkat_v1_${(config.Nama_Guru || "default").replace(/\s+/g, "_")}`;
+  const activeUid = getActiveUserId();
+  const perangkatCacheKey = `edufutura_cache_perangkat_v1_${activeUid || (config.Nama_Guru || "default").replace(/\s+/g, "_")}`;
 
   const [activeDoc, setActiveDoc] = useState<"rme" | "analisis_cp" | "tp" | "atp" | "prota" | "prosem" | "kktp">(() => {
     try {

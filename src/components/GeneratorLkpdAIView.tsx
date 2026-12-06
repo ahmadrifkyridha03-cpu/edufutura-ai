@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Sparkles,
   FileText,
@@ -9,12 +9,14 @@ import {
   BookOpen,
   CheckCircle2,
   Layers,
-  Wand2
+  Wand2,
+  ArrowLeft
 } from "lucide-react";
-import { Pengaturan, Siswa, Mapel } from "../types";
+import { Pengaturan, Siswa, Mapel, ModulFormState } from "../types";
 import {
   getPerangkatSyncData,
   getDefaultBabList,
+  syncModulStateToPerangkat,
   PerangkatAjarSyncData,
   PerangkatBabItem
 } from "../utils/perangkatSyncHelper";
@@ -32,12 +34,16 @@ interface GeneratorLkpdAIViewProps {
   config?: Pengaturan;
   siswaList?: Siswa[];
   mapelList?: Mapel[];
+  onNavigateToModulAjar?: () => void;
+  onNavigateToPerangkat?: () => void;
 }
 
 export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
   config,
   siswaList = [],
-  mapelList = []
+  mapelList = [],
+  onNavigateToModulAjar,
+  onNavigateToPerangkat
 }) => {
   const availableClasses = Array.from(new Set(siswaList.map((s) => s.kelas).filter(Boolean))).sort();
   const availableMapels = Array.from(new Set(mapelList.map((m) => m.namaMapel || (m as any).nama).filter(Boolean))).sort();
@@ -45,7 +51,9 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
   const [form, setForm] = useState({
     namaGuru: config?.Nama_Guru || "",
     nipGuru: config?.NIP_Guru || "",
+    pemerintah: config?.Pemerintah || "YAYASAN PENDIDIKAN ISLAM ATHIRAH",
     namaSekolah: config?.Nama_Sekolah || "Sekolah Islam Athirah",
+    alamatSekolah: config?.Alamat_Sekolah || "",
     namaKepsek: config?.Nama_Kepsek || "",
     nipKepsek: config?.NIP_Kepsek || "",
     tempatTtd: config?.Tempat_Tanda_Tangan || "Makassar",
@@ -59,8 +67,11 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     tujuan: "",
     waktu: "2 x 45 Menit",
     jumlahPertemuan: "2",
+    jpPerPertemuan: 2,
     model: "Problem Based Learning (PBL)",
     programKhas: "Public Speaking",
+    formatOutput: "sekolah_format1_iso" as NonNullable<ModulFormState["formatOutput"]>,
+    templateCategory: "sekolah" as "bawaan" | "sekolah",
     sertakanKop: true
   });
 
@@ -71,6 +82,8 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
   const [selectedMeetingFilter, setSelectedMeetingFilter] = useState<number>(0); // 0 = Semua Pertemuan
   const [generatedHtml, setGeneratedHtml] = useState<string>("");
   const [copied, setCopied] = useState<boolean>(false);
+  const isMountedRef = useRef(false);
+  const skipAutoSyncCyclesRef = useRef(2);
 
   useEffect(() => {
     if (!config) return;
@@ -93,7 +106,8 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     }));
   }, [availableClasses.join(","), availableMapels.join(","), isSyncActive]);
 
-  const applySyncData = (data: PerangkatAjarSyncData | null, forceFirst = false) => {
+  const applySyncData = (data: PerangkatAjarSyncData | null, preferSavedSelection = true) => {
+    skipAutoSyncCyclesRef.current = 2;
     if (!data || !data.daftarBab || data.daftarBab.length === 0) {
       const defBabs = getDefaultBabList(form.mataPelajaran, form.fase);
       setDaftarBab(defBabs);
@@ -103,14 +117,22 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
 
     setIsSyncActive(true);
     setDaftarBab(data.daftarBab);
-    const activeBab =
-      forceFirst || !form.topik
-        ? data.daftarBab[0]
-        : data.daftarBab.find((b) => b.id === selectedBabId) || data.daftarBab[0];
 
-    if (activeBab) {
-      setSelectedBabId(activeBab.id);
-    }
+    const hasSavedBabMatch = Boolean(
+      data.selectedBabId && data.daftarBab.some((b) => b.id === data.selectedBabId)
+    );
+    const resolvedBabId =
+      preferSavedSelection && hasSavedBabMatch
+        ? (data.selectedBabId as string)
+        : data.daftarBab.find((b) => b.id === selectedBabId)?.id || data.daftarBab[0].id;
+
+    const activeBab = data.daftarBab.find((b) => b.id === resolvedBabId) || data.daftarBab[0];
+    const useManual = Boolean(data.isManualBab && data.activeTopik);
+    const useActiveRefinements =
+      !useManual && Boolean(data.selectedBabId && activeBab && data.selectedBabId === activeBab.id);
+
+    setIsManualBab(useManual);
+    setSelectedBabId(useManual ? "custom" : resolvedBabId);
 
     setForm((prev) => ({
       ...prev,
@@ -119,26 +141,69 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
       fase: data.fase || prev.fase,
       kelas: data.kelas || prev.kelas,
       tahunAjaran: data.tahunAjaran || prev.tahunAjaran,
-      semester: activeBab ? (activeBab.semester === "2" || activeBab.semester === "Genap" ? "Genap" : "Ganjil") : prev.semester,
+      semester:
+        useManual && data.activeSemester
+          ? data.activeSemester
+          : useActiveRefinements && data.activeSemester
+          ? data.activeSemester
+          : activeBab
+          ? activeBab.semester === "2" || activeBab.semester === "Genap"
+            ? "Genap"
+            : "Ganjil"
+          : prev.semester,
+      pemerintah: data.pemerintah || prev.pemerintah,
       namaSekolah: data.namaSekolah || prev.namaSekolah,
+      alamatSekolah: data.alamatSekolah || prev.alamatSekolah,
       namaGuru: data.namaGuru || prev.namaGuru,
       nipGuru: data.nipGuru || prev.nipGuru,
       namaKepsek: data.namaKepsek || prev.namaKepsek,
       nipKepsek: data.nipKepsek || prev.nipKepsek,
       tempatTtd: data.tempatTtd || prev.tempatTtd,
-      topik: activeBab?.judulBab || prev.topik,
-      tujuan: activeBab?.tujuanPembelajaran || prev.tujuan,
-      waktu: activeBab?.alokasiWaktu || prev.waktu,
-      jumlahPertemuan: activeBab?.jumlahPertemuan || prev.jumlahPertemuan
+      topik:
+        useManual && data.activeTopik
+          ? data.activeTopik
+          : useActiveRefinements && data.activeTopik
+          ? data.activeTopik
+          : activeBab?.judulBab || prev.topik,
+      tujuan:
+        useManual && data.activeTujuan
+          ? data.activeTujuan
+          : useActiveRefinements && data.activeTujuan
+          ? data.activeTujuan
+          : activeBab?.tujuanPembelajaran || prev.tujuan,
+      waktu:
+        useManual && data.activeWaktu
+          ? data.activeWaktu
+          : useActiveRefinements && data.activeWaktu
+          ? data.activeWaktu
+          : activeBab?.alokasiWaktu || prev.waktu,
+      jumlahPertemuan:
+        useManual && data.activeJumlahPertemuan
+          ? data.activeJumlahPertemuan
+          : useActiveRefinements && data.activeJumlahPertemuan
+          ? data.activeJumlahPertemuan
+          : activeBab?.jumlahPertemuan || prev.jumlahPertemuan,
+      jpPerPertemuan:
+        useManual && data.activeJpPerPertemuan
+          ? data.activeJpPerPertemuan
+          : useActiveRefinements && data.activeJpPerPertemuan
+          ? data.activeJpPerPertemuan
+          : activeBab?.jpPerPertemuan || prev.jpPerPertemuan,
+      model: data.model || prev.model,
+      programKhas: data.programKhas || prev.programKhas,
+      formatOutput: data.formatOutput || prev.formatOutput,
+      templateCategory: data.templateCategory || prev.templateCategory
     }));
   };
 
   useEffect(() => {
     const data = getPerangkatSyncData();
     applySyncData(data, true);
+    isMountedRef.current = true;
 
     const handleSyncEvent = (e: any) => {
-      const freshData = e.detail || getPerangkatSyncData();
+      const freshData = e?.detail || getPerangkatSyncData();
+      if (freshData?.__source === "lkpd_ai") return;
       applySyncData(freshData, true);
     };
 
@@ -151,8 +216,8 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     const html = buildPerMeetingLkpdHtml(
       {
         ...form,
-        formatOutput: "sekolah_format1_iso",
-        templateCategory: "sekolah"
+        formatOutput: form.formatOutput,
+        templateCategory: form.templateCategory
       },
       {
         selectedMeeting: selectedMeetingFilter > 0 ? selectedMeetingFilter : undefined,
@@ -162,24 +227,53 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     setGeneratedHtml(html);
   }, [form, selectedMeetingFilter]);
 
+  // Sinkronkan balik perubahan di Generator LKPD agar tetap selaras saat kembali ke Modul Ajar
+  useEffect(() => {
+    if (!isMountedRef.current) return;
+    if (skipAutoSyncCyclesRef.current > 0) {
+      skipAutoSyncCyclesRef.current -= 1;
+      return;
+    }
+    if (daftarBab.length === 0 && !form.topik) return;
+    syncModulStateToPerangkat(form, daftarBab, selectedBabId, isManualBab, "lkpd_ai");
+  }, [
+    form.topik,
+    form.tujuan,
+    form.kelas,
+    form.mataPelajaran,
+    form.jumlahPertemuan,
+    form.jpPerPertemuan,
+    form.model,
+    form.programKhas,
+    form.formatOutput,
+    form.templateCategory,
+    selectedBabId,
+    isManualBab
+  ]);
+
   const handleBabSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const bId = e.target.value;
     setSelectedBabId(bId);
     if (bId === "custom") {
       setIsManualBab(true);
+      syncModulStateToPerangkat(form, daftarBab, "custom", true, "lkpd_ai");
       return;
     }
     const bab = daftarBab.find((b) => b.id === bId);
     if (bab) {
       setIsManualBab(false);
       setSelectedMeetingFilter(0);
-      setForm((prev) => ({
-        ...prev,
+      const nextForm = {
+        ...form,
+        semester: bab.semester === "2" || bab.semester === "Genap" ? "Genap" : "Ganjil",
         topik: bab.judulBab,
         tujuan: bab.tujuanPembelajaran,
-        waktu: bab.alokasiWaktu || prev.waktu,
-        jumlahPertemuan: bab.jumlahPertemuan || prev.jumlahPertemuan
-      }));
+        waktu: bab.alokasiWaktu || form.waktu,
+        jumlahPertemuan: bab.jumlahPertemuan || form.jumlahPertemuan,
+        jpPerPertemuan: bab.jpPerPertemuan || form.jpPerPertemuan
+      };
+      setForm(nextForm);
+      syncModulStateToPerangkat(nextForm, daftarBab, bId, false, "lkpd_ai");
       notifySimpanSuccess(`LKPD disinkronkan dengan "${bab.judulBab}" (${bab.jumlahPertemuan} Pertemuan)`);
     }
   };
@@ -292,6 +386,29 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {onNavigateToPerangkat && (
+            <button
+              type="button"
+              onClick={onNavigateToPerangkat}
+              className="bg-white hover:bg-[#ecf0f2] dark:bg-slate-800 dark:hover:bg-slate-700 text-[#1f3038] dark:text-slate-200 border border-[#d8e1e6] dark:border-slate-700 font-semibold px-3.5 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 transition-colors cursor-pointer min-h-[40px]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Perangkat Ajar</span>
+            </button>
+          )}
+          {onNavigateToModulAjar && (
+            <button
+              type="button"
+              onClick={() => {
+                syncModulStateToPerangkat(form, daftarBab, selectedBabId, isManualBab, "lkpd_ai");
+                onNavigateToModulAjar();
+              }}
+              className="bg-white hover:bg-[#ecf0f2] dark:bg-slate-800 dark:hover:bg-slate-700 text-[#1f3038] dark:text-slate-200 border border-[#d8e1e6] dark:border-slate-700 font-semibold px-3.5 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 transition-colors cursor-pointer min-h-[40px]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Modul Ajar</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -469,6 +586,44 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
                   className="w-full px-2.5 py-1.5 text-xs font-bold border rounded-lg bg-emerald-50/60 dark:bg-slate-950 border-emerald-400 dark:border-emerald-700 text-emerald-900 dark:text-emerald-300 outline-none"
                   placeholder="Public Speaking"
                 />
+              </div>
+            </div>
+
+            {/* Model Pembelajaran & Format KOP Template */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Model Pembelajaran</label>
+                <select
+                  value={form.model}
+                  onChange={(e) => setForm((prev) => ({ ...prev, model: e.target.value }))}
+                  className="w-full px-2.5 py-1.5 text-xs font-semibold border rounded-lg bg-white dark:bg-slate-950 border-slate-300 dark:border-white/10 outline-none"
+                >
+                  <option value="Problem Based Learning (PBL)">Problem Based Learning (PBL)</option>
+                  <option value="Project Based Learning (PjBL)">Project Based Learning (PjBL)</option>
+                  <option value="Discovery Learning">Discovery Learning</option>
+                  <option value="Inquiry Learning">Inquiry Learning</option>
+                  <option value="Cooperative Learning">Cooperative Learning</option>
+                  <option value="Teaching at the Right Level (TaRL)">Teaching at the Right Level (TaRL)</option>
+                  <option value="Differentiated Instruction">Diferensiasi Terbimbing</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Format KOP LKPD</label>
+                <select
+                  value={form.templateCategory}
+                  onChange={(e) => {
+                    const cat = e.target.value === "bawaan" ? "bawaan" : "sekolah";
+                    setForm((prev) => ({
+                      ...prev,
+                      templateCategory: cat,
+                      formatOutput: cat === "sekolah" ? "sekolah_format1_iso" : "standar_merdeka"
+                    }));
+                  }}
+                  className="w-full px-2.5 py-1.5 text-xs font-semibold border rounded-lg bg-white dark:bg-slate-950 border-slate-300 dark:border-white/10 outline-none"
+                >
+                  <option value="sekolah">Standar ISO Sekolah Athirah</option>
+                  <option value="bawaan">Standar Nasional Merdeka</option>
+                </select>
               </div>
             </div>
 

@@ -1,8 +1,9 @@
 /**
  * Perangkat Ajar Sync Helper
- * Menghubungkan Generator Perangkat Ajar AI dengan AI Modul Ajar Generator.
- * Menyimpan dan mengekstrak data Bab, Capaian Pembelajaran, dan Tujuan Pembelajaran (TP).
+ * Menghubungkan rantai Generator Perangkat Ajar AI -> Modul Ajar AI -> Generator LKPD AI.
+ * Menyimpan dan mengekstrak data Bab, CP, TP/ATP, model pembelajaran, dan format template per akun guru.
  */
+import type { ModulFormState } from "../types";
 
 export interface PerangkatBabItem {
   id: string;
@@ -182,10 +183,54 @@ export interface PerangkatAjarSyncData {
   cpRasional?: string;
   daftarBab: PerangkatBabItem[];
   selectedBabId?: string;
+  isManualBab?: boolean;
+  activeTopik?: string;
+  activeTujuan?: string;
+  activeWaktu?: string;
+  activeJumlahPertemuan?: string;
+  activeJpPerPertemuan?: number;
+  activeSemester?: string;
+  model?: string;
+  programKhas?: string;
+  formatOutput?: ModulFormState["formatOutput"];
+  templateCategory?: "bawaan" | "sekolah";
+  docNumberIso?: string;
+  alamatSekolah?: string;
+  pemerintah?: string;
+  __source?: "perangkat_ai" | "modul_ajar" | "lkpd_ai";
   terakhirDisinkronkan: string;
 }
 
 const STORAGE_KEY = "edufutura_perangkat_ajar_sync";
+const ACTIVE_UID_KEY = "edadmin_active_uid";
+const memorySyncStore = new Map<string, string>();
+
+function readStorageItem(key: string): string | null {
+  try {
+    if (typeof localStorage !== "undefined") {
+      return localStorage.getItem(key);
+    }
+  } catch {}
+  return memorySyncStore.get(key) ?? null;
+}
+
+function writeStorageItem(key: string, value: string): void {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(key, value);
+      return;
+    }
+  } catch {}
+  memorySyncStore.set(key, value);
+}
+
+/**
+ * Menentukan kunci localStorage yang terisolasi per akun guru aktif (`edadmin_active_uid`).
+ */
+export function getPerangkatSyncStorageKey(): string {
+  const uid = (readStorageItem(ACTIVE_UID_KEY) || "").trim();
+  return uid ? `${STORAGE_KEY}_${uid}` : STORAGE_KEY;
+}
 
 /**
  * Mendapatkan daftar bab default cerdas sesuai mata pelajaran jika belum ada data generasi
@@ -492,6 +537,209 @@ export function getDefaultBabList(subject: string = "Matematika", level: string 
   ];
 }
 
+function stripHtmlCellText(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|li|div|tr)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{2,}/g, "\n")
+    .trim();
+}
+
+function normalizeTopicKey(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/^(?:bab|chapter|materi(?:\s+pokok)?|elemen)\s*\d*\s*[:.\-—]*\s*/i, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/**
+ * Strategi 1.5: Ekstraksi daftar Bab & Tujuan Pembelajaran dari tabel HTML hasil generasi AI (ATP / TP / Prota)
+ */
+export function extractBabFromGeneratedDocs(generatedDocs?: Record<string, string>): PerangkatBabItem[] {
+  if (!generatedDocs) return [];
+  const docCandidates = [
+    generatedDocs.atp,
+    generatedDocs.tp,
+    generatedDocs.prota,
+    generatedDocs.analisis_cp
+  ].filter((html): html is string => Boolean(html && html.includes("<tr")));
+
+  for (const sourceHtml of docCandidates) {
+    const trMatches = sourceHtml.match(/<tr[\s\S]*?<\/tr>/gi) || [];
+    const groups: Array<{
+      key: string;
+      cleanTitle: string;
+      elemenName: string;
+      tps: string[];
+      totalJp: number;
+      sem: "1" | "2" | null;
+    }> = [];
+    const groupIndexByKey = new Map<string, number>();
+
+    for (const row of trMatches) {
+      if (/<th\b/i.test(row)) continue;
+      const tdMatches = row.match(/<td\b[^>]*>[\s\S]*?<\/td>/gi) || [];
+      if (tdMatches.length < 2) continue;
+
+      const cells = tdMatches.map(stripHtmlCellText).filter(Boolean);
+      if (cells.length < 2) continue;
+
+      const rowJoined = cells.join(" ");
+      if (
+        /subtotal|total\s+alokasi|jumlah\s+(?:semester|jp|pekan)|pekan\s+efektif|cadangan\s+asesmen|alokasi\s+jam\s+mengajar|jam\s+pelajaran\s*\/\s*minggu/i.test(
+          rowJoined
+        )
+      ) {
+        continue;
+      }
+
+      const isPureHeader = cells.slice(0, 3).every((c) =>
+        /^(?:no|nomor|kode|elemen|bab|materi(?:\s+pokok)?|topik|capaian\s+pembelajaran|tujuan\s+pembelajaran|alur\s+tujuan.*|alokasi\s+waktu|jp|semester)$/i.test(
+          c
+        )
+      );
+      if (isPureHeader) continue;
+
+      let detectedJp = 0;
+      let detectedSem: "1" | "2" | null = null;
+      const descriptiveCells: string[] = [];
+
+      for (const cell of cells) {
+        if (/^\d{1,2}[\.\)]?$/.test(cell)) continue;
+        if (/^[A-Z]{1,5}[-.\s]?\d+(?:\.\d+)*$/i.test(cell)) continue;
+
+        const jpMatch = cell.match(/\b(\d{1,2})\s*(?:JP|Jam(?:\s+Pelajaran)?)\b(?!\s*\/)/i);
+        if (jpMatch && detectedJp === 0) {
+          const parsed = parseInt(jpMatch[1], 10);
+          if (parsed >= 1 && parsed <= 40) detectedJp = parsed;
+        }
+        if (/^\d{1,2}\s*(?:JP|Jam(?:\s+Pelajaran)?)(?:\s*\(.*\))?$/i.test(cell)) {
+          continue;
+        }
+
+        if (/^(?:sem(?:ester)?\s*)?(2|II|Genap)$/i.test(cell)) {
+          detectedSem = "2";
+          continue;
+        }
+        if (/^(?:sem(?:ester)?\s*)?(1|I|Ganjil)$/i.test(cell)) {
+          detectedSem = "1";
+          continue;
+        }
+
+        if (cell.length >= 4) {
+          descriptiveCells.push(cell);
+        }
+      }
+
+      if (descriptiveCells.length === 0) continue;
+
+      let tpCell = "";
+      let topicCell = "";
+
+      const explicitTp = descriptiveCells.find((c) =>
+        /(?:peserta didik|siswa|murid)\s+(?:dapat\s+|mampu\s+)/i.test(c)
+      );
+      if (explicitTp) {
+        tpCell = explicitTp;
+      }
+
+      const topicCandidates = descriptiveCells.filter(
+        (c) =>
+          c !== tpCell &&
+          c.length <= 120 &&
+          !/^(?:pada\s+akhir\s+fase|peserta\s+didik\s+mampu)/i.test(c)
+      );
+      topicCell = topicCandidates[0] || "";
+
+      if (!topicCell && descriptiveCells[0] !== tpCell) {
+        topicCell = descriptiveCells[0].split(/[.\n]/)[0].slice(0, 90);
+      }
+      if (!topicCell && tpCell) {
+        topicCell = tpCell
+          .replace(/^(?:peserta\s+didik|siswa)\s+(?:dapat\s+)?(?:mampu\s+)?/i, "")
+          .split(/[.,;\n]/)[0]
+          .slice(0, 80);
+      }
+
+      const cleanTitle = topicCell
+        .replace(/^(?:bab|chapter|materi(?:\s+pokok)?|elemen)\s*\d*\s*[:.\-—]*\s*/i, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!cleanTitle || cleanTitle.length < 3) continue;
+
+      if (!tpCell && descriptiveCells.length >= 2) {
+        const longestOther = descriptiveCells
+          .filter((c) => c !== topicCell)
+          .sort((a, b) => b.length - a.length)[0];
+        if (longestOther && longestOther.length >= 20) {
+          tpCell = longestOther;
+        }
+      }
+
+      const key = normalizeTopicKey(cleanTitle) || cleanTitle.toLowerCase();
+      let gIdx = groupIndexByKey.get(key);
+      if (gIdx === undefined) {
+        if (groups.length >= 10) continue;
+        gIdx = groups.length;
+        groupIndexByKey.set(key, gIdx);
+        groups.push({
+          key,
+          cleanTitle,
+          elemenName: cleanTitle,
+          tps: [],
+          totalJp: 0,
+          sem: detectedSem
+        });
+      }
+
+      const target = groups[gIdx];
+      if (!target.sem && detectedSem) target.sem = detectedSem;
+      target.totalJp += detectedJp;
+      if (tpCell) {
+        const normalizedTp = tpCell.replace(/^\d+[\.\)]\s*/, "").replace(/\s+/g, " ").trim();
+        if (normalizedTp.length >= 15 && !target.tps.includes(normalizedTp)) {
+          target.tps.push(normalizedTp);
+        }
+      }
+    }
+
+    if (groups.length >= 1) {
+      return groups.map((g, idx) => {
+        const babNomor = idx + 1;
+        const sem: "1" | "2" = g.sem || (babNomor <= Math.ceil(groups.length / 2) ? "1" : "2");
+        const tpText =
+          g.tps.length > 0
+            ? g.tps.map((tp, i) => `${i + 1}. ${tp}`).join("\n")
+            : `1. Peserta didik mampu memahami dan menguasai konsep esensial ${g.cleanTitle} secara mendalam (Deep Learning Mindful).\n2. Peserta didik mampu mengaplikasikan konsep ${g.cleanTitle} dalam pemecahan masalah kontekstual serta menyajikan hasil kerja melalui praktik Public Speaking.`;
+
+        return {
+          id: `bab-${babNomor}`,
+          nomor: babNomor,
+          judulBab: `Bab ${babNomor}: ${g.cleanTitle}`,
+          elemenName: g.elemenName,
+          ringkasanMateri: g.tps[0] ? g.tps[0].slice(0, 180) : `Materi pembelajaran ${g.cleanTitle} sesuai ATP/TP perangkat ajar.`,
+          tujuanPembelajaran: tpText,
+          alokasiWaktu: g.totalJp > 0 ? `${g.totalJp} JP` : "4 x 45 JP",
+          totalJpBab: g.totalJp > 0 ? g.totalJp : undefined,
+          jumlahPertemuan: "2",
+          semester: sem
+        };
+      });
+    }
+  }
+
+  return [];
+}
+
 /**
  * Ekstraksi daftar bab secara cerdas dari data form dan dokumen yang digenerate oleh AI
  */
@@ -499,6 +747,7 @@ export function extractSyncDataFromPerangkat(
   formData: any,
   generatedDocs?: Record<string, string>
 ): PerangkatAjarSyncData {
+  const previousSync = getPerangkatSyncData();
   const subject = formData?.subject || "Matematika";
   const singkatanMapel = formData?.singkatanMapel || "MTK";
   const level = formData?.level || "Fase D / Kelas VIII";
@@ -539,6 +788,7 @@ export function extractSyncDataFromPerangkat(
   }
 
   let daftarBab: PerangkatBabItem[] = [];
+  const docExtractedBabs = extractBabFromGeneratedDocs(generatedDocs);
 
   // Strategi 0: Parse instruksi khusus / urutan materi jika guru menuliskan daftar Bab/Materi
   const customInst = (formData?.customInstructions || formData?.instruksiKhusus || "").trim();
@@ -592,11 +842,12 @@ export function extractSyncDataFromPerangkat(
     }
   }
 
-  // Strategi 1: Parse Elemen CP dari formData (jika belum ditentukan via instruksi khusus)
-  const rawCpElemen = formData?.cpElemen || "";
-  if (daftarBab.length === 0 && rawCpElemen.trim()) {
+  // Strategi 1: Parse Elemen CP dari formData bila ada penanda Elemen/Bab eksplisit
+  const rawCpElemen = (formData?.cpElemen || "").trim();
+  const hasExplicitElemenMarkers = /Elemen\s+\d+|Elemen\s+[^\n:]{1,40}:|Bab\s+\d+\s*[:.-]/i.test(rawCpElemen);
+  if (daftarBab.length === 0 && rawCpElemen && hasExplicitElemenMarkers) {
     const blocks = rawCpElemen
-      .split(/(?=Elemen\s+\d+|Elemen\s+[A-Za-z]+:)/i)
+      .split(/(?=Elemen\s+\d+|Elemen\s+[^\n:]{1,40}:|Bab\s+\d+\s*[:.-])/i)
       .map((b: string) => b.trim())
       .filter((b: string) => b.length > 0);
 
@@ -607,9 +858,12 @@ export function extractSyncDataFromPerangkat(
         const remainingText = lines.slice(1).join(" ") || block;
 
         // Bersihkan judul
-        let judul = firstLine.replace(/^Elemen\s+\d+\s*[-—:]*\s*/i, "").trim();
+        let judul = firstLine.replace(/^(?:Elemen|Bab)\s+\d+\s*[-—:]*\s*/i, "").trim();
         if (judul.includes(":")) {
-          judul = judul.split(":")[0].trim();
+          const [beforeColon, afterColon] = judul.split(":");
+          judul = /^Elemen\b/i.test(beforeColon) && afterColon?.trim()
+            ? afterColon.trim()
+            : beforeColon.replace(/^Elemen\s+/i, "").trim();
         }
         if (!judul) {
           judul = `Materi Pokok ${idx + 1}`;
@@ -636,13 +890,50 @@ export function extractSyncDataFromPerangkat(
     }
   }
 
-  // Strategi 2: Jika belum ada bab dari cpElemen, gunakan default mapel
+  // Strategi 1.5: Gunakan hasil tabel ATP / TP / Prota dari AI (terutama saat CP berupa paragraf bebas)
+  if (daftarBab.length === 0 && docExtractedBabs.length > 0) {
+    daftarBab = docExtractedBabs;
+  } else if (daftarBab.length > 0 && docExtractedBabs.length > 0) {
+    // Perkaya TP generik dari dokumen ATP/TP AI bila topik cocok
+    daftarBab = daftarBab.map((bab, idx) => {
+      const words = normalizeTopicKey(bab.judulBab).split(" ").filter((w) => w.length >= 4);
+      const matchedAi =
+        docExtractedBabs.find((aiBab) => {
+          const aiKey = normalizeTopicKey(aiBab.judulBab);
+          return words.some((w) => aiKey.includes(w));
+        }) ||
+        (docExtractedBabs.length === daftarBab.length ? docExtractedBabs[idx] : undefined);
+
+      if (matchedAi && matchedAi.tujuanPembelajaran) {
+        return {
+          ...bab,
+          tujuanPembelajaran: matchedAi.tujuanPembelajaran,
+          ringkasanMateri: bab.ringkasanMateri.startsWith("Materi pembelajaran")
+            ? matchedAi.ringkasanMateri
+            : bab.ringkasanMateri
+        };
+      }
+      return bab;
+    });
+  }
+
+  // Strategi 2: Jika belum ada bab dari cpElemen maupun tabel AI, gunakan default mapel
   if (daftarBab.length === 0) {
     daftarBab = getDefaultBabList(subject, level);
   }
 
   // Hitung ulang alokasi waktu & jumlah pertemuan setiap bab sesuai RME / Prota / ATP perangkat ajar
   daftarBab = syncBabAllocationsWithRme(daftarBab, formData, generatedDocs);
+
+  const isSameSubject =
+    Boolean(previousSync?.mataPelajaran) &&
+    previousSync!.mataPelajaran.trim().toLowerCase() === subject.trim().toLowerCase();
+  const preservedSelectedBabId =
+    isSameSubject &&
+    previousSync?.selectedBabId &&
+    daftarBab.some((b) => b.id === previousSync.selectedBabId)
+      ? previousSync.selectedBabId
+      : daftarBab[0]?.id;
 
   return {
     mataPelajaran: subject,
@@ -656,32 +947,138 @@ export function extractSyncDataFromPerangkat(
     nipGuru: nipTeacher,
     namaKepsek: principal,
     nipKepsek: nipPrincipal,
-    tempatTtd: cityDate.split(",")[0]?.trim() || "Kerinci",
+    tempatTtd: cityDate.split(",")[0]?.trim() || "Makassar",
     tanggalTtd: cityDate.split(",")[1]?.trim() || new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }),
     cpRasional,
     daftarBab,
+    selectedBabId: preservedSelectedBabId,
+    model: isSameSubject ? previousSync?.model : undefined,
+    programKhas: (isSameSubject && previousSync?.programKhas) || "Public Speaking",
+    formatOutput: isSameSubject ? previousSync?.formatOutput : undefined,
+    templateCategory: isSameSubject ? previousSync?.templateCategory : undefined,
+    docNumberIso: isSameSubject ? previousSync?.docNumberIso : undefined,
+    alamatSekolah: formData?.schoolAddress || (isSameSubject ? previousSync?.alamatSekolah : undefined),
+    pemerintah: formData?.pemerintah || (isSameSubject ? previousSync?.pemerintah : undefined),
+    __source: "perangkat_ai",
     terakhirDisinkronkan: new Date().toISOString()
   };
 }
 
 /**
- * Menyimpan data sinkronisasi ke localStorage dan memicu custom event real-time
+ * Menyimpan data sinkronisasi ke localStorage (terisolasi per akun guru) dan memicu custom event real-time
  */
-export function savePerangkatSyncData(data: PerangkatAjarSyncData): void {
+export function savePerangkatSyncData(
+  data: PerangkatAjarSyncData,
+  options?: { silentEvent?: boolean }
+): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    window.dispatchEvent(new CustomEvent("edufutura_perangkat_sync_updated", { detail: data }));
+    const key = getPerangkatSyncStorageKey();
+    writeStorageItem(key, JSON.stringify(data));
+    if (!options?.silentEvent && typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+      window.dispatchEvent(new CustomEvent("edufutura_perangkat_sync_updated", { detail: data }));
+    }
   } catch (err) {
     console.warn("Gagal menyimpan data sinkronisasi perangkat ajar ke localStorage:", err);
   }
 }
 
 /**
- * Mengambil data sinkronisasi dari localStorage
+ * Menyinkronkan perubahan state dari Modul Ajar AI atau Generator LKPD AI kembali ke rantai data Perangkat Ajar.
+ */
+export function syncModulStateToPerangkat(
+  form: Partial<ModulFormState>,
+  daftarBab: PerangkatBabItem[],
+  selectedBabId: string,
+  isManualBab: boolean = false,
+  source: "modul_ajar" | "lkpd_ai" = "modul_ajar"
+): PerangkatAjarSyncData {
+  const existing = getPerangkatSyncData();
+  const baseBabs =
+    daftarBab && daftarBab.length > 0
+      ? daftarBab
+      : existing?.daftarBab && existing.daftarBab.length > 0
+      ? existing.daftarBab
+      : getDefaultBabList(form.mataPelajaran || existing?.mataPelajaran, form.fase || existing?.fase);
+
+  const normalizedSemester: "1" | "2" =
+    form.semester === "Genap" || form.semester === "2" ? "2" : "1";
+
+  const updatedBabs = baseBabs.map((bab) => {
+    if (!isManualBab && bab.id === selectedBabId) {
+      return {
+        ...bab,
+        judulBab: form.topik || bab.judulBab,
+        tujuanPembelajaran: form.tujuan || bab.tujuanPembelajaran,
+        alokasiWaktu: form.waktu || bab.alokasiWaktu,
+        jumlahPertemuan: form.jumlahPertemuan || bab.jumlahPertemuan,
+        jpPerPertemuan: form.jpPerPertemuan || bab.jpPerPertemuan,
+        semester: normalizedSemester
+      };
+    }
+    return bab;
+  });
+
+  const merged: PerangkatAjarSyncData = {
+    ...(existing || {
+      mataPelajaran: form.mataPelajaran || "Matematika",
+      fase: form.fase || "Fase D (Kelas 7-9)",
+      kelas: form.kelas || "VII",
+      jenjang: form.jenjang || "SMP",
+      tahunAjaran: form.tahunAjaran || "2026/2027",
+      namaSekolah: form.namaSekolah || "Sekolah Islam Athirah",
+      namaGuru: form.namaGuru || "",
+      nipGuru: form.nipGuru || "-",
+      namaKepsek: form.namaKepsek || "",
+      nipKepsek: form.nipKepsek || "-",
+      tempatTtd: form.tempatTtd || "Makassar",
+      tanggalTtd:
+        form.tanggalTtd ||
+        new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }),
+      daftarBab: updatedBabs,
+      terakhirDisinkronkan: new Date().toISOString()
+    }),
+    mataPelajaran: form.mataPelajaran || existing?.mataPelajaran || "Matematika",
+    fase: form.fase || existing?.fase || "Fase D (Kelas 7-9)",
+    kelas: form.kelas || existing?.kelas || "VII",
+    jenjang: form.jenjang || existing?.jenjang || "SMP",
+    tahunAjaran: form.tahunAjaran || existing?.tahunAjaran || "2026/2027",
+    namaSekolah: form.namaSekolah || existing?.namaSekolah || "Sekolah Islam Athirah",
+    namaGuru: form.namaGuru ?? existing?.namaGuru ?? "",
+    nipGuru: form.nipGuru ?? existing?.nipGuru ?? "-",
+    namaKepsek: form.namaKepsek ?? existing?.namaKepsek ?? "",
+    nipKepsek: form.nipKepsek ?? existing?.nipKepsek ?? "-",
+    tempatTtd: form.tempatTtd || existing?.tempatTtd || "Makassar",
+    tanggalTtd: form.tanggalTtd || existing?.tanggalTtd || new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }),
+    daftarBab: updatedBabs,
+    selectedBabId: isManualBab ? "custom" : selectedBabId || updatedBabs[0]?.id,
+    isManualBab,
+    activeTopik: form.topik ?? existing?.activeTopik,
+    activeTujuan: form.tujuan ?? existing?.activeTujuan,
+    activeWaktu: form.waktu ?? existing?.activeWaktu,
+    activeJumlahPertemuan: form.jumlahPertemuan ?? existing?.activeJumlahPertemuan,
+    activeJpPerPertemuan: form.jpPerPertemuan ?? existing?.activeJpPerPertemuan,
+    activeSemester: form.semester ?? existing?.activeSemester,
+    model: form.model ?? existing?.model,
+    programKhas: (form.programKhas && form.programKhas.trim()) || existing?.programKhas || "Public Speaking",
+    formatOutput: form.formatOutput ?? existing?.formatOutput,
+    templateCategory: form.templateCategory ?? existing?.templateCategory,
+    docNumberIso: form.docNumberIso ?? existing?.docNumberIso,
+    alamatSekolah: form.alamatSekolah ?? existing?.alamatSekolah,
+    pemerintah: form.pemerintah ?? existing?.pemerintah,
+    __source: source,
+    terakhirDisinkronkan: new Date().toISOString()
+  };
+
+  savePerangkatSyncData(merged);
+  return merged;
+}
+
+/**
+ * Mengambil data sinkronisasi dari localStorage sesuai akun guru aktif
  */
 export function getPerangkatSyncData(): PerangkatAjarSyncData | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = readStorageItem(getPerangkatSyncStorageKey());
     if (!raw) return null;
     return JSON.parse(raw);
   } catch (err) {

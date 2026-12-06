@@ -658,6 +658,7 @@ export default function App() {
                 siswaList={siswaList}
                 mapelList={mapelList}
                 onNavigateToLkpd={() => setActiveTab("lkpdai")}
+                onNavigateToPerangkat={() => setActiveTab("perangkat_ai")}
               />
             )}
 
@@ -668,6 +669,8 @@ export default function App() {
                 config={config}
                 siswaList={siswaList}
                 mapelList={mapelList}
+                onNavigateToModulAjar={() => setActiveTab("modulai")}
+                onNavigateToPerangkat={() => setActiveTab("perangkat_ai")}
               />
             )}
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { 
   Wand2, 
   Printer, 
@@ -27,9 +27,11 @@ import { notifySimpanSuccess, notifySimpanError, notifyCetakSuccess, notifyUnduh
 import { 
   getPerangkatSyncData, 
   getDefaultBabList, 
+  syncModulStateToPerangkat,
   PerangkatAjarSyncData, 
   PerangkatBabItem 
 } from "../utils/perangkatSyncHelper";
+import { getActiveUserId } from "../lib/firebase";
 import { buildCompleteModulAjarHtml } from "../utils/athirahModulBuilder";
 import { sanitizeHtml } from "../utils/sanitizeHtml";
 import { AiProgressStepper } from "./AiProgressStepper";
@@ -39,9 +41,10 @@ interface ModulAjarAIViewProps {
   siswaList?: Siswa[];
   mapelList?: Mapel[];
   onNavigateToLkpd?: () => void;
+  onNavigateToPerangkat?: () => void;
 }
 
-export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaList = [], mapelList = [], onNavigateToLkpd }) => {
+export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaList = [], mapelList = [], onNavigateToLkpd, onNavigateToPerangkat }) => {
   const availableClasses = Array.from(new Set(siswaList.map((s) => s.kelas).filter(Boolean))).sort();
   const availableMapels = Array.from(new Set(mapelList.map((m) => m.namaMapel || (m as any).nama).filter(Boolean))).sort();
 
@@ -87,7 +90,10 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
   const [isManualBabInput, setIsManualBabInput] = useState<boolean>(false);
   const [isSyncActive, setIsSyncActive] = useState<boolean>(false);
 
-  const modulCacheKey = `edufutura_cache_modul_v1_${(config.Nama_Guru || "default").replace(/\s+/g, "_")}`;
+  const activeUid = getActiveUserId();
+  const modulCacheKey = `edufutura_cache_modul_v1_${activeUid || (config.Nama_Guru || "default").replace(/\s+/g, "_")}`;
+  const isMountedRef = useRef(false);
+  const skipAutoSyncCyclesRef = useRef(2);
 
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
   const [isKopAccordionOpen, setIsKopAccordionOpen] = useState(false);
@@ -136,7 +142,8 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
     }));
   }, [availableClasses.join(","), availableMapels.join(","), isSyncActive]);
 
-  const applySyncData = (data: PerangkatAjarSyncData | null, forceSelectFirst = false) => {
+  const applySyncData = (data: PerangkatAjarSyncData | null, preferSavedSelection = true) => {
+    skipAutoSyncCyclesRef.current = 2;
     if (!data || !data.daftarBab || data.daftarBab.length === 0) {
       const defBabs = getDefaultBabList(form.mataPelajaran, form.fase);
       setDaftarBab(defBabs);
@@ -148,53 +155,133 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
     setIsSyncActive(true);
     setDaftarBab(data.daftarBab);
 
-    // Otomatis sinkronkan identitas modul dari data perangkat ajar
-    setForm(prev => {
-      const activeBab = (forceSelectFirst || !prev.topik)
-        ? data.daftarBab[0]
-        : (data.daftarBab.find(b => b.id === selectedBabId) || data.daftarBab[0]);
+    const hasSavedBabMatch = Boolean(
+      data.selectedBabId && data.daftarBab.some((b) => b.id === data.selectedBabId)
+    );
+    const resolvedBabId =
+      preferSavedSelection && hasSavedBabMatch
+        ? (data.selectedBabId as string)
+        : data.daftarBab.some((b) => b.id === selectedBabId)
+        ? selectedBabId
+        : data.daftarBab[0].id;
 
-      return {
-        ...prev,
-        mataPelajaran: data.mataPelajaran || prev.mataPelajaran,
-        jenjang: data.jenjang || prev.jenjang,
-        fase: data.fase || prev.fase,
-        kelas: data.kelas || prev.kelas,
-        tahunAjaran: data.tahunAjaran || prev.tahunAjaran,
-        namaSekolah: data.namaSekolah || prev.namaSekolah,
-        namaGuru: data.namaGuru || prev.namaGuru,
-        nipGuru: data.nipGuru || prev.nipGuru,
-        namaKepsek: data.namaKepsek || prev.namaKepsek,
-        nipKepsek: data.nipKepsek || prev.nipKepsek,
-        tempatTtd: data.tempatTtd || prev.tempatTtd,
-        // Otomatis set topik, tujuan, semester, alokasi waktu & jumlah pertemuan dari bab Perangkat Ajar
-        semester: activeBab?.semester === "2" || activeBab?.semester === "Genap" ? "Genap" : "Ganjil",
-        topik: activeBab?.judulBab || prev.topik,
-        tujuan: activeBab?.tujuanPembelajaran || prev.tujuan,
-        waktu: activeBab?.alokasiWaktu || prev.waktu,
-        jumlahPertemuan: activeBab?.jumlahPertemuan || prev.jumlahPertemuan,
-        jpPerPertemuan: activeBab?.jpPerPertemuan || prev.jpPerPertemuan
-      };
-    });
+    const activeBab = data.daftarBab.find((b) => b.id === resolvedBabId) || data.daftarBab[0];
+    const useManual = Boolean(data.isManualBab && data.activeTopik);
+    const useActiveRefinements =
+      !useManual && Boolean(data.selectedBabId && activeBab && data.selectedBabId === activeBab.id);
 
-    if (data.daftarBab.length > 0) {
-      setSelectedBabId(data.daftarBab[0].id);
-    }
+    setIsManualBabInput(useManual);
+    setSelectedBabId(useManual ? "custom" : resolvedBabId);
+
+    // Otomatis sinkronkan identitas & parameter modul dari rantai data Perangkat Ajar / LKPD
+    setForm(prev => ({
+      ...prev,
+      mataPelajaran: data.mataPelajaran || prev.mataPelajaran,
+      jenjang: data.jenjang || prev.jenjang,
+      fase: data.fase || prev.fase,
+      kelas: data.kelas || prev.kelas,
+      tahunAjaran: data.tahunAjaran || prev.tahunAjaran,
+      namaSekolah: data.namaSekolah || prev.namaSekolah,
+      alamatSekolah: data.alamatSekolah || prev.alamatSekolah,
+      pemerintah: data.pemerintah || prev.pemerintah,
+      namaGuru: data.namaGuru || prev.namaGuru,
+      nipGuru: data.nipGuru || prev.nipGuru,
+      namaKepsek: data.namaKepsek || prev.namaKepsek,
+      nipKepsek: data.nipKepsek || prev.nipKepsek,
+      tempatTtd: data.tempatTtd || prev.tempatTtd,
+      semester:
+        useManual && data.activeSemester
+          ? data.activeSemester
+          : useActiveRefinements && data.activeSemester
+          ? data.activeSemester
+          : activeBab?.semester === "2" || activeBab?.semester === "Genap"
+          ? "Genap"
+          : "Ganjil",
+      topik:
+        useManual && data.activeTopik
+          ? data.activeTopik
+          : useActiveRefinements && data.activeTopik
+          ? data.activeTopik
+          : activeBab?.judulBab || prev.topik,
+      tujuan:
+        useManual && data.activeTujuan
+          ? data.activeTujuan
+          : useActiveRefinements && data.activeTujuan
+          ? data.activeTujuan
+          : activeBab?.tujuanPembelajaran || prev.tujuan,
+      waktu:
+        useManual && data.activeWaktu
+          ? data.activeWaktu
+          : useActiveRefinements && data.activeWaktu
+          ? data.activeWaktu
+          : activeBab?.alokasiWaktu || prev.waktu,
+      jumlahPertemuan:
+        useManual && data.activeJumlahPertemuan
+          ? data.activeJumlahPertemuan
+          : useActiveRefinements && data.activeJumlahPertemuan
+          ? data.activeJumlahPertemuan
+          : activeBab?.jumlahPertemuan || prev.jumlahPertemuan,
+      jpPerPertemuan:
+        useManual && data.activeJpPerPertemuan
+          ? data.activeJpPerPertemuan
+          : useActiveRefinements && data.activeJpPerPertemuan
+          ? data.activeJpPerPertemuan
+          : activeBab?.jpPerPertemuan || prev.jpPerPertemuan,
+      model: data.model || prev.model,
+      programKhas: data.programKhas || prev.programKhas,
+      formatOutput: data.formatOutput || prev.formatOutput,
+      templateCategory: data.templateCategory || prev.templateCategory,
+      docNumberIso: data.docNumberIso || prev.docNumberIso
+    }));
   };
 
-  // Muat data sinkron awal dan dengarkan perubahan real-time dari Generator Perangkat Ajar
+  // Muat data sinkron awal dan dengarkan perubahan real-time dari Generator Perangkat Ajar / LKPD
   useEffect(() => {
     const data = getPerangkatSyncData();
     applySyncData(data, true);
+    isMountedRef.current = true;
 
     const handleSyncEvent = (e: any) => {
-      const freshData = e.detail || getPerangkatSyncData();
+      const freshData = e?.detail || getPerangkatSyncData();
+      if (freshData?.__source === "modul_ajar") return;
       applySyncData(freshData, true);
     };
 
     window.addEventListener("edufutura_perangkat_sync_updated", handleSyncEvent);
     return () => window.removeEventListener("edufutura_perangkat_sync_updated", handleSyncEvent);
   }, []);
+
+  // Otomatis teruskan perubahan parameter Modul Ajar ke rantai data agar tetap sinkron jika guru pindah lewat Sidebar
+  useEffect(() => {
+    if (!isMountedRef.current) return;
+    if (skipAutoSyncCyclesRef.current > 0) {
+      skipAutoSyncCyclesRef.current -= 1;
+      return;
+    }
+    if (daftarBab.length === 0 && !form.topik) return;
+    syncModulStateToPerangkat(form, daftarBab, selectedBabId, isManualBabInput, "modul_ajar");
+  }, [
+    form.mataPelajaran,
+    form.kelas,
+    form.fase,
+    form.jenjang,
+    form.semester,
+    form.tahunAjaran,
+    form.topik,
+    form.tujuan,
+    form.waktu,
+    form.jumlahPertemuan,
+    form.jpPerPertemuan,
+    form.model,
+    form.programKhas,
+    form.formatOutput,
+    form.templateCategory,
+    form.docNumberIso,
+    form.namaGuru,
+    form.namaSekolah,
+    selectedBabId,
+    isManualBabInput
+  ]);
 
   // Handler saat guru memilih bab dari dropdown hasil perangkat ajar
   const handleBabSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -203,22 +290,33 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
 
     if (bId === "custom") {
       setIsManualBabInput(true);
+      syncModulStateToPerangkat(form, daftarBab, "custom", true, "modul_ajar");
       return;
     }
 
     const bab = daftarBab.find(b => b.id === bId);
     if (bab) {
       setIsManualBabInput(false);
-      setForm(prev => ({
-        ...prev,
+      const nextForm: ModulFormState = {
+        ...form,
         semester: bab.semester === "2" || bab.semester === "Genap" ? "Genap" : "Ganjil",
         topik: bab.judulBab,
         tujuan: bab.tujuanPembelajaran,
-        waktu: bab.alokasiWaktu || prev.waktu,
-        jumlahPertemuan: bab.jumlahPertemuan || prev.jumlahPertemuan,
-        jpPerPertemuan: bab.jpPerPertemuan || prev.jpPerPertemuan
-      }));
+        waktu: bab.alokasiWaktu || form.waktu,
+        jumlahPertemuan: bab.jumlahPertemuan || form.jumlahPertemuan,
+        jpPerPertemuan: bab.jpPerPertemuan || form.jpPerPertemuan
+      };
+      setForm(nextForm);
+      syncModulStateToPerangkat(nextForm, daftarBab, bId, false, "modul_ajar");
       notifySimpanSuccess(`Bab dan Tujuan Pembelajaran "${bab.judulBab}" berhasil diterapkan!`);
+    }
+  };
+
+  // Simpan posisi modul aktif lalu arahkan ke Generator LKPD AI
+  const handleNavigateToLkpd = () => {
+    syncModulStateToPerangkat(form, daftarBab, selectedBabId, isManualBabInput, "modul_ajar");
+    if (onNavigateToLkpd) {
+      onNavigateToLkpd();
     }
   };
 
@@ -274,6 +372,7 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
 
     setErrorMsg("");
     setSuccessMsg("");
+    syncModulStateToPerangkat(form, daftarBab, selectedBabId, isManualBabInput, "modul_ajar");
     setLoading(true);
 
     try {
@@ -1377,10 +1476,22 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            {onNavigateToPerangkat && (
+              <button
+                type="button"
+                onClick={onNavigateToPerangkat}
+                className="flex-1 sm:flex-none bg-white hover:bg-[#ecf0f2] dark:bg-slate-800 dark:hover:bg-slate-700 border border-[#d8e1e6] dark:border-slate-700 text-[#1f3038] dark:text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition-colors cursor-pointer"
+                title="Kembali ke Generator Perangkat Ajar"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Perangkat Ajar</span>
+              </button>
+            )}
+
             {onNavigateToLkpd && (
               <button
                 type="button"
-                onClick={onNavigateToLkpd}
+                onClick={handleNavigateToLkpd}
                 className="flex-1 sm:flex-none bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/50 dark:hover:bg-teal-900/60 border border-teal-200 dark:border-teal-800 text-[#0d7480] dark:text-teal-300 px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition-colors cursor-pointer"
                 title="Buka Generator LKPD Setiap Pertemuan"
               >

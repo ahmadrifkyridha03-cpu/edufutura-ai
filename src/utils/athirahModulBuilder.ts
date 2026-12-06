@@ -411,6 +411,11 @@ export function buildPerMeetingLkpdHtml(
   const namaSekolah = formData.namaSekolah || "Sekolah Islam Athirah";
   const namaGuru = formData.namaGuru || "Guru Mata Pelajaran";
   const programKhas = formData.programKhas?.trim() || "Public Speaking";
+  const model = formData.model || "Problem Based Learning (PBL)";
+  const tujuanItems = (formData.tujuan || "")
+    .split(/\n+/)
+    .map((line) => line.replace(/^\d+[\.\)]\s*/, "").trim())
+    .filter((line) => line.length >= 10);
   const waktu = formData.waktu || "4 x 45 JP";
   const totalPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
   const timing = parseMeetingTiming(waktu, totalPertemuan, formData.jenjang, formData.jpPerPertemuan);
@@ -476,8 +481,8 @@ export function buildPerMeetingLkpdHtml(
             <tr>
               <td style="${cellStyle} background-color: #f8fafc;"><strong>Sub-Fokus Pertemuan ${p}</strong></td>
               <td style="${cellStyle}">${subFokus}</td>
-              <td style="${cellStyle} background-color: #f8fafc;"><strong>Program Khas</strong></td>
-              <td style="${cellStyle}"><strong>${programKhas}</strong></td>
+              <td style="${cellStyle} background-color: #f8fafc;"><strong>Model &amp; Program Khas</strong></td>
+              <td style="${cellStyle}"><strong>${programKhas}</strong><br/><span style="font-size: 9.5pt;">Model: ${model}</span></td>
             </tr>
           </tbody>
         </table>
@@ -494,7 +499,11 @@ export function buildPerMeetingLkpdHtml(
               <td style="${cellStyle} font-weight: bold; text-align: center;">A. Tujuan Pembelajaran &amp; Petunjuk Kerja</td>
               <td style="${cellStyle}">
                 <strong>Tujuan Pembelajaran Pertemuan Ke-${p}:</strong><br/>
-                Melalui kegiatan eksplorasi, diskusi kolaboratif, dan unjuk kerja <strong>${programKhas}</strong>, peserta didik mampu menguasai <em>${subFokus.toLowerCase()}</em> pada topik <strong>${topik}</strong> secara bernalar kritis dan bertanggung jawab.<br/><br/>
+                ${
+                  tujuanItems.length > 0
+                    ? `${tujuanItems[(p - 1) % tujuanItems.length]}<br/><span style="font-size: 10pt; font-style: italic;">Fokus Pertemuan Ke-${p} (Model ${model}): ${subFokus} &amp; unjuk kerja ${programKhas}.</span>`
+                    : `Melalui model <strong>${model}</strong>, kegiatan eksplorasi, diskusi kolaboratif, dan unjuk kerja <strong>${programKhas}</strong>, peserta didik mampu menguasai <em>${subFokus.toLowerCase()}</em> pada topik <strong>${topik}</strong> secara bernalar kritis dan bertanggung jawab.`
+                }<br/><br/>
                 <strong>Petunjuk Pengerjaan:</strong>
                 <ol style="margin: 4px 0 0 18px; padding: 0;">
                   <li>Awali kegiatan dengan berdoa dan membaca pengantar fenomena secara saksama (<span style="color: #0070C0; font-weight: bold;">Berkesadaran / Mindful</span>).</li>

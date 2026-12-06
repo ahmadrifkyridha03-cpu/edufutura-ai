@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import { categorizeJenisPenilaian, hitungNilaiAkhirSiswa } from "../src/utils/penilaianHelper";
 import { buildCompleteModulAjarHtml, buildPerMeetingLkpdHtml } from "../src/utils/athirahModulBuilder";
 import { buildKurikulumMerdekaDocument } from "../src/utils/kurikulumMerdekaBuilder";
+import {
+  extractSyncDataFromPerangkat,
+  savePerangkatSyncData,
+  getPerangkatSyncData,
+  syncModulStateToPerangkat
+} from "../src/utils/perangkatSyncHelper";
 import { DataNilai } from "../src/types";
 
 const makeNilai = (jenis: string, nilai: number | ""): DataNilai => ({
@@ -123,4 +129,139 @@ test("buildKurikulumMerdekaDocument Prosem langsung mencakup Semester 1 dan Seme
   });
   assert.ok(prosemHtml.includes("SEMESTER 1") || prosemHtml.includes("Semester 1") || prosemHtml.includes("Ganjil"));
   assert.ok(prosemHtml.includes("SEMESTER 2") || prosemHtml.includes("Semester 2") || prosemHtml.includes("Genap"));
+});
+
+function withMockLocalStorage(fn: (store: Map<string, string>) => void) {
+  const store = new Map<string, string>();
+  const prevDescriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    writable: true,
+    value: {
+      getItem: (key: string) => (store.has(key) ? store.get(key)! : null),
+      setItem: (key: string, val: string) => {
+        store.set(key, String(val));
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+      clear: () => {
+        store.clear();
+      }
+    }
+  });
+  try {
+    fn(store);
+  } finally {
+    if (prevDescriptor) {
+      Object.defineProperty(globalThis, "localStorage", prevDescriptor);
+    } else {
+      delete (globalThis as any).localStorage;
+    }
+  }
+}
+
+test("extractSyncDataFromPerangkat mengekstrak daftar bab dan TP dari tabel HTML AI saat CP berupa paragraf bebas", () => {
+  withMockLocalStorage(() => {
+    const syncData = extractSyncDataFromPerangkat(
+      {
+        subject: "IPA",
+        level: "Fase D / Kelas VIII",
+        jpPerMinggu: "4",
+        cpElemen:
+          "Pada akhir fase D peserta didik memahami konsep pengukuran zat kalor serta sistem organ secara utuh dalam kehidupan sehari-hari."
+      },
+      {
+        atp: `
+          <table>
+            <thead>
+              <tr><th>No</th><th>Topik / Materi Pokok</th><th>Tujuan Pembelajaran</th><th>JP</th><th>Semester</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>Pengukuran dan Metode Ilmiah</td><td>Peserta didik mampu melakukan pengukuran besaran pokok menggunakan alat ukur presisi.</td><td>6 JP</td><td>1</td></tr>
+              <tr><td>2</td><td>Struktur dan Fungsi Sel</td><td>Peserta didik mampu menganalisis perbedaan sel hewan dan sel tumbuhan melalui mikroskop.</td><td>8 JP</td><td>1</td></tr>
+              <tr><td>3</td><td>Usaha, Energi, dan Pesawat Sederhana</td><td>Peserta didik mampu menghitung besar usaha serta merancang proyek pesawat sederhana.</td><td>8 JP</td><td>2</td></tr>
+            </tbody>
+          </table>
+        `
+      }
+    );
+
+    assert.equal(syncData.daftarBab.length, 3);
+    assert.ok(syncData.daftarBab[0].judulBab.includes("Pengukuran dan Metode Ilmiah"));
+    assert.ok(syncData.daftarBab[1].tujuanPembelajaran.includes("sel hewan dan sel tumbuhan"));
+    assert.equal(syncData.daftarBab[2].semester, "2");
+    assert.equal(syncData.daftarBab[1].jumlahPertemuan, "4");
+  });
+});
+
+test("rantai sinkronisasi Perangkat -> Modul -> LKPD mempertahankan selectedBabId, format template, model, dan isolasi UID", () => {
+  withMockLocalStorage(() => {
+    localStorage.setItem("edadmin_active_uid", "guru_uid_A");
+    const perangkatSync = extractSyncDataFromPerangkat({
+      subject: "Matematika",
+      level: "Fase D / Kelas VII",
+      teacher: "Guru A"
+    });
+    savePerangkatSyncData(perangkatSync);
+
+    const bab3 = perangkatSync.daftarBab[2];
+    assert.ok(bab3, "Bab 3 Matematika wajib tersedia");
+
+    syncModulStateToPerangkat(
+      {
+        mataPelajaran: "Matematika",
+        kelas: "VII B",
+        fase: "Fase D (Kelas 7-9)",
+        jenjang: "SMP",
+        semester: "Genap",
+        topik: bab3.judulBab,
+        tujuan: "1. Peserta didik mampu membuktikan teorema Pythagoras melalui eksplorasi kelompok.",
+        waktu: "8 JP",
+        jumlahPertemuan: "4",
+        jpPerPertemuan: 2,
+        model: "Project Based Learning (PjBL)",
+        programKhas: "Public Speaking",
+        formatOutput: "bawaan_ringkas" as any,
+        templateCategory: "bawaan"
+      },
+      perangkatSync.daftarBab,
+      bab3.id,
+      false,
+      "modul_ajar"
+    );
+
+    const hydratedForLkpd = getPerangkatSyncData();
+    assert.ok(hydratedForLkpd);
+    assert.equal(hydratedForLkpd.selectedBabId, bab3.id);
+    assert.equal(hydratedForLkpd.activeJumlahPertemuan, "4");
+    assert.equal(hydratedForLkpd.model, "Project Based Learning (PjBL)");
+    assert.equal(hydratedForLkpd.templateCategory, "bawaan");
+    assert.equal(hydratedForLkpd.programKhas, "Public Speaking");
+
+    // Pastikan HTML LKPD mewarisi tujuan spesifik dan model tanpa menyertakan KOP Athirah ketika templateCategory="bawaan"
+    const lkpdHtml = buildPerMeetingLkpdHtml({
+      namaGuru: hydratedForLkpd.namaGuru,
+      namaSekolah: hydratedForLkpd.namaSekolah,
+      mataPelajaran: hydratedForLkpd.mataPelajaran,
+      topik: hydratedForLkpd.activeTopik || bab3.judulBab,
+      kelas: hydratedForLkpd.kelas,
+      fase: hydratedForLkpd.fase,
+      jenjang: hydratedForLkpd.jenjang,
+      waktu: hydratedForLkpd.activeWaktu || "8 JP",
+      jumlahPertemuan: hydratedForLkpd.activeJumlahPertemuan || "4",
+      model: hydratedForLkpd.model || "Problem Based Learning (PBL)",
+      tujuan: hydratedForLkpd.activeTujuan || bab3.tujuanPembelajaran,
+      programKhas: hydratedForLkpd.programKhas,
+      templateCategory: hydratedForLkpd.templateCategory,
+      formatOutput: "standar_merdeka"
+    });
+    assert.ok(lkpdHtml.includes("Project Based Learning (PjBL)"));
+    assert.ok(lkpdHtml.includes("membuktikan teorema Pythagoras"));
+    assert.ok(!lkpdHtml.includes("015-LKPD-1"));
+
+    // Pastikan isolasi data antar akun guru
+    localStorage.setItem("edadmin_active_uid", "guru_uid_B");
+    assert.equal(getPerangkatSyncData(), null);
+  });
 });
