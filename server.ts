@@ -4,10 +4,17 @@ import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 import { buildKurikulumMerdekaDocument } from "./src/utils/kurikulumMerdekaBuilder";
 import {
+  formatCpElemenForPrompt,
+  formatUpstreamReferenceForPrompt,
+  validateGeneratedPerangkatHtml
+} from "./src/utils/perangkatCurriculumHelper";
+import {
   buildExactAthirahModulHtml,
   buildCompleteModulAjarHtml,
-  buildPerMeetingLkpdHtml
+  buildPerMeetingLkpdHtml,
+  formatModulAlokasiDisplay
 } from "./src/utils/athirahModulBuilder";
+import { MAX_MEETINGS_PER_BAB } from "./src/utils/rosterHelper";
 
 dotenv.config();
 
@@ -281,6 +288,11 @@ export function createApiApp() {
       const metodeText = formData.metode && formData.metode.trim() 
         ? formData.metode.trim() 
         : "Diskusi kelompok, tanya jawab interaktif, penugasan studi kasus, presentasi, dan refleksi terbimbing";
+      const safeJumlahPertemuan = Math.min(
+        MAX_MEETINGS_PER_BAB,
+        Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2)
+      );
+      const waktuLabelForPrompt = formatModulAlokasiDisplay(formData, safeJumlahPertemuan);
 
       const commonRules = `
 ATURAN FORMAT DOKUMEN HTML:
@@ -362,7 +374,7 @@ ${commonRules}`;
     <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold; background-color:#f8fafc;">Topik / Materi</td>
     <td style="border:1px solid #cbd5e1; padding:6px;">${formData.topik}</td>
     <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold; background-color:#f8fafc;">Alokasi Waktu</td>
-    <td style="border:1px solid #cbd5e1; padding:6px;">${formData.waktu} (${formData.jumlahPertemuan} Pertemuan)</td>
+    <td style="border:1px solid #cbd5e1; padding:6px;">${waktuLabelForPrompt}</td>
   </tr>
   <tr>
     <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold; background-color:#f8fafc;">Model & Metode</td>
@@ -414,7 +426,7 @@ ${commonRules}`;
   <tr><td style="font-weight:bold; background-color:#f8fafc;">Jenjang / Fase / Kelas</td><td>${formData.jenjang} / ${formData.fase} / Kelas ${formData.kelas}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f8fafc;">Mata Pelajaran</td><td>${formData.mataPelajaran}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f8fafc;">Topik / Materi</td><td>${formData.topik} ${formData.subTopik ? `(${formData.subTopik})` : ''}</td></tr>
-  <tr><td style="font-weight:bold; background-color:#f8fafc;">Alokasi Waktu</td><td>${formData.waktu} (${formData.jumlahPertemuan} Pertemuan)</td></tr>
+  <tr><td style="font-weight:bold; background-color:#f8fafc;">Alokasi Waktu</td><td>${waktuLabelForPrompt}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f8fafc;">Model & Metode</td><td>${formData.model} — ${metodeText}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f8fafc;">Integrasi KBC & PPRA</td><td>Panca Cinta Kemenag & Nilai PPRA (Ta'addub, Qudwah, Tawassuṭ, Syūrā, dll)</td></tr>
 </table>
@@ -477,7 +489,7 @@ ${commonRules}`;
   <tr><td style="font-weight:bold; background-color:#f8fafc;">Jenjang / Fase / Kelas</td><td>${formData.jenjang} / ${formData.fase} / Kelas ${formData.kelas}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f8fafc;">Mata Pelajaran</td><td>${formData.mataPelajaran}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f8fafc;">Topik & Sub-Topik</td><td>${formData.topik} ${formData.subTopik ? `- ${formData.subTopik}` : ''}</td></tr>
-  <tr><td style="font-weight:bold; background-color:#f8fafc;">Alokasi Waktu</td><td>${formData.waktu} (${formData.jumlahPertemuan} Pertemuan)</td></tr>
+  <tr><td style="font-weight:bold; background-color:#f8fafc;">Alokasi Waktu</td><td>${waktuLabelForPrompt}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f8fafc;">Model Pembelajaran</td><td>${formData.model} (Pendekatan Deep Learning)</td></tr>
   <tr><td style="font-weight:bold; background-color:#f8fafc;">Metode Pembelajaran</td><td>${metodeText}</td></tr>
 </table>
@@ -596,7 +608,7 @@ ${commonRules}`;
   </tr>
   <tr>
     <td style="font-weight:bold; background-color:#f8fafc;">Alokasi Waktu</td>
-    <td>${formData.waktu} (${formData.jumlahPertemuan} Pertemuan)</td>
+    <td>${waktuLabelForPrompt}</td>
   </tr>
   <tr>
     <td style="font-weight:bold; background-color:#f8fafc;">Kompetensi Awal</td>
@@ -873,7 +885,8 @@ Informasi Sekolah/Guru Pendukung: ${JSON.stringify(context || {})}`;
       const nipPrincipal = formData?.nipPrincipal || "19720514 200003 1 002";
 
       const cpRasional = formData?.cpRasional || "Pada akhir Fase E, peserta didik memiliki kemampuan berbahasa untuk berkomunikasi dan bernalar sesuai dengan tujuan, konteks sosial, akademis, dan dunia kerja.";
-      const cpElemen = formData?.cpElemen || `Elemen 1 — Menyimak: Peserta didik mampu mengevaluasi dan mengkreasi informasi berupa gagasan dari berbagai tipe teks lisan.\nElemen 2 — Membaca dan Memirsa: Peserta didik mampu mengevaluasi informasi berupa gagasan dari teks deskripsi, laporan, narasi, eksplanasi, eksposisi.\nElemen 3 — Berbicara dan Mempresentasikan: Peserta didik mampu mengolah dan menyajikan gagasan untuk tujuan pengajuan usul dan solusi.\nElemen 4 — Menulis: Peserta didik mampu menulis gagasan tertulis secara logis, kritis, dan kreatif.`;
+      const cpElemen = formatCpElemenForPrompt(formData?.cpElemen, subject);
+      const upstreamReferenceBlock = formatUpstreamReferenceForPrompt(formData?.upstreamReference);
 
       // Ekstraksi Instruksi Khusus / Urutan Materi dari Guru / Sekolah
       const customInstructions = (formData?.customInstructions || formData?.instruksiKhusus || "").trim();
@@ -923,6 +936,9 @@ KETENTUAN UTAMA GENERASI HTML ADMINISTRASI:
 2. TANDA TANGAN SEJAJAR DALAM TABEL TAK TERLIHAT: Bagian tanda tangan penutup Kepala Sekolah (kiri/kanan) dan Guru Mata Pelajaran (kiri/kanan) HARUS disusun sejajar dalam 1 baris menggunakan TABEL HTML 2 KOLOM TANPA BORDER (\`<table style="width:100%; border:none; margin-top:30px;"><tr><td style="border:none; text-align:center; width:50%;">... TTD Kepsek ...</td><td style="border:none; text-align:center; width:50%;">... TTD Guru ...</td></tr></table>\`).
 3. DILARANG MENAMPILKAN TEKS/TOMBOL "Cetak Dokumen" atau "🖨️ Cetak" DI DALAM ISI DOKUMEN HTML.
 4. WARNA HEADER TABEL WARNA-WARNI KONTRAST: Semua elemen \`<th>\` pada tabel HARUS diberikan atribut \`style="background-color:#1a3a5c; color:#ffffff; font-weight:bold; text-align:center; padding:8px;"\` secara inline agar warna header tabel muncul dengan sempurna di browser maupun di Microsoft Word.
+5. ATURAN KETAT ELEMEN CP & KODE: Setiap Nama Elemen beserta Deskripsi CP-nya adalah SATU kesatuan elemen dengan SATU kode elemen. DILARANG KERAS memecah nama elemen dan kalimat deskripsinya menjadi dua baris terpisah atau memberi kode TP/Elemen berbeda untuk nama elemen dan deskripsinya!
+6. KONSISTENSI RANTAI PERANGKAT: Apabila tersedia blok [REFERENSI WAJIB DARI PERANGKAT SEBELUMNYA], WAJIB menyalin dan menggunakan persis Kode TP, Elemen CP, Materi Pokok, Tujuan Pembelajaran, Semester, dan Alokasi JP dari referensi tersebut agar RME, Analisis CP, TP, ATP, PROTA, PROSEM, KKTP, dan Modul Ajar 100% selaras!
+7. STRUKTUR BARIS TABEL BERSIH: Pada baris isi data tabel (tbody) untuk TP, ATP, PROTA, dan PROSEM, WAJIB mengisi lengkap seluruh sel setiap baris TANPA menggabungkan baris dengan atribut \`rowspan\` agar setiap baris dapat dibaca dan disinkronkan secara akurat ke Modul Ajar.
 `;
 
       let docPrompt = "";
@@ -975,7 +991,8 @@ ${generalRules}
 - Nama Kepala Sekolah: ${principal}
 - NIP Kepala Sekolah: ${nipPrincipal}
 - Rasional CP Umum: ${cpRasional}
-- CP Per Elemen: ${cpElemen}
+- CP Per Elemen (Sudah Dinormalisasi — 1 Nama Elemen + Deskripsi = 1 Elemen Utuh):
+${cpElemen}
 ${customInstructionBlock}
 ${rmeContext}
 
@@ -984,7 +1001,7 @@ STRUKTUR DOKUMEN HTML WAJIB (7 Bagian Wajib):
 2. BAGIAN A — IDENTITAS (Tabel 2 Kolom)
 3. BAGIAN B — RASIONAL MATA PELAJARAN (Tabel 3 kolom: No | Uraian | Deskripsi) -> 1. Pentingnya Mapel, 2. Kaitan dengan 8 Dimensi Profil Lulusan, 3. Orientasi Pembelajaran.
 4. BAGIAN C — TUJUAN MATA PELAJARAN (Tabel 3 kolom: No | Tujuan | Indikator Umum - min 3 tujuan terukur)
-5. BAGIAN D — KARAKTERISTIK MATA PELAJARAN & ELEMEN CP (Tabel 4 kolom: No | Elemen | Deskripsi Elemen | Cakupan Konten Utama - daftar 5-7 topik konkret per elemen)
+5. BAGIAN D — KARAKTERISTIK MATA PELAJARAN & ELEMEN CP (Tabel 5 kolom: No | Kode | Elemen | Deskripsi Elemen | Cakupan Konten Utama — WAJIB tepat sama jumlah elemennya dengan daftar CP Per Elemen di atas; JANGAN memecah nama elemen dan deskripsinya ke baris berbeda!)
 6. BAGIAN E — CAPAIAN PEMBELAJARAN FASE (Tabel 4 kolom: Fase | Capaian Pembelajaran | Kompetensi Kunci | Konten / Materi Pokok)
 7. BAGIAN F — PENJABARAN KATA KERJA OPERASIONAL (KKO) PER ELEMEN (Tabel 3 kolom: No | Elemen | KKO & Arah Tujuan Pembelajaran)
 8. BAGIAN G — KETERKAITAN DENGAN 8 DIMENSI PROFIL LULUSAN (Tabel 4 kolom: No | Dimensi Profil Lulusan | Elemen Terkait | Relevansi ✔)
@@ -1010,15 +1027,17 @@ ${generalRules}
 - Kota / Tanggal TTD: ${cityDate}
 - Nama Kepala Sekolah: ${principal}
 - NIP Kepala Sekolah: ${nipPrincipal}
-- CP Per Elemen: ${cpElemen}
+- CP Per Elemen (Sudah Dinormalisasi — 1 Nama Elemen + Deskripsi = 1 Kode):
+${cpElemen}
+${upstreamReferenceBlock}
 ${customInstructionBlock}
 ${rmeContext}
 
 STRUKTUR DOKUMEN HTML WAJIB (4 Bagian Wajib):
 1. Kop Sekolah (TANPA LOGO) & Nomor Dokumen: No. Dok: ADM-TP-${singkatanMapel}-${level.replace(/\s+/g, '')} / Rev: 00 / Tgl: ${year.slice(0, 4)}
 2. BAGIAN A — IDENTITAS (Tabel 2 Kolom)
-3. BAGIAN B — PANDUAN KODE TUJUAN PEMBELAJARAN (Sub B1 Format Kode box, Sub B2 Tabel Kode Elemen)
-4. BAGIAN C — DAFTAR TUJUAN PEMBELAJARAN (Tabel 6 kolom: No | Kode TP | Elemen CP | Tujuan Pembelajaran | Aspek Kompetensi | Alokasi JP). Buat 8-12 TP berprinsip ABCD, KKO Bloom terukur, diawali "Peserta didik mampu...". Total JP HARUS TEPAT SAMA dengan Alokasi Waktu Total (${totalJp}).
+3. BAGIAN B — PANDUAN KODE TUJUAN PEMBELAJARAN (Sub B1 Format Kode box, Sub B2 Tabel Kode Elemen — WAJIB tepat sama jumlahnya dengan daftar Elemen CP di atas, jangan memecah nama dan deskripsi elemen!)
+4. BAGIAN C — DAFTAR TUJUAN PEMBELAJARAN (Tabel 7 kolom: No | Kode TP | Elemen CP | Tujuan Pembelajaran | Materi Pokok | Alokasi JP | Semester). Buat 8-12 TP/Materi Pokok proporsional (masing-masing sekitar 6-18 JP agar realistis saat disusun menjadi Modul Ajar, bukan menumpuk 30-50 JP dalam satu materi), berprinsip ABCD, KKO Bloom terukur, diawali "Peserta didik mampu...". Total JP Semester 1 HARUS TEPAT SAMA dengan JP Efektif Ganjil RME, Total JP Semester 2 HARUS TEPAT SAMA dengan JP Efektif Genap RME, dan Total Keseluruhan HARUS TEPAT SAMA dengan Alokasi Waktu Total (${totalJp}).
 5. BAGIAN D — REKAPITULASI ALOKASI WAKTU PER ELEMEN (Tabel 5 kolom: No | Elemen CP | Jumlah TP | Total JP | Persentase)
 6. BAGIAN PENUTUP — TANDA TANGAN SEJAJAR KEPSEK & GURU DENGAN TABEL TAK TERLIHAT (BORDER 0).
 
@@ -1042,7 +1061,9 @@ ${generalRules}
 - Kota / Tanggal TTD: ${cityDate}
 - Nama Kepala Sekolah: ${principal}
 - NIP Kepala Sekolah: ${nipPrincipal}
-- CP Per Elemen: ${cpElemen}
+- CP Per Elemen (Sudah Dinormalisasi — 1 Nama Elemen + Deskripsi = 1 Kode):
+${cpElemen}
+${upstreamReferenceBlock}
 ${customInstructionBlock}
 ${rmeContext}
 
@@ -1050,7 +1071,7 @@ STRUKTUR DOKUMEN HTML WAJIB (4 Bagian Wajib):
 1. Kop Sekolah (TANPA LOGO) & Nomor Dokumen: No. Dok: ADM-ATP-${singkatanMapel}-${level.replace(/\s+/g, '')} / Rev: 00 / Tgl: ${year.slice(0, 4)}
 2. BAGIAN A — IDENTITAS (Tabel 4 kolom compact)
 3. BAGIAN B — ALUR URUTAN TUJUAN PEMBELAJARAN DALAM SATU FASE (Diagram visual Flexbox kotak kode TP dengan panah →)
-4. BAGIAN C — TABEL ALUR TUJUAN PEMBELAJARAN (Tabel 8 kolom: No | Kode TP | Elemen CP | Tujuan Pembelajaran | Materi Pokok | Kompetensi & Variasi | 8 Dimensi Profil Lulusan | Alokasi JP | Semester)
+4. BAGIAN C — TABEL ALUR TUJUAN PEMBELAJARAN (Tabel 9 kolom: No | Kode TP | Elemen CP | Tujuan Pembelajaran | Materi Pokok | Kompetensi & Variasi | 8 Dimensi Profil Lulusan | Alokasi JP | Semester). WAJIB mengikuti persis daftar Kode TP, Materi Pokok, dan Alokasi JP dari dokumen TP sebelumnya (bila ada), serta memastikan Total JP Sem 1 = JP Efektif Ganjil dan Sem 2 = JP Efektif Genap.
 5. BAGIAN D — REKAPITULASI ALOKASI WAKTU (Tabel 6 kolom: No | Elemen CP | Jumlah TP | JP Sem 1 | JP Sem 2 | Total JP | Keterangan)
 6. BAGIAN PENUTUP — TANDA TANGAN SEJAJAR KEPSEK & GURU DENGAN TABEL TAK TERLIHAT (BORDER 0).
 
@@ -1074,7 +1095,9 @@ ${generalRules}
 - Kota / Tanggal TTD: ${cityDate}
 - Nama Kepala Sekolah: ${principal}
 - NIP Kepala Sekolah: ${nipPrincipal}
-- CP Per Elemen: ${cpElemen}
+- CP Per Elemen (Sudah Dinormalisasi):
+${cpElemen}
+${upstreamReferenceBlock}
 ${customInstructionBlock}
 ${rmeContext}
 
@@ -1083,8 +1106,8 @@ STRUKTUR DOKUMEN HTML WAJIB:
 2. BAGIAN A — IDENTITAS
 3. BAGIAN B — DISTRIBUSI MINGGU EFEKTIF — KALENDER PENDIDIKAN (Tabel 7 kolom: Sem | Bulan | Minggu Kalender | Tdk Efektif | Efektif | JP | Keterangan).
    PENTING: Gunakan tabel rincian data RME dari guru di atas secara persis untuk ke-12 bulan (Juli-Desember & Januari-Juni)! Subtotal Ganjil, Subtotal Genap, dan Total Keseluruhan harus tepat sama dengan data RME guru.
-4. BAGIAN C — RENCANA PROGRAM TAHUNAN (Tabel 5 kolom: No | Kode TP | Tujuan Pembelajaran & Materi Pokok | Elemen CP | Alokasi JP | Semester).
-   PENTING: Total Alokasi JP TP Semester 1 HARUS TEPAT SAMA dengan JP Efektif Ganjil, dan Semester 2 TEPAT SAMA dengan JP Efektif Genap. Selisih Prota dan RME dijamin 0 JP!
+4. BAGIAN C — RENCANA PROGRAM TAHUNAN (Tabel 6 kolom: No | Kode TP | Elemen CP | Tujuan Pembelajaran & Materi Pokok | Alokasi JP | Semester).
+   PENTING: WAJIB menyalin PERSIS daftar Kode TP, Elemen CP, Materi Pokok, Tujuan Pembelajaran, Semester, dan Alokasi JP dari dokumen ATP / TP sebelumnya (lihat blok REFERENSI WAJIB di atas)! Jangan mengubah jumlah baris atau menggabungkan materi menjadi blok JP besar. Total Alokasi JP Semester 1 HARUS TEPAT SAMA dengan JP Efektif Ganjil, dan Semester 2 TEPAT SAMA dengan JP Efektif Genap. Selisih Prota dan RME dijamin 0 JP!
 5. BAGIAN PENUTUP — TANDA TANGAN SEJAJAR KEPSEK & GURU DENGAN TABEL TAK TERLIHAT (BORDER 0).
 
 KETENTUAN LAYOUT HTML:
@@ -1109,7 +1132,9 @@ ${generalRules}
 - Kota / Tanggal TTD: ${cityDate}
 - Nama Kepala Sekolah: ${principal}
 - NIP Kepala Sekolah: ${nipPrincipal}
-- CP Per Elemen: ${cpElemen}
+- CP Per Elemen (Sudah Dinormalisasi):
+${cpElemen}
+${upstreamReferenceBlock}
 ${customInstructionBlock}
 ${rmeContext}
 
@@ -1117,10 +1142,12 @@ STRUKTUR DOKUMEN HTML WAJIB (WAJIB LANGSUNG 2 SEMESTER LENGKAP: SEMESTER 1 GANJI
 1. Kop Sekolah (TANPA LOGO) & Nomor Dokumen: No. Dok: ADM-PROSEM-${singkatanMapel}-${level.replace(/\s+/g, '')}-S1S2 / Rev: 00 / Tgl: ${year.slice(0, 4)}
 2. BAGIAN A — IDENTITAS PROGRAM SEMESTER (2 Semester: Ganjil & Genap) & Legenda Warna Sel Matriks (Biru #d0e4f7 = JP Aktif, Merah #ffd6d6 = Libur/MPLS/Ramadhan/Idul Fitri, Kuning #fff3cd = STS/PTS/US, Hijau #d4edda = SAS/SAT/Rapor)
 3. BAGIAN B — TABEL MATRIKS PROGRAM SEMESTER 1 (GANJIL: JULI – DESEMBER):
-   Kolom: No | Kode TP | Tujuan Pembelajaran & Materi Pokok Semester 1 | JP | Kolom Minggu M1..M5 per Bulan (Juli, Agustus, September, Oktober, November, Desember).
+   Kolom: No | Kode TP | Tujuan Pembelajaran & Materi Pokok Semester 1 | JP | Kolom Minggu M1..M5 per Bulan (Juli, Agustus, September, Oktober, November, Desember — jumlah minggu per bulan WAJIB sesuai tabel RME).
+   WAJIB menyalin persis Kode TP, Materi Pokok, dan Alokasi JP Semester 1 dari PROTA / ATP sebelumnya! Jumlah angka JP biru pada setiap baris WAJIB sama persis dengan kolom JP baris tersebut!
    Sertakan baris STS Ganjil, SAS Ganjil, dan Total Alokasi Semester 1.
 4. BAGIAN C — TABEL MATRIKS PROGRAM SEMESTER 2 (GENAP: JANUARI – JUNI):
-   Kolom: No | Kode TP | Tujuan Pembelajaran & Materi Pokok Semester 2 | JP | Kolom Minggu M1..M5 per Bulan (Januari, Februari, Maret, April, Mei, Juni).
+   Kolom: No | Kode TP | Tujuan Pembelajaran & Materi Pokok Semester 2 | JP | Kolom Minggu M1..M5 per Bulan (Januari, Februari, Maret, April, Mei, Juni — jumlah minggu per bulan WAJIB sesuai tabel RME).
+   WAJIB menyalin persis Kode TP, Materi Pokok, dan Alokasi JP Semester 2 dari PROTA / ATP sebelumnya! Jumlah angka JP biru pada setiap baris WAJIB sama persis dengan kolom JP baris tersebut!
    Sertakan baris Libur Awal Ramadhan, STS Genap, Libur Idul Fitri, Sumatif Akhir Tahun (SAT/ASAT), dan Total Alokasi Semester 2.
    PENTING: JANGAN HANYA MEMBUAT 1 SEMESTER SAJA! WAJIB BUAT KEDUA TABEL (SEMESTER 1 DAN SEMESTER 2) SECARA LENGKAP!
    PENTING: SEMUA KEPALA KOLOM TABEL (TH) HARUS DIBERI STYLING INLINE: style="background-color:#1a3a5c; color:#ffffff; font-weight:bold; text-align:center;" AGAR TERLIHAT KONTRAST DI WORD DAN BROWSER!
@@ -1145,7 +1172,9 @@ ${generalRules}
 - Kota / Tanggal TTD: ${cityDate}
 - Nama Kepala Sekolah: ${principal}
 - NIP Kepala Sekolah: ${nipPrincipal}
-- CP Per Elemen: ${cpElemen}
+- CP Per Elemen (Sudah Dinormalisasi):
+${cpElemen}
+${upstreamReferenceBlock}
 ${customInstructionBlock}
 
 STRUKTUR DOKUMEN HTML WAJIB:
@@ -1177,6 +1206,21 @@ KETENTUAN LAYOUT HTML:
         ]);
 
         htmlOutput = (htmlOutput || "").replace(/^```html\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "").trim();
+
+        const validation = validateGeneratedPerangkatHtml(docType, htmlOutput, formData);
+        if (!validation.valid) {
+          console.warn(
+            `Perangkat Ajar AI validation guard triggered for ${docType}: ${validation.reason}. Compiling aligned Kurikulum Merdeka document.`
+          );
+          htmlOutput = buildKurikulumMerdekaDocument(docType, formData);
+          return res.json({
+            status: "success",
+            html: htmlOutput,
+            docType,
+            isFallback: true,
+            note: "Dokumen diselaraskan otomatis dengan dokumen sebelumnya & RME sesuai standar Kurikulum Merdeka."
+          });
+        }
       } catch (aiErr: any) {
         console.warn("Notice: Gemini API returned notice on Perangkat Ajar, compiling standard document:", aiErr?.message || aiErr);
         htmlOutput = buildKurikulumMerdekaDocument(docType, formData);

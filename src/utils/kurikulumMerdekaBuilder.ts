@@ -9,10 +9,17 @@
  * 6. Kriteria Ketercapaian Tujuan Pembelajaran (KKTP)
  * 7. Rencana Minggu Efektif (RME / RPE) & Kalender Pendidikan
  *
- * Can be executed on server or client side (100% resilient fallback).
+ * Seluruh 6 dokumen diturunkan dari satu Rencana Kurikulum Kanonik tunggal
+ * (`buildCanonicalCurriculumPlan`) agar Elemen, Kode TP, Materi Pokok, Alokasi JP,
+ * dan Jumlah Pertemuan selaras 100% dari Analisis CP -> TP -> ATP -> Prota -> Prosem -> KKTP.
  */
 
-import { calculateMeetingsFromPattern, inferMenitPerJp } from "./rosterHelper";
+import type { RmeMonthItem } from "../types";
+import {
+  buildCanonicalCurriculumPlan,
+  type CurriculumTpUnit,
+  type UpstreamPerangkatReference
+} from "./perangkatCurriculumHelper";
 
 export interface KurikulumMerdekaFormData {
   school?: string;
@@ -31,6 +38,7 @@ export interface KurikulumMerdekaFormData {
   cpRasional?: string;
   cpElemen?: string;
   rme?: any;
+  upstreamReference?: UpstreamPerangkatReference;
   [key: string]: any;
 }
 
@@ -170,11 +178,11 @@ function renderKop(d: KurikulumMerdekaFormData): string {
 }
 
 function renderSignatures(d: KurikulumMerdekaFormData): string {
-  const cityDate = d.cityDate || "Jambi, 14 Juli 2026";
+  const cityDate = d.cityDate || "Makassar, 14 Juli 2026";
   const principal = d.principal || "Dr. Ahmad Fauzi, M.Pd.";
-  const nipPrincipal = d.nipPrincipal || "19720514 200003 1 002";
-  const teacher = d.teacher || "Budi Santoso, S.Pd., Gr.";
-  const nipTeacher = d.nipTeacher || "19900101 201903 1 001";
+  const nipPrincipal = d.nipPrincipal || "-";
+  const teacher = d.teacher || "Guru Mata Pelajaran, S.Pd.";
+  const nipTeacher = d.nipTeacher || "-";
 
   return `
   <table class="ttd-table">
@@ -197,6 +205,267 @@ function renderSignatures(d: KurikulumMerdekaFormData): string {
   </table>`;
 }
 
+interface ProsemWeekSlot {
+  month: string;
+  weekInMonth: number;
+  isEffective: boolean;
+  nonEffTag?: "MPLS" | "STS" | "SAS" | "SAT" | "RAP" | "LIB" | "RMD" | "IDF" | "US" | "NE";
+}
+
+function buildProsemSlotsForMonths(months: RmeMonthItem[], semester: 1 | 2): ProsemWeekSlot[] {
+  const slots: ProsemWeekSlot[] = [];
+
+  for (const m of months) {
+    const totalW = Math.max(0, Math.round(Number(m.totalWeeks) || 0));
+    const effW = Math.max(0, Math.min(totalW, Math.round(Number(m.effective) || 0)));
+    const nonEffCount = Math.max(0, totalW - effW);
+    const note = (m.note || "").toLowerCase();
+    const mName = (m.month || "").toLowerCase();
+
+    const monthSlots: ProsemWeekSlot[] = Array.from({ length: totalW }, (_, idx) => ({
+      month: m.month,
+      weekInMonth: idx + 1,
+      isEffective: true
+    }));
+
+    if (nonEffCount > 0 && totalW > 0) {
+      const tags: Array<ProsemWeekSlot["nonEffTag"]> = [];
+      let placeAtStart = false;
+
+      if (mName.includes("juli") || note.includes("mpls")) {
+        placeAtStart = true;
+        for (let k = 0; k < nonEffCount; k++) tags.push("MPLS");
+      } else if (mName.includes("desember") || (semester === 1 && /sas|rapor|libur/.test(note))) {
+        if (nonEffCount >= 3) {
+          tags.push("SAS", "RAP");
+          while (tags.length < nonEffCount) tags.push("LIB");
+        } else if (nonEffCount === 2) {
+          tags.push("SAS", "RAP");
+        } else {
+          tags.push("SAS");
+        }
+      } else if (mName.includes("juni") || (semester === 2 && /rapor|kenaikan|wisuda/.test(note))) {
+        if (nonEffCount >= 2) {
+          tags.push("RAP");
+          while (tags.length < nonEffCount) tags.push("LIB");
+        } else {
+          tags.push("RAP");
+        }
+      } else if (note.includes("ramadhan") && /pts|sts|asts/.test(note)) {
+        tags.push("RMD", "STS");
+        while (tags.length < nonEffCount) tags.push("RMD");
+      } else if (/idul\s*fitri|lebaran/.test(note) && /ujian|us\b/.test(note)) {
+        tags.push("IDF", "US");
+        while (tags.length < nonEffCount) tags.push("IDF");
+      } else if (/idul\s*fitri|lebaran/.test(note)) {
+        for (let k = 0; k < nonEffCount; k++) tags.push("IDF");
+      } else if (note.includes("ramadhan")) {
+        for (let k = 0; k < nonEffCount; k++) tags.push("RMD");
+      } else if (/sat|asat|akhir\s+tahun/.test(note)) {
+        for (let k = 0; k < nonEffCount; k++) tags.push("SAT");
+      } else if (/pts|sts|asts|tengah/.test(note)) {
+        for (let k = 0; k < nonEffCount; k++) tags.push("STS");
+      } else if (/ujian/.test(note)) {
+        for (let k = 0; k < nonEffCount; k++) tags.push("US");
+      } else {
+        for (let k = 0; k < nonEffCount; k++) tags.push("NE");
+      }
+
+      if (placeAtStart) {
+        for (let k = 0; k < nonEffCount; k++) {
+          monthSlots[k].isEffective = false;
+          monthSlots[k].nonEffTag = tags[k];
+        }
+      } else {
+        const startIdx = totalW - nonEffCount;
+        for (let k = 0; k < nonEffCount; k++) {
+          monthSlots[startIdx + k].isEffective = false;
+          monthSlots[startIdx + k].nonEffTag = tags[k];
+        }
+      }
+    }
+
+    slots.push(...monthSlots);
+  }
+
+  return slots;
+}
+
+function getTagStyle(tag?: ProsemWeekSlot["nonEffTag"]): string {
+  if (tag === "STS" || tag === "US") {
+    return "background-color:#fff3cd; color:#856404; font-weight:bold; text-align:center;";
+  }
+  if (tag === "SAS" || tag === "SAT" || tag === "RAP") {
+    return "background-color:#d4edda; color:#155724; font-weight:bold; text-align:center;";
+  }
+  return "background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;";
+}
+
+function renderProsemSemesterTable(options: {
+  semester: 1 | 2;
+  months: RmeMonthItem[];
+  units: CurriculumTpUnit[];
+  jpPerMinggu: number;
+  pekanEfektif: number;
+  totalJpSemester: number;
+  title: string;
+}): string {
+  const { semester, months, units, jpPerMinggu, pekanEfektif, totalJpSemester, title } = options;
+  const slots = buildProsemSlotsForMonths(months, semester);
+  const totalCols = slots.length;
+
+  const sumUnitsJp = units.reduce((acc, u) => acc + u.jp, 0);
+  const sumUnitsPertemuan = units.reduce((acc, u) => acc + u.jumlahPertemuan, 0);
+
+  // Kapasitas JP tiap pekan efektif (menjamin jumlah sel biru tiap baris === unit.jp secara presisi)
+  const weekCapacity = slots.map((s) => (s.isEffective ? jpPerMinggu : 0));
+  const effectiveWeekIndices = slots
+    .map((s, idx) => (s.isEffective ? idx : -1))
+    .filter((idx) => idx >= 0);
+  const totalBaseCapacity = weekCapacity.reduce((a, b) => a + b, 0);
+  if (sumUnitsJp > totalBaseCapacity && effectiveWeekIndices.length > 0) {
+    // Bila total JP unit hulu/kustom melampaui kapasitas pekan RME, tambah kapasitas pekan efektif merata agar tidak ada JP yang hilang
+    let extra = sumUnitsJp - totalBaseCapacity;
+    let ptr = 0;
+    while (extra > 0) {
+      weekCapacity[effectiveWeekIndices[ptr % effectiveWeekIndices.length]] += 1;
+      extra -= 1;
+      ptr += 1;
+    }
+  }
+
+  const rowCellValues: Array<Map<number, number>> = units.map(() => new Map<number, number>());
+
+  let weekCursor = 0;
+  units.forEach((u, rowIdx) => {
+    let remaining = u.jp;
+    while (remaining > 0 && weekCursor < slots.length) {
+      if (weekCapacity[weekCursor] <= 0) {
+        weekCursor += 1;
+        continue;
+      }
+      const take = Math.min(remaining, weekCapacity[weekCursor]);
+      rowCellValues[rowIdx].set(weekCursor, (rowCellValues[rowIdx].get(weekCursor) || 0) + take);
+      weekCapacity[weekCursor] -= take;
+      remaining -= take;
+      if (weekCapacity[weekCursor] <= 0) {
+        weekCursor += 1;
+      }
+    }
+  });
+
+  const monthHeaderCells = months
+    .filter((m) => Number(m.totalWeeks) > 0)
+    .map(
+      (m) =>
+        `<th colspan="${m.totalWeeks}" style="background-color:#1a3a5c; color:#ffffff;">${m.month}</th>`
+    )
+    .join("");
+
+  const weekNumHeaderCells = slots
+    .map(
+      (s) =>
+        `<th style="background-color:#1a3a5c; color:#ffffff;">${s.weekInMonth}</th>`
+    )
+    .join("");
+
+  const unitRowsHtml = units
+    .map((u, idx) => {
+      const valMap = rowCellValues[idx];
+      const cells = slots
+        .map((s, wIdx) => {
+          const val = valMap.get(wIdx);
+          if (val && val > 0) {
+            return `<td style="background-color:#d0e4f7; color:#0369a1; font-weight:bold; text-align:center;">${val}</td>`;
+          }
+          if (idx === 0 && !s.isEffective && s.nonEffTag === "MPLS") {
+            return `<td style="${getTagStyle(s.nonEffTag)}">${s.nonEffTag}</td>`;
+          }
+          return `<td></td>`;
+        })
+        .join("");
+
+      return `
+        <tr>
+          <td style="text-align:center;">${idx + 1}</td>
+          <td style="text-align:center; font-weight:bold;">${u.kodeTp}</td>
+          <td style="text-align:left;"><strong>${u.materiPokok}</strong> — ${u.tujuanPembelajaran}<br/><span style="font-size:8pt; color:#475569;">(${u.alokasiWaktu})</span></td>
+          <td style="text-align:center; font-weight:bold;">${u.jp}</td>
+          ${cells}
+        </tr>`;
+    })
+    .join("");
+
+  const midTags = new Set<ProsemWeekSlot["nonEffTag"]>(["STS", "US", "RMD", "IDF"]);
+  const endTags = new Set<ProsemWeekSlot["nonEffTag"]>(["SAS", "SAT", "RAP", "LIB", "NE"]);
+
+  const midRowCells = slots
+    .map((s) =>
+      !s.isEffective && s.nonEffTag && midTags.has(s.nonEffTag)
+        ? `<td style="${getTagStyle(s.nonEffTag)}">${s.nonEffTag}</td>`
+        : `<td></td>`
+    )
+    .join("");
+
+  const endRowCells = slots
+    .map((s) =>
+      !s.isEffective && s.nonEffTag && endTags.has(s.nonEffTag)
+        ? `<td style="${getTagStyle(s.nonEffTag)}">${s.nonEffTag}</td>`
+        : `<td></td>`
+    )
+    .join("");
+
+  const footerSummaryText =
+    sumUnitsJp === totalJpSemester
+      ? `${pekanEfektif} Pekan Efektif &times; ${jpPerMinggu} JP/Minggu = ${totalJpSemester} JP (${sumUnitsPertemuan} Pertemuan, 100% Intrakurikuler)`
+      : `Sesuai Alokasi Hulu/Guru: ${sumUnitsJp} JP (${sumUnitsPertemuan} Pertemuan) &bull; Kapasitas RME: ${pekanEfektif} Pekan &times; ${jpPerMinggu} JP = ${totalJpSemester} JP`;
+
+  return `
+<div class="section-title">${title}</div>
+<div style="overflow-x:auto;">
+<table class="adm-table" style="font-size:8.5pt; text-align:center;">
+  <thead>
+    <tr>
+      <th rowspan="2" style="width:3.5%; background-color:#1a3a5c; color:#ffffff;">No</th>
+      <th rowspan="2" style="width:11%; background-color:#1a3a5c; color:#ffffff;">Kode TP</th>
+      <th rowspan="2" style="width:27%; text-align:left; background-color:#1a3a5c; color:#ffffff;">Tujuan Pembelajaran &amp; Pokok Bahasan Semester ${semester}</th>
+      <th rowspan="2" style="width:5%; background-color:#1a3a5c; color:#ffffff;">JP</th>
+      ${monthHeaderCells}
+    </tr>
+    <tr>
+      ${weekNumHeaderCells}
+    </tr>
+  </thead>
+  <tbody>
+    ${unitRowsHtml}
+    <tr style="background-color:#fff3cd; font-weight:bold;">
+      <td colspan="3" style="text-align:left;">${
+        semester === 1
+          ? "Asesmen Sumatif Tengah Semester (STS / ASTS) Ganjil"
+          : "Libur Awal Ramadhan, Sumatif Tengah Semester (STS / ASTS) Genap, Idul Fitri &amp; Ujian Sekolah"
+      }</td>
+      <td style="text-align:center;">-</td>
+      ${midRowCells}
+    </tr>
+    <tr style="background-color:#d4edda; font-weight:bold;">
+      <td colspan="3" style="text-align:left;">${
+        semester === 1
+          ? "Sumatif Akhir Semester (SAS / ASAS) Ganjil, Pengolahan Rapor &amp; Libur Semester 1"
+          : "Sumatif Akhir Tahun (SAT / ASAT) Genap, Pembagian Rapor &amp; Libur Kenaikan Kelas"
+      }</td>
+      <td style="text-align:center;">-</td>
+      ${endRowCells}
+    </tr>
+    <tr style="background-color:#f1f5f9; font-weight:bold;">
+      <td colspan="3" style="text-align:right;">TOTAL ALOKASI WAKTU SEMESTER ${semester} (${semester === 1 ? "GANJIL" : "GENAP"}):</td>
+      <td style="text-align:center; color:#1a3a5c;">${sumUnitsJp} JP</td>
+      <td colspan="${totalCols}" style="text-align:left;">${footerSummaryText}</td>
+    </tr>
+  </tbody>
+</table>
+</div>`;
+}
+
 /**
  * Builds standard Kurikulum Merdeka document for any of the 7 docTypes.
  */
@@ -204,87 +473,66 @@ export function buildKurikulumMerdekaDocument(
   docType: string,
   formData: KurikulumMerdekaFormData = {}
 ): string {
+  const plan = buildCanonicalCurriculumPlan(formData);
   const d: KurikulumMerdekaFormData = {
     ...formData,
-    school: formData.school || formData.schoolName || "SMA Negeri 1 Jambi",
-    subject: formData.subject || "Bahasa Indonesia",
-    singkatanMapel: formData.singkatanMapel || "BI",
-    level: formData.level || "Fase E / Kelas X",
+    school: formData.school || formData.schoolName || "SMP Islam Athirah Baruga Antang",
+    subject: plan.subject,
+    singkatanMapel: plan.singkatanMapel,
+    level: formData.level || "Fase D / Kelas VIII",
     year: formData.year || "2026/2027",
-    totalJp: formData.totalJp || "108 JP / Tahun",
-    jpPerMinggu: formData.jpPerMinggu || "3 JP/Minggu",
-    teacher: formData.teacher || "Budi Santoso, S.Pd., Gr.",
-    nipTeacher: formData.nipTeacher || "19900101 201903 1 001",
-    cityDate: formData.cityDate || "Jambi, 14 Juli 2026",
-    principal: formData.principal || "Dr. Ahmad Fauzi, M.Pd.",
-    nipPrincipal: formData.nipPrincipal || "19720514 200003 1 002",
-    cpRasional: formData.cpRasional || "Pada akhir Fase E, peserta didik memiliki kemampuan berbahasa untuk berkomunikasi dan bernalar sesuai dengan tujuan, konteks sosial, akademis, dan dunia kerja.",
-    cpElemen: formData.cpElemen || `Elemen 1 — Menyimak: Peserta didik mampu mengevaluasi dan mengkreasi informasi berupa gagasan dari berbagai tipe teks lisan.\nElemen 2 — Membaca dan Memirsa: Peserta didik mampu mengevaluasi gagasan dari berbagai teks nonsastra dan sastra.\nElemen 3 — Berbicara dan Mempresentasikan: Peserta didik mampu mengolah dan menyajikan gagasan secara santun dan logis.\nElemen 4 — Menulis: Peserta didik mampu menulis gagasan tertulis secara terstruktur dan kreatif.`,
-    rme: formData.rme || {}
+    totalJp: `${plan.rme.totalJp} JP / Tahun (${plan.rme.jpGanjil} JP Sem 1, ${plan.rme.jpGenap} JP Sem 2)`,
+    jpPerMinggu: formData.jpPerMinggu || `${plan.rme.jpPerMinggu} JP/Minggu`,
+    teacher: formData.teacher || "Guru Mata Pelajaran, S.Pd.",
+    nipTeacher: formData.nipTeacher || "-",
+    cityDate: formData.cityDate || "Makassar, 14 Juli 2026",
+    principal: formData.principal || "Kepala Sekolah, M.Pd.",
+    nipPrincipal: formData.nipPrincipal || "-",
+    cpRasional:
+      formData.cpRasional ||
+      `Pada akhir ${formData.level || "Fase D"}, peserta didik memiliki pemahaman mendalam dan keterampilan bernalar kritis dalam mata pelajaran ${plan.subject} sesuai konteks kehidupan nyata.`
   };
 
-  const rosterRingkasan = d.rme?.summary?.rosterRingkasan;
-  const polaRoster = Array.isArray(d.rme?.summary?.polaJpPerPertemuan)
-    ? d.rme.summary.polaJpPerPertemuan
-    : undefined;
-  const hariRoster = Array.isArray(d.rme?.summary?.hariPertemuanList)
-    ? d.rme.summary.hariPertemuanList
-    : undefined;
+  const rosterRingkasan = plan.rme.rosterRingkasan;
   const rosterInfoRow = rosterRingkasan
     ? `<tr><td style="font-weight:bold; background-color:#f1f5f9;">Pola Roster Mingguan</td><td>${rosterRingkasan}</td></tr>`
     : "";
 
   const kop = renderKop(d);
   const ttd = renderSignatures(d);
-
-  // Parse Elemen lines or Custom Instructions if available
-  const customInst = (d.customInstructions || d.instruksiKhusus || "").trim();
-  const customBabLines = customInst
-    ? customInst
-        .split("\n")
-        .map((l: string) => l.trim())
-        .filter((l: string) => /^(bab\s*\d+|materi\s*\d+|\d+[\.\)])/i.test(l))
-    : [];
-
-  const elemenLines = customBabLines.length > 0
-    ? customBabLines
-    : (d.cpElemen || "")
-        .split("\n")
-        .map((l) => l.trim())
-        .filter((l) => l.length > 0);
-
-  const parsedElemenList = elemenLines.length > 0
-    ? elemenLines.map((line, idx) => {
-        const parts = line.split(":");
-        let name = parts[0]?.trim() || `Elemen ${idx + 1}`;
-        name = name.replace(/^(bab\s*\d+[:\.\-]*|materi\s*\d+[:\.\-]*|\d+[\.\)])\s*/i, "").trim() || name;
-        const desc = parts.slice(1).join(":")?.trim() || `Kajian mendalam materi ${name} sesuai kurikulum satuan pendidikan.`;
-        return { name, desc };
-      })
-    : [
-        { name: "Menyimak", desc: "Mengevaluasi dan mengkreasi informasi dari teks lisan." },
-        { name: "Membaca & Memirsa", desc: "Menganalisis gagasan dan pandangan dalam teks multimodal." },
-        { name: "Berbicara & Mempresentasikan", desc: "Menyampaikan gagasan, sanggahan, dan rekomendasi secara santun." },
-        { name: "Menulis", desc: "Menyusun teks deskripsi, laporan, dan argumentasi terstruktur." }
-      ];
+  const totalUnitsJp = plan.units.reduce((acc, u) => acc + u.jp, 0);
+  const sem1SumJp = plan.sem1Units.reduce((acc, u) => acc + u.jp, 0);
+  const sem2SumJp = plan.sem2Units.reduce((acc, u) => acc + u.jp, 0);
 
   if (docType === "analisis_cp") {
-    const elemenRows = parsedElemenList.map((e, idx) => `
+    const elemenRows = plan.elemenList
+      .map((e) => {
+        const relatedUnits = plan.units.filter((u) => u.elemenIndex === e.index);
+        const kontenStr =
+          relatedUnits.length > 0
+            ? relatedUnits.map((u) => `${u.materiPokok} (${u.jp} JP)`).join("; ")
+            : `Konsep dasar, studi kasus kontekstual, dan penerapan nyata ${e.name}.`;
+        return `
       <tr>
-        <td style="text-align:center;">${idx + 1}</td>
+        <td style="text-align:center;">${e.index}</td>
+        <td style="text-align:center; font-weight:bold;">${e.kodeElemen}</td>
         <td><strong>${e.name}</strong></td>
         <td>${e.desc}</td>
-        <td>Analisis teks kontekstual, nalar kritis, eksplorasi isu nyata, dan penyusunan karya nyata.</td>
-      </tr>
-    `).join("");
+        <td>${kontenStr}</td>
+      </tr>`;
+      })
+      .join("");
 
-    const kkoRows = parsedElemenList.map((e, idx) => `
+    const kkoRows = plan.elemenList
+      .map(
+        (e) => `
       <tr>
-        <td style="text-align:center;">${idx + 1}</td>
-        <td><strong>${e.name}</strong></td>
-        <td>Menganalisis (C4), Mengevaluasi (C5), Mengkreasi (C6) — Terarah pada perumusan TP berbasis pemecahan masalah kontekstual.</td>
-      </tr>
-    `).join("");
+        <td style="text-align:center;">${e.index}</td>
+        <td><strong>${e.name}</strong> <span style="color:#475569; font-size:9pt;">(${e.kodeElemen})</span></td>
+        <td>Memahami (C2), Menerapkan (C3), Menganalisis (C4), Mengevaluasi (C5), dan Mengkreasi (C6) pada ruang lingkup ${e.name} dengan penguatan penalaran kritis dan Public Speaking.</td>
+      </tr>`
+      )
+      .join("");
 
     return `
 ${COMMON_CSS}
@@ -292,13 +540,14 @@ ${kop}
 <div class="doc-title">ANALISIS CAPAIAN PEMBELAJARAN (CP)</div>
 <div class="doc-subtitle">Kurikulum Merdeka — Berdasarkan Keputusan BSKAP Kemendikbudristek | Tahun Pelajaran ${d.year}</div>
 
-<div class="section-title">A. IDENTITAS SATUAN PENDIDIKAN & PROGRAM</div>
+<div class="section-title">A. IDENTITAS SATUAN PENDIDIKAN &amp; PROGRAM</div>
 <table class="adm-table">
   <tr><td style="width:25%; font-weight:bold; background-color:#f1f5f9;">Satuan Pendidikan</td><td>${d.school}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td><td>${d.subject} (${d.singkatanMapel})</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td><td>${d.level}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Tahun Pelajaran</td><td>${d.year}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Alokasi Beban Mengajar</td><td>${d.totalJp} (${d.jpPerMinggu})</td></tr>
+  ${rosterInfoRow}
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Guru Mata Pelajaran</td><td>${d.teacher} / NIP. ${d.nipTeacher}</td></tr>
 </table>
 
@@ -319,13 +568,13 @@ ${kop}
     </tr>
     <tr>
       <td style="text-align:center;">2</td>
-      <td><strong>Kaitan dengan 8 Dimensi Profil Kelulusan</strong></td>
-      <td>Membangun kompetensi bernalar kritis, mandiri, kreatif, dan komunikatif serta memperkuat kesadaran sosial peserta didik dalam menghadapi tantangan global abad ke-21.</td>
+      <td><strong>Kaitan dengan 8 Dimensi Profil Lulusan</strong></td>
+      <td>Membangun kompetensi bernalar kritis, mandiri, kreatif, kolaboratif, dan komunikatif serta memperkuat kesadaran sosial peserta didik dalam menghadapi tantangan global abad ke-21.</td>
     </tr>
     <tr>
       <td style="text-align:center;">3</td>
       <td><strong>Orientasi Pembelajaran (Deep Learning)</strong></td>
-      <td>Menerapkan tiga pilar pembelajaran bermakna: <em>Mindful</em> (kesadaran penuh dalam memahami materi), <em>Meaningful</em> (kebermaknaan konsep dengan kehidupan nyata), dan <em>Joyful</em> (kegembiraan eksplorasi sains & literasi).</td>
+      <td>Menerapkan tiga pilar pembelajaran bermakna: <em>Mindful</em> (berkesadaran penuh), <em>Meaningful</em> (bermakna dalam kehidupan nyata), dan <em>Joyful</em> (menggembirakan melalui eksplorasi dan praktik Public Speaking).</td>
     </tr>
   </tbody>
 </table>
@@ -348,7 +597,7 @@ ${kop}
     <tr>
       <td style="text-align:center;">2</td>
       <td>Mengomunikasikan gagasan, temuan riset sederhana, dan argumentasi ilmiah secara santun, persuasif, dan logis.</td>
-      <td>Mampu menyajikan laporan tertulis dan presentasi lisan dengan struktur berpikir runtut dan menggunakan bahasa yang efektif.</td>
+      <td>Mampu menyajikan laporan tertulis dan presentasi lisan (Public Speaking) dengan struktur berpikir runtut.</td>
     </tr>
     <tr>
       <td style="text-align:center;">3</td>
@@ -358,14 +607,15 @@ ${kop}
   </tbody>
 </table>
 
-<div class="section-title">D. KARAKTERISTIK MATA PELAJARAN & ELEMEN CP</div>
+<div class="section-title">D. KARAKTERISTIK MATA PELAJARAN &amp; ELEMEN CP (${plan.elemenList.length} ELEMEN UTUH)</div>
 <table class="adm-table">
   <thead>
     <tr>
-      <th style="width:6%;">No</th>
-      <th style="width:24%;">Elemen Capaian</th>
-      <th style="width:42%;">Deskripsi Karakteristik Elemen</th>
-      <th>Cakupan Konten Utama</th>
+      <th style="width:5%;">No</th>
+      <th style="width:10%;">Kode</th>
+      <th style="width:20%;">Elemen Capaian</th>
+      <th style="width:37%;">Deskripsi Capaian Pembelajaran Elemen</th>
+      <th>Cakupan Konten &amp; Alokasi Materi</th>
     </tr>
   </thead>
   <tbody>
@@ -373,7 +623,7 @@ ${kop}
   </tbody>
 </table>
 
-<div class="section-title">E. CAPAIAN PEMBELAJARAN FASE & KOMPETENSI KUNCI</div>
+<div class="section-title">E. CAPAIAN PEMBELAJARAN FASE &amp; KOMPETENSI KUNCI</div>
 <table class="adm-table">
   <thead>
     <tr>
@@ -388,7 +638,7 @@ ${kop}
       <td style="text-align:center; font-weight:bold; background-color:#f8fafc;">${d.level}</td>
       <td>${d.cpRasional}</td>
       <td>Analisis, Evaluasi, Sintesis, Komunikasi Kolaboratif, Pemecahan Masalah</td>
-      <td>Konsep Esensial Mapel ${d.subject}, Studi Kasus Kontekstual, dan Proyek Terapan</td>
+      <td>${plan.elemenList.map((e) => e.name).join(", ")}</td>
     </tr>
   </tbody>
 </table>
@@ -399,7 +649,7 @@ ${kop}
     <tr>
       <th style="width:8%;">No</th>
       <th style="width:26%;">Elemen CP</th>
-      <th>KKO Taksonomi Bloom & Arah Tujuan Pembelajaran</th>
+      <th>KKO Taksonomi Bloom &amp; Arah Tujuan Pembelajaran</th>
     </tr>
   </thead>
   <tbody>
@@ -412,20 +662,20 @@ ${kop}
   <thead>
     <tr>
       <th style="width:6%;">No</th>
-      <th style="width:28%;">Dimensi Profil Kelulusan</th>
+      <th style="width:28%;">Dimensi Profil Lulusan</th>
       <th style="width:44%;">Bentuk Integrasi dalam Mata Pelajaran</th>
       <th style="width:12%; text-align:center;">Relevansi</th>
     </tr>
   </thead>
   <tbody>
-    <tr><td style="text-align:center;">1</td><td><strong>Keimanan & Ketakwaan</strong></td><td>Menyadari keteraturan ciptaan Tuhan dan menjunjung tinggi kejujuran ilmiah serta integritas akademik.</td><td style="text-align:center;" class="badge-check">✔ Sangat Kuat</td></tr>
-    <tr><td style="text-align:center;">2</td><td><strong>Kewargaan & Kebinekaan</strong></td><td>Menghargai keragaman sosial budaya dan kearifan lokal dalam konteks tantangan global.</td><td style="text-align:center;" class="badge-check">✔ Kuat</td></tr>
+    <tr><td style="text-align:center;">1</td><td><strong>Keimanan &amp; Ketakwaan</strong></td><td>Menyadari keteraturan ciptaan Tuhan dan menjunjung tinggi kejujuran ilmiah serta integritas akademik.</td><td style="text-align:center;" class="badge-check">✔ Sangat Kuat</td></tr>
+    <tr><td style="text-align:center;">2</td><td><strong>Kewargaan &amp; Kebinekaan</strong></td><td>Menghargai keragaman sosial budaya dan kearifan lokal dalam konteks tantangan global.</td><td style="text-align:center;" class="badge-check">✔ Kuat</td></tr>
     <tr><td style="text-align:center;">3</td><td><strong>Penalaran Kritis</strong></td><td>Memproses informasi secara objektif, menganalisis argumen, dan menarik kesimpulan berbasis data valid.</td><td style="text-align:center;" class="badge-check">✔ Sangat Kuat</td></tr>
-    <tr><td style="text-align:center;">4</td><td><strong>Kreativitas & Inovasi</strong></td><td>Menghasilkan gagasan orisinal, alternatif pemecahan masalah, dan produk belajar inovatif.</td><td style="text-align:center;" class="badge-check">✔ Kuat</td></tr>
-    <tr><td style="text-align:center;">5</td><td><strong>Kolaborasi & Gotong Royong</strong></td><td>Membangun kemampuan kerja tim, empati, dan kepedulian sosial untuk mencapai tujuan bersama.</td><td style="text-align:center;" class="badge-check">✔ Kuat</td></tr>
+    <tr><td style="text-align:center;">4</td><td><strong>Kreativitas &amp; Inovasi</strong></td><td>Menghasilkan gagasan orisinal, alternatif pemecahan masalah, dan produk belajar inovatif.</td><td style="text-align:center;" class="badge-check">✔ Kuat</td></tr>
+    <tr><td style="text-align:center;">5</td><td><strong>Kolaborasi &amp; Gotong Royong</strong></td><td>Membangun kemampuan kerja tim, empati, dan kepedulian sosial untuk mencapai tujuan bersama.</td><td style="text-align:center;" class="badge-check">✔ Kuat</td></tr>
     <tr><td style="text-align:center;">6</td><td><strong>Kemandirian Belajar</strong></td><td>Mengembangkan regulasi diri, motivasi intrinsik, dan tanggung jawab atas proses pembelajaran.</td><td style="text-align:center;" class="badge-check">✔ Kuat</td></tr>
-    <tr><td style="text-align:center;">7</td><td><strong>Komunikasi Efektif</strong></td><td>Menyampaikan pendapat dengan runtut, santun, dan mampu mendengarkan secara aktif.</td><td style="text-align:center;" class="badge-check">✔ Sangat Kuat</td></tr>
-    <tr><td style="text-align:center;">8</td><td><strong>Kesehatan Jiwa & Raga</strong></td><td>Menjaga keseimbangan belajar, resiliensi terhadap kesulitan, dan gaya hidup sehat berkelanjutan.</td><td style="text-align:center;" class="badge-check">✔ Terintegrasi</td></tr>
+    <tr><td style="text-align:center;">7</td><td><strong>Komunikasi Efektif</strong></td><td>Menyampaikan pendapat dengan runtut, santun, dan percaya diri melalui Public Speaking.</td><td style="text-align:center;" class="badge-check">✔ Sangat Kuat</td></tr>
+    <tr><td style="text-align:center;">8</td><td><strong>Kesehatan Jiwa &amp; Raga</strong></td><td>Menjaga keseimbangan belajar, resiliensi terhadap kesulitan, dan gaya hidup sehat berkelanjutan.</td><td style="text-align:center;" class="badge-check">✔ Terintegrasi</td></tr>
   </tbody>
 </table>
 
@@ -434,26 +684,49 @@ ${ttd}
   }
 
   if (docType === "tp") {
-    const tpRows = parsedElemenList.map((e, idx) => `
+    const kodeElemenRows = plan.elemenList
+      .map(
+        (e) => `
       <tr>
-        <td style="text-align:center;">${idx + 1}</td>
+        <td style="text-align:center;">${e.index}</td>
+        <td style="text-align:center; font-weight:bold;">${String(e.index).padStart(2, "0")} (${e.kodeElemen})</td>
         <td><strong>${e.name}</strong></td>
-        <td>TP.${d.singkatanMapel}.${(idx + 1).toString().padStart(2, '0')}.01</td>
-        <td>Peserta didik mampu menganalisis konsep dasar ${e.name} dan mengevaluasi kasus kontekstual secara kritis.</td>
-        <td>Konsep Dasar & Struktur ${e.name}</td>
-        <td style="text-align:center; font-weight:bold;">${Math.round(18 / Math.max(1, parsedElemenList.length))} JP</td>
-        <td>Formatif (Anekdotal/Kuis) & Sumatif Tes Tertulis</td>
-      </tr>
+        <td>${e.desc}</td>
+      </tr>`
+      )
+      .join("");
+
+    const tpRows = plan.units
+      .map(
+        (u) => `
       <tr>
-        <td style="text-align:center;">${idx + 1}b</td>
-        <td><strong>${e.name}</strong></td>
-        <td>TP.${d.singkatanMapel}.${(idx + 1).toString().padStart(2, '0')}.02</td>
-        <td>Peserta didik mampu mengkreasi solusi inovatif atau karya nyata berbasis pemahaman materi ${e.name}.</td>
-        <td>Aplikasi & Praktik ${e.name}</td>
-        <td style="text-align:center; font-weight:bold;">${Math.round(18 / Math.max(1, parsedElemenList.length))} JP</td>
-        <td>Penilaian Kinerja / Portofolio Proyek</td>
-      </tr>
-    `).join("");
+        <td style="text-align:center;">${u.index}</td>
+        <td style="text-align:center; font-weight:bold;">${u.kodeTp}</td>
+        <td><strong>${u.elemenName}</strong></td>
+        <td>${u.tujuanPembelajaran}</td>
+        <td>${u.materiPokok}</td>
+        <td style="text-align:center; font-weight:bold;">${u.jp} JP<br/><span style="font-size:8.5pt; font-weight:normal; color:#475569;">(${u.jumlahPertemuan} Pert.)</span></td>
+        <td style="text-align:center;">Sem ${u.semester}</td>
+        <td>${u.asesmen}</td>
+      </tr>`
+      )
+      .join("");
+
+    const rekapRows = plan.elemenList
+      .map((e) => {
+        const eUnits = plan.units.filter((u) => u.elemenIndex === e.index);
+        const jpElem = eUnits.reduce((acc, u) => acc + u.jp, 0);
+        const pct = totalUnitsJp > 0 ? Math.round((jpElem / totalUnitsJp) * 100) : 0;
+        return `
+      <tr>
+        <td style="text-align:center;">${e.index}</td>
+        <td><strong>${e.name}</strong> (${e.kodeElemen})</td>
+        <td style="text-align:center;">${eUnits.length} TP</td>
+        <td style="text-align:center; font-weight:bold;">${jpElem} JP</td>
+        <td style="text-align:center;">${pct}%</td>
+      </tr>`;
+      })
+      .join("");
 
     return `
 ${COMMON_CSS}
@@ -466,24 +739,68 @@ ${kop}
   <tr><td style="width:25%; font-weight:bold; background-color:#f1f5f9;">Satuan Pendidikan</td><td>${d.school}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td><td>${d.subject} (${d.singkatanMapel})</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td><td>${d.level}</td></tr>
-  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Alokasi Waktu Total</td><td>${d.totalJp}</td></tr>
+  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Alokasi Waktu Total</td><td>${d.totalJp} (${d.jpPerMinggu})</td></tr>
+  ${rosterInfoRow}
 </table>
 
-<div class="section-title">B. MATRIKS TUJUAN PEMBELAJARAN (TP) PER ELEMEN</div>
+<div class="section-title">B. PANDUAN KODE ELEMEN &amp; TUJUAN PEMBELAJARAN</div>
+<table class="adm-table">
+  <thead>
+    <tr>
+      <th style="width:6%;">No</th>
+      <th style="width:14%;">Kode Elemen</th>
+      <th style="width:24%;">Nama Elemen CP</th>
+      <th>Deskripsi CP Elemen (Satu Kesatuan Kode)</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${kodeElemenRows}
+  </tbody>
+</table>
+
+<div class="section-title">C. MATRIKS TUJUAN PEMBELAJARAN (TP) PER ELEMEN</div>
 <table class="adm-table">
   <thead>
     <tr>
       <th style="width:5%;">No</th>
-      <th style="width:16%;">Elemen CP</th>
-      <th style="width:14%;">Kode TP</th>
-      <th style="width:32%;">Rumusan Tujuan Pembelajaran</th>
-      <th style="width:16%;">Lingkup Materi</th>
-      <th style="width:7%;">Alokasi</th>
+      <th style="width:13%;">Kode TP</th>
+      <th style="width:14%;">Elemen CP</th>
+      <th style="width:28%;">Rumusan Tujuan Pembelajaran</th>
+      <th style="width:15%;">Materi Pokok</th>
+      <th style="width:8%;">Alokasi JP</th>
+      <th style="width:6%;">Sem</th>
       <th>Rencana Asesmen</th>
     </tr>
   </thead>
   <tbody>
     ${tpRows}
+    <tr style="background-color:#f1f5f9; font-weight:bold;">
+      <td colspan="5" style="text-align:right;">TOTAL ALOKASI TUJUAN PEMBELAJARAN (100% SINKRON RME):</td>
+      <td style="text-align:center; color:#1a3a5c;">${totalUnitsJp} JP</td>
+      <td colspan="2">${plan.units.reduce((a, u) => a + u.jumlahPertemuan, 0)} Pertemuan (${plan.rme.totalPekan} Pekan Efektif)</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="section-title">D. REKAPITULASI ALOKASI WAKTU PER ELEMEN</div>
+<table class="adm-table">
+  <thead>
+    <tr>
+      <th style="width:7%;">No</th>
+      <th>Elemen CP</th>
+      <th style="width:14%;">Jumlah TP</th>
+      <th style="width:16%;">Total JP</th>
+      <th style="width:14%;">Persentase</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${rekapRows}
+    <tr style="background-color:#1a3a5c; color:#ffffff; font-weight:bold;">
+      <td colspan="2" style="text-align:right; color:#ffffff;">TOTAL KESELURUHAN:</td>
+      <td style="text-align:center; color:#ffffff;">${plan.units.length} TP</td>
+      <td style="text-align:center; color:#ffffff;">${totalUnitsJp} JP</td>
+      <td style="text-align:center; color:#ffffff;">100%</td>
+    </tr>
   </tbody>
 </table>
 
@@ -492,11 +809,46 @@ ${ttd}
   }
 
   if (docType === "atp") {
+    const renderAtpRows = (list: CurriculumTpUnit[], semNum: 1 | 2) =>
+      list
+        .map(
+          (u, idx) => `
+      <tr>
+        <td style="text-align:center; font-weight:bold;">${semNum}.${idx + 1}</td>
+        <td style="text-align:center; font-weight:bold;">${u.kodeTp}</td>
+        <td><strong>${u.elemenName}</strong></td>
+        <td>${u.tujuanPembelajaran}</td>
+        <td><strong>${u.materiPokok}</strong></td>
+        <td style="text-align:center; font-weight:bold;">${u.jp} JP<br/><span style="font-size:8.5pt; font-weight:normal; color:#475569;">(${u.jumlahPertemuan} Pert.)</span></td>
+        <td style="text-align:center;">${semNum}</td>
+        <td>${u.profilLulusan}</td>
+      </tr>`
+        )
+        .join("");
+
+    const rekapAtpRows = plan.elemenList
+      .map((e) => {
+        const s1 = plan.sem1Units.filter((u) => u.elemenIndex === e.index);
+        const s2 = plan.sem2Units.filter((u) => u.elemenIndex === e.index);
+        const jp1 = s1.reduce((a, u) => a + u.jp, 0);
+        const jp2 = s2.reduce((a, u) => a + u.jp, 0);
+        return `
+      <tr>
+        <td style="text-align:center;">${e.index}</td>
+        <td><strong>${e.name}</strong> (${e.kodeElemen})</td>
+        <td style="text-align:center;">${s1.length + s2.length} TP</td>
+        <td style="text-align:center;">${jp1} JP</td>
+        <td style="text-align:center;">${jp2} JP</td>
+        <td style="text-align:center; font-weight:bold;">${jp1 + jp2} JP</td>
+      </tr>`;
+      })
+      .join("");
+
     return `
 ${COMMON_CSS}
 ${kop}
 <div class="doc-title">ALUR TUJUAN PEMBELAJARAN (ATP)</div>
-<div class="doc-subtitle">Sistematika Urutan Pembelajaran Logis & Berjenjang | Tahun Pelajaran ${d.year}</div>
+<div class="doc-subtitle">Sistematika Urutan Pembelajaran Logis &amp; Berjenjang (Selaras RME &amp; TP) | Tahun Pelajaran ${d.year}</div>
 
 <div class="section-title">A. IDENTITAS SATUAN PENDIDIKAN</div>
 <table class="adm-table">
@@ -512,45 +864,21 @@ ${kop}
   <thead>
     <tr>
       <th style="width:6%;">Tahap</th>
-      <th style="width:14%;">Kode TP</th>
+      <th style="width:13%;">Kode TP</th>
+      <th style="width:14%;">Elemen CP</th>
       <th>Tujuan Pembelajaran</th>
-      <th style="width:20%;">Materi Pokok Esensial</th>
-      <th style="width:8%;">Alokasi</th>
-      <th style="width:18%;">Profil Lulusan Terkait</th>
+      <th style="width:17%;">Materi Pokok Esensial</th>
+      <th style="width:9%;">Alokasi JP</th>
+      <th style="width:5%;">Sem</th>
+      <th style="width:15%;">Profil Lulusan</th>
     </tr>
   </thead>
   <tbody>
-    <tr>
-      <td style="text-align:center; font-weight:bold;">1.1</td>
-      <td>TP.${d.singkatanMapel}.01.01</td>
-      <td>Memahami konsep dasar, terminologi ilmiah, dan kerangka teoritis dalam lingkup awal materi.</td>
-      <td>Pengenalan & Teori Dasar</td>
-      <td style="text-align:center; font-weight:bold;">12 JP</td>
-      <td>Bernalar Kritis, Mandiri</td>
-    </tr>
-    <tr>
-      <td style="text-align:center; font-weight:bold;">1.2</td>
-      <td>TP.${d.singkatanMapel}.01.02</td>
-      <td>Menganalisis data, studi kasus, atau fenomena kontekstual menggunakan konsep yang telah dipelajari.</td>
-      <td>Analisis Kasus Kontekstual</td>
-      <td style="text-align:center; font-weight:bold;">18 JP</td>
-      <td>Bernalar Kritis, Kolaborasi</td>
-    </tr>
-    <tr>
-      <td style="text-align:center; font-weight:bold;">1.3</td>
-      <td>TP.${d.singkatanMapel}.02.01</td>
-      <td>Mengevaluasi berbagai argumen, hipotesis, dan alternatif pemecahan masalah secara objektif.</td>
-      <td>Evaluasi Kritis & Sintesis</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Kreativitas, Komunikasi</td>
-    </tr>
-    <tr>
-      <td style="text-align:center; font-weight:bold;">1.4</td>
-      <td>TP.${d.singkatanMapel}.02.02</td>
-      <td>Mengkreasi karya atau proyek solusi nyata sederhana sebagai wujud pemahaman konsep yang bermakna.</td>
-      <td>Proyek Terapan & Gelar Karya</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Kreativitas, Gotong Royong</td>
+    ${renderAtpRows(plan.sem1Units, 1)}
+    <tr style="background-color:#f1f5f9; font-weight:bold;">
+      <td colspan="5" style="text-align:right;">Subtotal Semester 1 (Ganjil):</td>
+      <td style="text-align:center; color:#1a3a5c;">${sem1SumJp} JP</td>
+      <td colspan="2">${plan.rme.pekanGanjil} Pekan Efektif (${plan.sem1Units.reduce((a, u) => a + u.jumlahPertemuan, 0)} Pertemuan)</td>
     </tr>
   </tbody>
 </table>
@@ -560,45 +888,45 @@ ${kop}
   <thead>
     <tr>
       <th style="width:6%;">Tahap</th>
-      <th style="width:14%;">Kode TP</th>
+      <th style="width:13%;">Kode TP</th>
+      <th style="width:14%;">Elemen CP</th>
       <th>Tujuan Pembelajaran</th>
-      <th style="width:20%;">Materi Pokok Esensial</th>
-      <th style="width:8%;">Alokasi</th>
-      <th style="width:18%;">Profil Lulusan Terkait</th>
+      <th style="width:17%;">Materi Pokok Esensial</th>
+      <th style="width:9%;">Alokasi JP</th>
+      <th style="width:5%;">Sem</th>
+      <th style="width:15%;">Profil Lulusan</th>
     </tr>
   </thead>
   <tbody>
-    <tr>
-      <td style="text-align:center; font-weight:bold;">2.1</td>
-      <td>TP.${d.singkatanMapel}.03.01</td>
-      <td>Memperdalam konsep tingkat lanjut dan mengidentifikasi relasi antar variabel dalam materi kompleks.</td>
-      <td>Konsep Lanjutan & Integrasi</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Penalaran Kritis, Mandiri</td>
+    ${renderAtpRows(plan.sem2Units, 2)}
+    <tr style="background-color:#f1f5f9; font-weight:bold;">
+      <td colspan="5" style="text-align:right;">Subtotal Semester 2 (Genap):</td>
+      <td style="text-align:center; color:#1a3a5c;">${sem2SumJp} JP</td>
+      <td colspan="2">${plan.rme.pekanGenap} Pekan Efektif (${plan.sem2Units.reduce((a, u) => a + u.jumlahPertemuan, 0)} Pertemuan)</td>
     </tr>
+  </tbody>
+</table>
+
+<div class="section-title">D. REKAPITULASI ALOKASI WAKTU PER ELEMEN</div>
+<table class="adm-table">
+  <thead>
     <tr>
-      <td style="text-align:center; font-weight:bold;">2.2</td>
-      <td>TP.${d.singkatanMapel}.03.02</td>
-      <td>Melakukan investigasi mandiri dan merumuskan laporan ilmiah terstruktur.</td>
-      <td>Investigasi & Analisis Data</td>
-      <td style="text-align:center; font-weight:bold;">15 JP</td>
-      <td>Mandiri, Komunikasi</td>
+      <th style="width:6%;">No</th>
+      <th>Elemen CP</th>
+      <th style="width:12%;">Jumlah TP</th>
+      <th style="width:13%;">JP Sem 1</th>
+      <th style="width:13%;">JP Sem 2</th>
+      <th style="width:14%;">Total JP</th>
     </tr>
-    <tr>
-      <td style="text-align:center; font-weight:bold;">2.3</td>
-      <td>TP.${d.singkatanMapel}.04.01</td>
-      <td>Mengembangkan inovasi atau ide gagasan baru yang berkontribusi bagi lingkungan sekitar.</td>
-      <td>Inovasi Solutif Lingkungan</td>
-      <td style="text-align:center; font-weight:bold;">12 JP</td>
-      <td>Kreativitas, Gotong Royong</td>
-    </tr>
-    <tr>
-      <td style="text-align:center; font-weight:bold;">2.4</td>
-      <td>TP.${d.singkatanMapel}.04.02</td>
-      <td>Mempresentasikan hasil proyek akhir semester dan merefleksikan proses belajar secara komprehensif.</td>
-      <td>Refleksi & Asesmen Sumatif Akhir</td>
-      <td style="text-align:center; font-weight:bold;">12 JP</td>
-      <td>Komunikasi, Resiliensi</td>
+  </thead>
+  <tbody>
+    ${rekapAtpRows}
+    <tr style="background-color:#1a3a5c; color:#ffffff; font-weight:bold;">
+      <td colspan="2" style="text-align:right; color:#ffffff;">TOTAL ALOKASI ATP 1 TAHUN:</td>
+      <td style="text-align:center; color:#ffffff;">${plan.units.length} TP</td>
+      <td style="text-align:center; color:#ffffff;">${sem1SumJp} JP</td>
+      <td style="text-align:center; color:#ffffff;">${sem2SumJp} JP</td>
+      <td style="text-align:center; color:#ffffff;">${totalUnitsJp} JP</td>
     </tr>
   </tbody>
 </table>
@@ -608,113 +936,115 @@ ${ttd}
   }
 
   if (docType === "prota") {
-    const jpPerMingguNum = Math.max(1, parseInt(String(d.jpPerMinggu || "3").match(/\d+/)?.[0] || "3", 10) || 3);
-    const pekanGanjil = Number(d.rme?.summary?.pekanGanjil) || 20;
-    const pekanGenap = Number(d.rme?.summary?.pekanGenap) || 18;
-    const jpGanjilTotal = Number(d.rme?.summary?.jpGanjil) || pekanGanjil * jpPerMingguNum;
-    const jpGenapTotal = Number(d.rme?.summary?.jpGenap) || pekanGenap * jpPerMingguNum;
-    const totalPekanAll = pekanGanjil + pekanGenap;
-    const totalJpAll = jpGanjilTotal + jpGenapTotal;
-
-    const half = Math.max(1, Math.ceil(parsedElemenList.length / 2));
-    const sem1Elemen = parsedElemenList.slice(0, half);
-    const sem2Elemen = parsedElemenList.slice(half).length > 0 ? parsedElemenList.slice(half) : parsedElemenList.slice(-1);
-
-    const distributeJp = (total: number, count: number): number[] => {
-      const base = Math.floor(total / count);
-      const rem = total - base * count;
-      return Array.from({ length: count }, (_, i) => base + (i < rem ? 1 : 0));
-    };
-
-    const sem1Jp = distributeJp(jpGanjilTotal, sem1Elemen.length);
-    const sem2Jp = distributeJp(jpGenapTotal, sem2Elemen.length);
-
-    const menitPerJpRoster = inferMenitPerJp(d.level);
-    const formatProtaKet = (jpBab: number) => {
-      if (polaRoster && polaRoster.length > 0) {
-        const alloc = calculateMeetingsFromPattern(jpBab, polaRoster, hariRoster, menitPerJpRoster);
-        return `Tatap Muka Intrakurikuler (${alloc.jumlahPertemuan} Pertemuan — Pola ${polaRoster.join("+")} JP) &amp; Asesmen`;
-      }
-      return "Tatap Muka Intrakurikuler &amp; Asesmen Formatif/Sumatif";
-    };
-
-    const sem1Rows = sem1Elemen
+    const rmeMonthRows = [
+      ...plan.rme.ganjilMonths.map((m) => ({ sem: "1 (Ganjil)", ...m })),
+      ...plan.rme.genapMonths.map((m) => ({ sem: "2 (Genap)", ...m }))
+    ]
       .map(
-        (e, i) => `
-    <tr>
-      <td style="text-align:center;">1</td>
-      <td>TP.${d.singkatanMapel}.0${i + 1}.01</td>
-      <td><strong>Bab ${i + 1}: ${e.name}</strong> — ${e.desc}</td>
-      <td style="text-align:center; font-weight:bold;">${sem1Jp[i]} JP</td>
-      <td>${formatProtaKet(sem1Jp[i])}</td>
-    </tr>`
+        (m) => `
+      <tr>
+        <td style="text-align:center;">${m.sem}</td>
+        <td><strong>${m.month}</strong></td>
+        <td style="text-align:center;">${m.totalWeeks}</td>
+        <td style="text-align:center;">${m.nonEffective}</td>
+        <td style="text-align:center; font-weight:bold; color:#1a3a5c;">${m.effective}</td>
+        <td style="text-align:center; font-weight:bold;">${m.effective * plan.rme.jpPerMinggu} JP</td>
+        <td>${m.note || "-"}</td>
+      </tr>`
       )
       .join("");
 
-    const sem2Rows = sem2Elemen
-      .map(
-        (e, i) => `
+    const renderProtaRows = (list: CurriculumTpUnit[]) =>
+      list
+        .map(
+          (u) => `
     <tr>
-      <td style="text-align:center;">2</td>
-      <td>TP.${d.singkatanMapel}.0${sem1Elemen.length + i + 1}.01</td>
-      <td><strong>Bab ${sem1Elemen.length + i + 1}: ${e.name}</strong> — ${e.desc}</td>
-      <td style="text-align:center; font-weight:bold;">${sem2Jp[i]} JP</td>
-      <td>${formatProtaKet(sem2Jp[i])}</td>
+      <td style="text-align:center;">${u.semester}</td>
+      <td style="text-align:center; font-weight:bold;">${u.kodeTp}</td>
+      <td><strong>${u.elemenName}</strong></td>
+      <td><strong>${u.materiPokok}</strong> — ${u.tujuanPembelajaran}</td>
+      <td style="text-align:center; font-weight:bold;">${u.jp} JP</td>
+      <td>${u.alokasiWaktu}</td>
     </tr>`
-      )
-      .join("");
+        )
+        .join("");
 
     return `
 ${COMMON_CSS}
 ${kop}
 <div class="doc-title">PROGRAM TAHUNAN (PROTA)</div>
-<div class="doc-subtitle">Distribusi Alokasi Waktu Pembelajaran Intrakurikuler 1 Tahun Ajaran | Tahun Pelajaran ${d.year}</div>
+<div class="doc-subtitle">Distribusi Alokasi Waktu Pembelajaran Intrakurikuler 1 Tahun Ajaran (Selaras RME, TP &amp; ATP) | Tahun Pelajaran ${d.year}</div>
 
 <div class="section-title">A. IDENTITAS PROGRAM</div>
 <table class="adm-table">
   <tr><td style="width:25%; font-weight:bold; background-color:#f1f5f9;">Satuan Pendidikan</td><td>${d.school}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td><td>${d.subject} (${d.singkatanMapel})</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Fase / Kelas</td><td>${d.level}</td></tr>
-  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Alokasi Jam Mengajar</td><td>${totalJpAll} JP / Tahun (${d.jpPerMinggu})</td></tr>
+  <tr><td style="font-weight:bold; background-color:#f1f5f9;">Alokasi Jam Mengajar</td><td>${plan.rme.totalJp} JP / Tahun (${d.jpPerMinggu})</td></tr>
   ${rosterInfoRow}
 </table>
 
-<div class="section-title">B. MATRIKS ALOKASI WAKTU PROGRAM TAHUNAN</div>
+<div class="section-title">B. DISTRIBUSI MINGGU EFEKTIF — KALENDER PENDIDIKAN (RME)</div>
+<table class="adm-table" style="font-size:9.5pt;">
+  <thead>
+    <tr>
+      <th style="width:12%;">Semester</th>
+      <th style="width:14%;">Bulan</th>
+      <th style="width:10%;">Minggu</th>
+      <th style="width:10%;">Tdk Efektif</th>
+      <th style="width:10%;">Efektif</th>
+      <th style="width:10%;">Alokasi JP</th>
+      <th>Keterangan</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${rmeMonthRows}
+    <tr style="background-color:#f1f5f9; font-weight:bold;">
+      <td colspan="4" style="text-align:right;">Total Pekan &amp; JP Efektif Tahunan (Ganjil ${plan.rme.pekanGanjil} Pekan / ${plan.rme.jpGanjil} JP + Genap ${plan.rme.pekanGenap} Pekan / ${plan.rme.jpGenap} JP):</td>
+      <td style="text-align:center; color:#1a3a5c;">${plan.rme.totalPekan}</td>
+      <td style="text-align:center; color:#1a3a5c;">${plan.rme.totalJp} JP</td>
+      <td>100% Intrakurikuler</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="section-title">C. RENCANA PROGRAM TAHUNAN (SELARAS ATP &amp; TP)</div>
 <table class="adm-table">
   <thead>
     <tr>
       <th style="width:6%;">Sem</th>
-      <th style="width:14%;">Kode TP</th>
-      <th>Tujuan Pembelajaran & Ruang Lingkup Materi</th>
-      <th style="width:14%;">Alokasi JP</th>
-      <th style="width:22%;">Keterangan</th>
+      <th style="width:13%;">Kode TP</th>
+      <th style="width:15%;">Elemen CP</th>
+      <th>Tujuan Pembelajaran &amp; Materi Pokok</th>
+      <th style="width:10%;">Alokasi JP</th>
+      <th style="width:22%;">Rincian Pertemuan &amp; Keterangan</th>
     </tr>
   </thead>
   <tbody>
     <tr style="background-color:#eff6ff; font-weight:bold;">
-      <td colspan="5">SEMESTER 1 (GANJIL)</td>
+      <td colspan="6">SEMESTER 1 (GANJIL)</td>
     </tr>
-    ${sem1Rows}
+    ${renderProtaRows(plan.sem1Units)}
     <tr style="background-color:#f1f5f9; font-weight:bold;">
-      <td colspan="3" style="text-align:right;">Subtotal Alokasi Semester 1:</td>
-      <td style="text-align:center; color:#1a3a5c;">${jpGanjilTotal} JP</td>
-      <td>${pekanGanjil} Pekan Efektif</td>
+      <td colspan="4" style="text-align:right;">Subtotal Alokasi Semester 1:</td>
+      <td style="text-align:center; color:#1a3a5c;">${sem1SumJp} JP</td>
+      <td>${plan.rme.pekanGanjil} Pekan Efektif (${plan.sem1Units.reduce((a, u) => a + u.jumlahPertemuan, 0)} Pertemuan)</td>
     </tr>
 
     <tr style="background-color:#eff6ff; font-weight:bold;">
-      <td colspan="5">SEMESTER 2 (GENAP)</td>
+      <td colspan="6">SEMESTER 2 (GENAP)</td>
     </tr>
-    ${sem2Rows}
+    ${renderProtaRows(plan.sem2Units)}
     <tr style="background-color:#f1f5f9; font-weight:bold;">
-      <td colspan="3" style="text-align:right;">Subtotal Alokasi Semester 2:</td>
-      <td style="text-align:center; color:#1a3a5c;">${jpGenapTotal} JP</td>
-      <td>${pekanGenap} Pekan Efektif</td>
+      <td colspan="4" style="text-align:right;">Subtotal Alokasi Semester 2:</td>
+      <td style="text-align:center; color:#1a3a5c;">${sem2SumJp} JP</td>
+      <td>${plan.rme.pekanGenap} Pekan Efektif (${plan.sem2Units.reduce((a, u) => a + u.jumlahPertemuan, 0)} Pertemuan)</td>
     </tr>
 
     <tr style="background-color:#1a3a5c; color:#ffffff; font-weight:bold;">
-      <td colspan="3" style="text-align:right;">TOTAL ALOKASI WAKTU INTRAKURIKULER 1 TAHUN AJARAN:</td>
-      <td style="text-align:center; color:#ffffff;">${totalJpAll} JP</td>
-      <td>${totalPekanAll} Pekan Efektif</td>
+      <td colspan="4" style="text-align:right; color:#ffffff;">TOTAL ALOKASI WAKTU INTRAKURIKULER 1 TAHUN AJARAN:</td>
+      <td style="text-align:center; color:#ffffff;">${totalUnitsJp} JP</td>
+      <td style="color:#ffffff;">${plan.rme.totalPekan} Pekan Efektif (${plan.units.reduce((a, u) => a + u.jumlahPertemuan, 0)} Pertemuan)</td>
     </tr>
   </tbody>
 </table>
@@ -724,149 +1054,31 @@ ${ttd}
   }
 
   if (docType === "prosem") {
-    const jpPerMingguNum = Math.max(1, parseInt(String(d.jpPerMinggu || "3").match(/\d+/)?.[0] || "3", 10) || 3);
-    const pekanGanjil = Number(d.rme?.summary?.pekanGanjil) || 19;
-    const pekanGenap = Number(d.rme?.summary?.pekanGenap) || 17;
-    const jpGanjilTotal = Number(d.rme?.summary?.jpGanjil) || pekanGanjil * jpPerMingguNum;
-    const jpGenapTotal = Number(d.rme?.summary?.jpGenap) || pekanGenap * jpPerMingguNum;
-    const totalJpAll = jpGanjilTotal + jpGenapTotal;
+    const sem1Table = renderProsemSemesterTable({
+      semester: 1,
+      months: plan.rme.ganjilMonths,
+      units: plan.sem1Units,
+      jpPerMinggu: plan.rme.jpPerMinggu,
+      pekanEfektif: plan.rme.pekanGanjil,
+      totalJpSemester: plan.rme.jpGanjil,
+      title: "B. MATRIKS PROGRAM SEMESTER 1 (GANJIL: JULI – DESEMBER)"
+    });
 
-    const half = Math.max(1, Math.ceil(parsedElemenList.length / 2));
-    const sem1List = parsedElemenList.slice(0, half);
-    const sem2List = parsedElemenList.slice(half).length > 0 ? parsedElemenList.slice(half) : parsedElemenList.slice(-1);
-
-    const distributeJp = (total: number, count: number): number[] => {
-      const base = Math.floor(total / count);
-      const rem = total - base * count;
-      return Array.from({ length: count }, (_, i) => base + (i < rem ? 1 : 0));
-    };
-
-    const sem1JpList = distributeJp(jpGanjilTotal, sem1List.length);
-    const sem2JpList = distributeJp(jpGenapTotal, sem2List.length);
-
-    // Semester 1 has 26 calendar weeks: Juli(4), Agu(5), Sep(4), Okt(5), Nov(4), Des(4)
-    // Non-effective slots in Sem 1: idx 0,1 (Juli M1-M2 MPLS), idx 12 (Sep M4 STS), idx 22,23,24,25 (Des M1-M4 SAS/Rapor/Libur)
-    const sem1NonEffSet = new Set([0, 1, 12, 22, 23, 24, 25]);
-    const sem1ActiveSlots: number[] = [];
-    for (let w = 0; w < 26; w++) {
-      if (!sem1NonEffSet.has(w)) sem1ActiveSlots.push(w);
-    }
-
-    let sem1SlotCursor = 0;
-    const sem1RowsHtml = sem1List
-      .map((item, idx) => {
-        const babNum = idx + 1;
-        const jpBab = sem1JpList[idx];
-        const weeksNeeded = Math.max(1, Math.round(jpBab / jpPerMingguNum));
-        const activeForRow = new Set<number>();
-        for (let k = 0; k < weeksNeeded && sem1SlotCursor < sem1ActiveSlots.length; k++) {
-          activeForRow.add(sem1ActiveSlots[sem1SlotCursor++]);
-        }
-        // Pastikan bab terakhir menghabiskan sisa pekan efektif semester 1
-        if (idx === sem1List.length - 1) {
-          while (sem1SlotCursor < sem1ActiveSlots.length) {
-            activeForRow.add(sem1ActiveSlots[sem1SlotCursor++]);
-          }
-        }
-
-        const cells = Array.from({ length: 26 }, (_, wIdx) => {
-          if (idx === 0 && (wIdx === 0 || wIdx === 1)) {
-            return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">MPLS</td>`;
-          }
-          if (activeForRow.has(wIdx)) {
-            return `<td style="background-color:#d0e4f7; color:#0369a1; font-weight:bold; text-align:center;">${jpPerMingguNum}</td>`;
-          }
-          return `<td></td>`;
-        }).join("");
-
-        return `
-        <tr>
-          <td style="text-align:center;">${babNum}</td>
-          <td style="text-align:center; font-weight:bold;">TP.${d.singkatanMapel}.1.${babNum}</td>
-          <td style="text-align:left;"><strong>Bab ${babNum}: ${item.name}</strong> — ${item.desc}</td>
-          <td style="text-align:center; font-weight:bold;">${jpBab}</td>
-          ${cells}
-        </tr>`;
-      })
-      .join("");
-
-    const stsGanjilCells = Array.from({ length: 26 }, (_, wIdx) =>
-      wIdx === 12
-        ? `<td style="background-color:#fff3cd; color:#856404; font-weight:bold; text-align:center;">STS</td>`
-        : `<td></td>`
-    ).join("");
-
-    const sasGanjilCells = Array.from({ length: 26 }, (_, wIdx) => {
-      if (wIdx === 22) return `<td style="background-color:#d4edda; color:#155724; font-weight:bold; text-align:center;">SAS</td>`;
-      if (wIdx === 23) return `<td style="background-color:#d4edda; color:#155724; font-weight:bold; text-align:center;">RAP</td>`;
-      if (wIdx === 24 || wIdx === 25) return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">LIB</td>`;
-      return `<td></td>`;
-    }).join("");
-
-    // Semester 2 has 26 calendar weeks: Jan(4), Feb(4), Mar(5), Apr(4), Mei(5), Jun(4)
-    // Non-effective slots in Sem 2: idx 5 (Feb M2 Ramadhan), idx 8 (Mar M1 STS Genap), idx 9,10 (Mar M2-M3 Idul Fitri), idx 15 (Apr M3 US), idx 21 (Mei M5 SAT), idx 23,24,25 (Jun M2-M4 Rapor & Libur)
-    const sem2NonEffSet = new Set([5, 8, 9, 10, 15, 21, 23, 24, 25]);
-    const sem2ActiveSlots: number[] = [];
-    for (let w = 0; w < 26; w++) {
-      if (!sem2NonEffSet.has(w)) sem2ActiveSlots.push(w);
-    }
-
-    let sem2SlotCursor = 0;
-    const sem2RowsHtml = sem2List
-      .map((item, idx) => {
-        const babNum = sem1List.length + idx + 1;
-        const jpBab = sem2JpList[idx];
-        const weeksNeeded = Math.max(1, Math.round(jpBab / jpPerMingguNum));
-        const activeForRow = new Set<number>();
-        for (let k = 0; k < weeksNeeded && sem2SlotCursor < sem2ActiveSlots.length; k++) {
-          activeForRow.add(sem2ActiveSlots[sem2SlotCursor++]);
-        }
-        if (idx === sem2List.length - 1) {
-          while (sem2SlotCursor < sem2ActiveSlots.length) {
-            activeForRow.add(sem2ActiveSlots[sem2SlotCursor++]);
-          }
-        }
-
-        const cells = Array.from({ length: 26 }, (_, wIdx) => {
-          if (idx === 0 && wIdx === 5) {
-            return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">RMD</td>`;
-          }
-          if (activeForRow.has(wIdx)) {
-            return `<td style="background-color:#d0e4f7; color:#0369a1; font-weight:bold; text-align:center;">${jpPerMingguNum}</td>`;
-          }
-          return `<td></td>`;
-        }).join("");
-
-        return `
-        <tr>
-          <td style="text-align:center;">${idx + 1}</td>
-          <td style="text-align:center; font-weight:bold;">TP.${d.singkatanMapel}.2.${idx + 1}</td>
-          <td style="text-align:left;"><strong>Bab ${babNum}: ${item.name}</strong> — ${item.desc}</td>
-          <td style="text-align:center; font-weight:bold;">${jpBab}</td>
-          ${cells}
-        </tr>`;
-      })
-      .join("");
-
-    const stsGenapCells = Array.from({ length: 26 }, (_, wIdx) => {
-      if (wIdx === 8) return `<td style="background-color:#fff3cd; color:#856404; font-weight:bold; text-align:center;">STS</td>`;
-      if (wIdx === 9 || wIdx === 10) return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">IDF</td>`;
-      if (wIdx === 15) return `<td style="background-color:#fff3cd; color:#856404; font-weight:bold; text-align:center;">US</td>`;
-      return `<td></td>`;
-    }).join("");
-
-    const satGenapCells = Array.from({ length: 26 }, (_, wIdx) => {
-      if (wIdx === 21) return `<td style="background-color:#d4edda; color:#155724; font-weight:bold; text-align:center;">SAT</td>`;
-      if (wIdx === 23) return `<td style="background-color:#d4edda; color:#155724; font-weight:bold; text-align:center;">RAP</td>`;
-      if (wIdx === 24 || wIdx === 25) return `<td style="background-color:#ffd6d6; color:#721c24; font-weight:bold; text-align:center;">LIB</td>`;
-      return `<td></td>`;
-    }).join("");
+    const sem2Table = renderProsemSemesterTable({
+      semester: 2,
+      months: plan.rme.genapMonths,
+      units: plan.sem2Units,
+      jpPerMinggu: plan.rme.jpPerMinggu,
+      pekanEfektif: plan.rme.pekanGenap,
+      totalJpSemester: plan.rme.jpGenap,
+      title: "C. MATRIKS PROGRAM SEMESTER 2 (GENAP: JANUARI – JUNI)"
+    });
 
     return `
 ${COMMON_CSS}
 ${kop}
 <div class="doc-title">PROGRAM SEMESTER (PROSEM) — SEMESTER 1 (GANJIL) &amp; SEMESTER 2 (GENAP)</div>
-<div class="doc-subtitle">Matriks Distribusi Alokasi Jam Pembelajaran Per Pekan (2 Semester Lengkap) | Tahun Pelajaran ${d.year}</div>
+<div class="doc-subtitle">Matriks Distribusi Alokasi Jam Pembelajaran Per Pekan (Selaras RME, ATP &amp; PROTA) | Tahun Pelajaran ${d.year}</div>
 
 <div class="section-title">A. IDENTITAS PROGRAM SEMESTER</div>
 <table class="adm-table">
@@ -886,121 +1098,48 @@ ${kop}
     <td style="font-weight:bold; background-color:#f1f5f9;">Beban Tatap Muka</td>
     <td>${d.jpPerMinggu}${rosterRingkasan ? `<br/><span style="font-size:8.5pt; color:#475569;">${rosterRingkasan}</span>` : ""}</td>
     <td style="font-weight:bold; background-color:#f1f5f9;">Total Alokasi 2 Semester</td>
-    <td><strong>${totalJpAll} JP / Tahun</strong> (Sem 1: ${jpGanjilTotal} JP / ${pekanGanjil} Pekan &bull; Sem 2: ${jpGenapTotal} JP / ${pekanGenap} Pekan)</td>
+    <td><strong>${totalUnitsJp} JP / Tahun</strong> (Sem 1: ${sem1SumJp} JP / ${plan.rme.pekanGanjil} Pekan &bull; Sem 2: ${sem2SumJp} JP / ${plan.rme.pekanGenap} Pekan)</td>
   </tr>
 </table>
 
 <div style="margin-bottom:12px; font-size:9.5pt; display:flex; gap:12px; flex-wrap:wrap;">
-  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#d0e4f7; color:#0369a1; font-weight:bold;">Biru: Jam Belajar Aktif (${jpPerMingguNum} JP/Pekan)</span>
+  <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#d0e4f7; color:#0369a1; font-weight:bold;">Biru: Jam Belajar Aktif (${plan.rme.jpPerMinggu} JP/Pekan)</span>
   <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#fff3cd; color:#856404; font-weight:bold;">Kuning: STS / ASTS / US</span>
   <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#d4edda; color:#155724; font-weight:bold;">Hijau: SAS / SAT &amp; Rapor</span>
   <span style="display:inline-block; padding:3px 8px; border-radius:4px; background-color:#ffd6d6; color:#721c24; font-weight:bold;">Merah: MPLS / Ramadhan / Idul Fitri / Libur Semester</span>
 </div>
 
-<div class="section-title">B. MATRIKS PROGRAM SEMESTER 1 (GANJIL: JULI – DESEMBER)</div>
-<div style="overflow-x:auto;">
-<table class="adm-table" style="font-size:8.5pt; text-align:center;">
-  <thead>
-    <tr>
-      <th rowspan="2" style="width:3.5%; background-color:#1a3a5c; color:#ffffff;">No</th>
-      <th rowspan="2" style="width:10%; background-color:#1a3a5c; color:#ffffff;">Kode TP</th>
-      <th rowspan="2" style="width:26%; text-align:left; background-color:#1a3a5c; color:#ffffff;">Tujuan Pembelajaran &amp; Pokok Bahasan Semester 1</th>
-      <th rowspan="2" style="width:5%; background-color:#1a3a5c; color:#ffffff;">JP</th>
-      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Juli</th>
-      <th colspan="5" style="background-color:#1a3a5c; color:#ffffff;">Agustus</th>
-      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">September</th>
-      <th colspan="5" style="background-color:#1a3a5c; color:#ffffff;">Oktober</th>
-      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">November</th>
-      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Desember</th>
-    </tr>
-    <tr>
-      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
-      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th><th style="background-color:#1a3a5c; color:#ffffff;">5</th>
-      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
-      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th><th style="background-color:#1a3a5c; color:#ffffff;">5</th>
-      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
-      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
-    </tr>
-  </thead>
-  <tbody>
-    ${sem1RowsHtml}
-    <tr style="background-color:#fff3cd; font-weight:bold;">
-      <td colspan="3" style="text-align:left;">Asesmen Sumatif Tengah Semester (STS / ASTS) Ganjil</td>
-      <td style="text-align:center;">-</td>
-      ${stsGanjilCells}
-    </tr>
-    <tr style="background-color:#d4edda; font-weight:bold;">
-      <td colspan="3" style="text-align:left;">Sumatif Akhir Semester (SAS / ASAS) Ganjil, Pengolahan Rapor &amp; Libur Semester 1</td>
-      <td style="text-align:center;">-</td>
-      ${sasGanjilCells}
-    </tr>
-    <tr style="background-color:#f1f5f9; font-weight:bold;">
-      <td colspan="3" style="text-align:right;">TOTAL ALOKASI WAKTU SEMESTER 1 (GANJIL):</td>
-      <td style="text-align:center; color:#1a3a5c;">${jpGanjilTotal} JP</td>
-      <td colspan="26" style="text-align:left;">${pekanGanjil} Pekan Efektif &times; ${jpPerMingguNum} JP/Minggu = ${jpGanjilTotal} Jam Pelajaran (100% Intrakurikuler)</td>
-    </tr>
-  </tbody>
-</table>
-</div>
-
-<div class="section-title">C. MATRIKS PROGRAM SEMESTER 2 (GENAP: JANUARI – JUNI)</div>
-<div style="overflow-x:auto;">
-<table class="adm-table" style="font-size:8.5pt; text-align:center;">
-  <thead>
-    <tr>
-      <th rowspan="2" style="width:3.5%; background-color:#1a3a5c; color:#ffffff;">No</th>
-      <th rowspan="2" style="width:10%; background-color:#1a3a5c; color:#ffffff;">Kode TP</th>
-      <th rowspan="2" style="width:26%; text-align:left; background-color:#1a3a5c; color:#ffffff;">Tujuan Pembelajaran &amp; Pokok Bahasan Semester 2</th>
-      <th rowspan="2" style="width:5%; background-color:#1a3a5c; color:#ffffff;">JP</th>
-      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Januari</th>
-      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Februari</th>
-      <th colspan="5" style="background-color:#1a3a5c; color:#ffffff;">Maret</th>
-      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">April</th>
-      <th colspan="5" style="background-color:#1a3a5c; color:#ffffff;">Mei</th>
-      <th colspan="4" style="background-color:#1a3a5c; color:#ffffff;">Juni</th>
-    </tr>
-    <tr>
-      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
-      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
-      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th><th style="background-color:#1a3a5c; color:#ffffff;">5</th>
-      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
-      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th><th style="background-color:#1a3a5c; color:#ffffff;">5</th>
-      <th style="background-color:#1a3a5c; color:#ffffff;">1</th><th style="background-color:#1a3a5c; color:#ffffff;">2</th><th style="background-color:#1a3a5c; color:#ffffff;">3</th><th style="background-color:#1a3a5c; color:#ffffff;">4</th>
-    </tr>
-  </thead>
-  <tbody>
-    ${sem2RowsHtml}
-    <tr style="background-color:#fff3cd; font-weight:bold;">
-      <td colspan="3" style="text-align:left;">Sumatif Tengah Semester (STS / ASTS) Genap, Libur Idul Fitri &amp; Ujian Sekolah</td>
-      <td style="text-align:center;">-</td>
-      ${stsGenapCells}
-    </tr>
-    <tr style="background-color:#d4edda; font-weight:bold;">
-      <td colspan="3" style="text-align:left;">Sumatif Akhir Tahun (SAT / ASAT) Genap, Pembagian Rapor &amp; Libur Kenaikan Kelas</td>
-      <td style="text-align:center;">-</td>
-      ${satGenapCells}
-    </tr>
-    <tr style="background-color:#f1f5f9; font-weight:bold;">
-      <td colspan="3" style="text-align:right;">TOTAL ALOKASI WAKTU SEMESTER 2 (GENAP):</td>
-      <td style="text-align:center; color:#1a3a5c;">${jpGenapTotal} JP</td>
-      <td colspan="26" style="text-align:left;">${pekanGenap} Pekan Efektif &times; ${jpPerMingguNum} JP/Minggu = ${jpGenapTotal} Jam Pelajaran (100% Intrakurikuler)</td>
-    </tr>
-  </tbody>
-</table>
-</div>
+${sem1Table}
+${sem2Table}
 
 ${ttd}
 `;
   }
 
   if (docType === "kktp") {
+    const kktpRows = plan.units
+      .map(
+        (u) => `
+      <tr>
+        <td style="text-align:center;">${u.index}</td>
+        <td style="text-align:center; font-weight:bold;">${u.kodeTp}</td>
+        <td><strong>${u.materiPokok}</strong><br/>${u.tujuanPembelajaran}</td>
+        <td>Mampu menganalisis konsep ${u.materiPokok}, memecahkan kasus kontekstual, dan memaparkan hasil melalui Public Speaking.</td>
+        <td style="font-size:8.5pt;">Belum mampu mengidentifikasi konsep dasar ${u.materiPokok}</td>
+        <td style="font-size:8.5pt;">Mampu menjelaskan konsep dasar ${u.materiPokok} dengan bimbingan minimal</td>
+        <td style="font-size:8.5pt;">Mampu menganalisis dan menerapkan ${u.materiPokok} secara runtut dan tepat</td>
+        <td style="font-size:8.5pt;">Mampu mengevaluasi kasus kompleks ${u.materiPokok} serta menyajikan solusi orisinal dan persuasif</td>
+      </tr>`
+      )
+      .join("");
+
     return `
 ${COMMON_CSS}
 ${kop}
 <div class="doc-title">KRITERIA KETERCAPAIAN TUJUAN PEMBELAJARAN (KKTP)</div>
-<div class="doc-subtitle">Standar Ketuntasan & Rubrik Penilaian Berjenjang | Tahun Pelajaran ${d.year}</div>
+<div class="doc-subtitle">Standar Ketuntasan &amp; Rubrik Penilaian Berjenjang (Selaras TP &amp; ATP) | Tahun Pelajaran ${d.year}</div>
 
-<div class="section-title">A. IDENTITAS PROGRAM & DASAR HUKUM</div>
+<div class="section-title">A. IDENTITAS PROGRAM &amp; DASAR HUKUM</div>
 <table class="adm-table">
   <tr><td style="width:25%; font-weight:bold; background-color:#f1f5f9;">Satuan Pendidikan</td><td>${d.school}</td></tr>
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Mata Pelajaran</td><td>${d.subject} (${d.singkatanMapel})</td></tr>
@@ -1008,7 +1147,7 @@ ${kop}
   <tr><td style="font-weight:bold; background-color:#f1f5f9;">Dasar Hukum Standar</td><td>Permendikbudristek No. 21 Tahun 2022 tentang Standar Penilaian Pendidikan</td></tr>
 </table>
 
-<div class="section-title">B. PENETAPAN INTERVAL PREDIKAT & TINDAK LANJUT</div>
+<div class="section-title">B. PENETAPAN INTERVAL PREDIKAT &amp; TINDAK LANJUT</div>
 <table class="adm-table">
   <thead>
     <tr>
@@ -1046,51 +1185,22 @@ ${kop}
   </tbody>
 </table>
 
-<div class="section-title">C. RUBRIK KKTP PER TUJUAN PEMBELAJARAN</div>
+<div class="section-title">C. RUBRIK KKTP PER TUJUAN PEMBELAJARAN (${plan.units.length} TP SELARAS ATP)</div>
 <table class="adm-table">
   <thead>
     <tr>
       <th style="width:5%;">No</th>
       <th style="width:12%;">Kode TP</th>
       <th style="width:24%;">Tujuan Pembelajaran</th>
-      <th style="width:20%;">Indikator Ketercapaian (IKTP)</th>
+      <th style="width:19%;">Indikator Ketercapaian (IKTP)</th>
       <th style="width:10%; text-align:center;">Perlu Bimbingan</th>
       <th style="width:10%; text-align:center;">Cukup (KKTP)</th>
       <th style="width:10%; text-align:center;">Baik</th>
-      <th style="width:9%; text-align:center;">Mahir</th>
+      <th style="width:10%; text-align:center;">Mahir</th>
     </tr>
   </thead>
   <tbody>
-    <tr>
-      <td style="text-align:center;">1</td>
-      <td>TP.01.01</td>
-      <td>Menganalisis konsep esensial dan fenomena kontekstual materi ${d.subject}.</td>
-      <td>Mampu menguraikan fakta, konsep, dan relasi logis dengan tepat.</td>
-      <td style="font-size:8.5pt;">Belum mampu mengidentifikasi fakta dasar</td>
-      <td style="font-size:8.5pt;">Mampu mengidentifikasi fakta namun analitis terbatas</td>
-      <td style="font-size:8.5pt;">Mampu menganalisis dengan benar dan runtut</td>
-      <td style="font-size:8.5pt;">Mampu menganalisis mendalam dan membuat kesimpulan orisinal</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">2</td>
-      <td>TP.01.02</td>
-      <td>Memecahkan studi kasus kontekstual menggunakan metode analitis terstruktur.</td>
-      <td>Mampu merumuskan alternatif solusi berbasis data valid.</td>
-      <td style="font-size:8.5pt;">Tidak mampu menawarkan solusi terarah</td>
-      <td style="font-size:8.5pt;">Solusi cukup tepat tetapi kurang didukung bukti data</td>
-      <td style="font-size:8.5pt;">Solusi tepat dan sistematis sesuai prinsip materi</td>
-      <td style="font-size:8.5pt;">Solusi sangat komprehensif, inovatif, dan aplikatif</td>
-    </tr>
-    <tr>
-      <td style="text-align:center;">3</td>
-      <td>TP.02.01</td>
-      <td>Mengomunikasikan hasil penyelidikan dalam bentuk laporan dan presentasi.</td>
-      <td>Menyajikan data visual dan memaparkan argumentasi secara persuasif.</td>
-      <td style="font-size:8.5pt;">Presentasi terbata dan data tidak lengkap</td>
-      <td style="font-size:8.5pt;">Data cukup lengkap namun penyampaian kurang percaya diri</td>
-      <td style="font-size:8.5pt;">Penyajian menarik, data runtut dan komunikatif</td>
-      <td style="font-size:8.5pt;">Penyajian sangat memukau, interaktif, dan argumentatif</td>
-    </tr>
+    ${kktpRows}
   </tbody>
 </table>
 

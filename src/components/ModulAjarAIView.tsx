@@ -31,7 +31,15 @@ import {
   PerangkatAjarSyncData, 
   PerangkatBabItem 
 } from "../utils/perangkatSyncHelper";
-import { deriveRosterFromJadwal } from "../utils/rosterHelper";
+import {
+  calculateMeetingsFromPattern,
+  deriveRosterFromJadwal,
+  distributeJpAcrossMeetings,
+  inferMenitPerJp,
+  MAX_MEETINGS_PER_BAB,
+  parseTotalJpFromWaktu,
+  recalculateAllocationForMeetings
+} from "../utils/rosterHelper";
 import { getActiveUserId } from "../lib/firebase";
 import { buildCompleteModulAjarHtml } from "../utils/athirahModulBuilder";
 import { sanitizeHtml } from "../utils/sanitizeHtml";
@@ -65,7 +73,7 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
     jenjang: "SMP",
     fase: "Fase D (Kelas 7-9)",
     kelas: availableClasses[0] || "VII",
-    waktu: "4 x 45 JP",
+    waktu: "4 JP (2 Pertemuan × 2 JP @ 40 Menit)",
     mataPelajaran: availableMapels[0] || "Informatika",
     topik: "Bab 1: Berpikir Komputasional dan Algoritma Dasar",
     jumlahPertemuan: "2",
@@ -183,16 +191,33 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
       const nextMapel = data.mataPelajaran || prev.mataPelajaran;
       const nextKelas = data.kelas || prev.kelas;
       const derivedJadwalRoster = deriveRosterFromJadwal(jadwalList, nextMapel, nextKelas || data.fase || prev.fase);
+      const resolvedJumlahPertemuan =
+        useManual && data.activeJumlahPertemuan
+          ? data.activeJumlahPertemuan
+          : useActiveRefinements && data.activeJumlahPertemuan
+          ? data.activeJumlahPertemuan
+          : activeBab?.jumlahPertemuan || prev.jumlahPertemuan;
+      const resolvedMeetingCount = Math.max(1, parseInt(String(resolvedJumlahPertemuan || "2"), 10) || 2);
+      const rawCandidatePola =
+        useManual
+          ? data.polaJpPerPertemuan
+          : useActiveRefinements && data.activeWaktu
+          ? data.polaJpPerPertemuan
+          : activeBab?.polaJpPerPertemuan;
       const nextPola =
-        (useActiveRefinements && data.polaJpPerPertemuan) ||
-        activeBab?.polaJpPerPertemuan ||
-        data.polaJpPerPertemuan ||
-        (derivedJadwalRoster.isActive ? derivedJadwalRoster.polaJpPerPertemuan : undefined);
+        Array.isArray(rawCandidatePola) && rawCandidatePola.length === resolvedMeetingCount
+          ? rawCandidatePola
+          : undefined;
+      const rawCandidateHari =
+        useManual
+          ? data.hariPertemuanList
+          : useActiveRefinements && data.activeWaktu
+          ? data.hariPertemuanList
+          : activeBab?.hariPertemuanList;
       const nextHari =
-        (useActiveRefinements && data.hariPertemuanList) ||
-        activeBab?.hariPertemuanList ||
-        data.hariPertemuanList ||
-        (derivedJadwalRoster.isActive ? derivedJadwalRoster.hariPertemuanList : undefined);
+        Array.isArray(rawCandidateHari) && rawCandidateHari.length === resolvedMeetingCount
+          ? rawCandidateHari
+          : undefined;
       const nextRosterRingkasan =
         data.rosterRingkasan ||
         (derivedJadwalRoster.isActive ? derivedJadwalRoster.ringkasanSingkat : undefined);
@@ -286,7 +311,25 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
       return;
     }
     if (daftarBab.length === 0 && !form.topik) return;
-    syncModulStateToPerangkat(form, daftarBab, selectedBabId, isManualBabInput, "modul_ajar");
+    const synced = syncModulStateToPerangkat(form, daftarBab, selectedBabId, isManualBabInput, "modul_ajar");
+    if (!isManualBabInput && synced?.daftarBab?.length > 0) {
+      setDaftarBab((prev) => {
+        const prevBab = prev.find((b) => b.id === selectedBabId);
+        const nextBab = synced.daftarBab.find((b) => b.id === selectedBabId);
+        if (
+          prevBab &&
+          nextBab &&
+          prevBab.alokasiWaktu === nextBab.alokasiWaktu &&
+          prevBab.jumlahPertemuan === nextBab.jumlahPertemuan &&
+          prevBab.judulBab === nextBab.judulBab &&
+          prevBab.tujuanPembelajaran === nextBab.tujuanPembelajaran &&
+          (prevBab.polaJpPerPertemuan || []).join(",") === (nextBab.polaJpPerPertemuan || []).join(",")
+        ) {
+          return prev;
+        }
+        return synced.daftarBab;
+      });
+    }
   }, [
     form.mataPelajaran,
     form.kelas,
@@ -299,6 +342,7 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
     form.waktu,
     form.jumlahPertemuan,
     form.jpPerPertemuan,
+    form.polaJpPerPertemuan?.join(","),
     form.model,
     form.programKhas,
     form.formatOutput,
@@ -325,6 +369,16 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
     if (bab) {
       setIsManualBabInput(false);
       const derivedJadwalRoster = deriveRosterFromJadwal(jadwalList, form.mataPelajaran, form.kelas || form.fase);
+      const babMeetings = Math.max(1, parseInt(String(bab.jumlahPertemuan || form.jumlahPertemuan || "2"), 10) || 2);
+      const babPolaValid =
+        Array.isArray(bab.polaJpPerPertemuan) && bab.polaJpPerPertemuan.length === babMeetings
+          ? bab.polaJpPerPertemuan
+          : undefined;
+      const babHariValid =
+        Array.isArray(bab.hariPertemuanList) && bab.hariPertemuanList.length === babMeetings
+          ? bab.hariPertemuanList
+          : undefined;
+
       const nextForm: ModulFormState = {
         ...form,
         semester: bab.semester === "2" || bab.semester === "Genap" ? "Genap" : "Ganjil",
@@ -333,8 +387,8 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
         waktu: bab.alokasiWaktu || form.waktu,
         jumlahPertemuan: bab.jumlahPertemuan || form.jumlahPertemuan,
         jpPerPertemuan: bab.jpPerPertemuan || form.jpPerPertemuan,
-        polaJpPerPertemuan: bab.polaJpPerPertemuan || syncData?.polaJpPerPertemuan || (derivedJadwalRoster.isActive ? derivedJadwalRoster.polaJpPerPertemuan : undefined),
-        hariPertemuanList: bab.hariPertemuanList || syncData?.hariPertemuanList || (derivedJadwalRoster.isActive ? derivedJadwalRoster.hariPertemuanList : undefined),
+        polaJpPerPertemuan: babPolaValid,
+        hariPertemuanList: babHariValid,
         rosterRingkasan: syncData?.rosterRingkasan || (derivedJadwalRoster.isActive ? derivedJadwalRoster.ringkasanSingkat : undefined)
       };
       setForm(nextForm);
@@ -364,9 +418,108 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
     }
   };
 
+  const getActiveWeeklyRosterCycle = (mapel: string, kelasOrFase: string) => {
+    const derived = deriveRosterFromJadwal(jadwalList, mapel, kelasOrFase);
+    if (derived.isActive) {
+      return {
+        pola: derived.polaJpPerPertemuan,
+        hari: derived.hariPertemuanList
+      };
+    }
+    if (Array.isArray(syncData?.weeklyPolaRoster) && syncData.weeklyPolaRoster.length > 0) {
+      return {
+        pola: syncData.weeklyPolaRoster,
+        hari: syncData.weeklyHariRoster
+      };
+    }
+    if (syncData?.rosterRingkasan && Array.isArray(syncData.polaJpPerPertemuan) && syncData.polaJpPerPertemuan.length > 0) {
+      const cycleLen =
+        syncData.pertemuanPerMinggu && syncData.pertemuanPerMinggu > 0
+          ? Math.min(syncData.pertemuanPerMinggu, syncData.polaJpPerPertemuan.length)
+          : syncData.polaJpPerPertemuan.length;
+      return {
+        pola: syncData.polaJpPerPertemuan.slice(0, cycleLen),
+        hari: Array.isArray(syncData.hariPertemuanList)
+          ? syncData.hariPertemuanList.slice(0, cycleLen)
+          : undefined
+      };
+    }
+    return { pola: undefined, hari: undefined };
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { id, value } = e.target;
+
+    if (id === "jumlahPertemuan") {
+      const targetN = Math.min(MAX_MEETINGS_PER_BAB, Math.max(1, parseInt(value, 10) || 1));
+      setForm((prev) => {
+        const { pola, hari } = getActiveWeeklyRosterCycle(prev.mataPelajaran, prev.kelas || prev.fase);
+        const menitPerJp = inferMenitPerJp(`${prev.jenjang} ${prev.fase}`);
+        const fallbackJp = prev.jpPerPertemuan && prev.jpPerPertemuan > 0 ? prev.jpPerPertemuan : 2;
+        const nextAlloc = recalculateAllocationForMeetings(targetN, {
+          polaRoster: pola,
+          hariRoster: hari,
+          fallbackJpPerPertemuan: fallbackJp,
+          menitPerJp
+        });
+        const isNonUniform = nextAlloc.polaBab.some((v) => v !== nextAlloc.polaBab[0]);
+        return {
+          ...prev,
+          jumlahPertemuan: String(nextAlloc.jumlahPertemuan),
+          waktu: nextAlloc.alokasiWaktu,
+          jpPerPertemuan: nextAlloc.jpPertemuanUtama,
+          polaJpPerPertemuan: pola || isNonUniform ? nextAlloc.polaBab : undefined,
+          hariPertemuanList: nextAlloc.hariBab.length > 0 ? nextAlloc.hariBab : undefined
+        };
+      });
+      return;
+    }
+
+    if (id === "waktu") {
+      setForm((prev) => {
+        const parsedJp = parseTotalJpFromWaktu(value);
+        if (!parsedJp) {
+          return { ...prev, waktu: value };
+        }
+        const { pola, hari } = getActiveWeeklyRosterCycle(prev.mataPelajaran, prev.kelas || prev.fase);
+        const menitPerJp = inferMenitPerJp(`${prev.jenjang} ${prev.fase}`);
+        const fallbackJp = prev.jpPerPertemuan && prev.jpPerPertemuan > 0 ? prev.jpPerPertemuan : 2;
+        const nextAlloc = calculateMeetingsFromPattern(parsedJp, pola, hari, menitPerJp, fallbackJp);
+        const isNonUniform = nextAlloc.polaBab.some((v) => v !== nextAlloc.polaBab[0]);
+        return {
+          ...prev,
+          waktu: value,
+          jumlahPertemuan: String(nextAlloc.jumlahPertemuan),
+          jpPerPertemuan: nextAlloc.jpPertemuanUtama,
+          polaJpPerPertemuan: pola || isNonUniform ? nextAlloc.polaBab : undefined,
+          hariPertemuanList: nextAlloc.hariBab.length > 0 ? nextAlloc.hariBab : undefined
+        };
+      });
+      return;
+    }
+
     setForm((prev) => ({ ...prev, [id]: value }));
+  };
+
+  // Normalisasi teks Alokasi Waktu Bab saat keluar fokus agar tidak menyisakan teks "(N Pertemuan)" lama yang bertentangan
+  const handleWaktuBlur = () => {
+    setForm((prev) => {
+      const parsedJp = parseTotalJpFromWaktu(prev.waktu);
+      if (!parsedJp) return prev;
+      const { pola, hari } = getActiveWeeklyRosterCycle(prev.mataPelajaran, prev.kelas || prev.fase);
+      const menitPerJp = inferMenitPerJp(`${prev.jenjang} ${prev.fase}`);
+      const fallbackJp = prev.jpPerPertemuan && prev.jpPerPertemuan > 0 ? prev.jpPerPertemuan : 2;
+      const nextAlloc = calculateMeetingsFromPattern(parsedJp, pola, hari, menitPerJp, fallbackJp);
+      const isNonUniform = nextAlloc.polaBab.some((v) => v !== nextAlloc.polaBab[0]);
+      return {
+        ...prev,
+        waktu: nextAlloc.alokasiWaktu,
+        jumlahPertemuan: String(nextAlloc.jumlahPertemuan),
+        jpPerPertemuan: nextAlloc.jpPertemuanUtama,
+        polaJpPerPertemuan: pola || isNonUniform ? nextAlloc.polaBab : undefined,
+        hariPertemuanList: nextAlloc.hariBab.length > 0 ? nextAlloc.hariBab : undefined
+      };
+    });
   };
 
   const cleanHtmlContent = (rawHtml: string): string => {
@@ -1243,7 +1396,9 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                       >
                         {daftarBab.map((bab) => (
                           <option key={bab.id} value={bab.id}>
-                            {bab.judulBab} — {bab.jumlahPertemuan} Pertemuan ({bab.alokasiWaktu})
+                            {/pertemuan/i.test(bab.alokasiWaktu || "")
+                              ? `${bab.judulBab} — ${bab.alokasiWaktu}`
+                              : `${bab.judulBab} — ${bab.jumlahPertemuan} Pertemuan (${bab.alokasiWaktu})`}
                           </option>
                         ))}
                         <option value="custom">✏️ Masukkan Judul Bab Lain Secara Manual...</option>
@@ -1288,7 +1443,8 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                     id="waktu"
                     value={form.waktu}
                     onChange={handleChange}
-                    placeholder="4 x 45 JP"
+                    onBlur={handleWaktuBlur}
+                    placeholder="12 JP (4 Pertemuan × 3 JP @ 40 Menit)"
                     className="w-full px-3 py-2 text-xs border rounded-lg bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-white/10 outline-none"
                   />
                 </div>
@@ -1300,25 +1456,41 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                     onChange={handleChange}
                     className="w-full px-3 py-2 text-xs font-bold border rounded-lg bg-white dark:bg-slate-950 border-slate-300 dark:border-white/10 outline-none"
                   >
-                    <option value="1">1 Pertemuan</option>
-                    <option value="2">2 Pertemuan</option>
-                    <option value="3">3 Pertemuan</option>
-                    <option value="4">4 Pertemuan</option>
-                    <option value="5">5 Pertemuan</option>
-                    <option value="6">6 Pertemuan</option>
-                    <option value="7">7 Pertemuan</option>
-                    <option value="8">8 Pertemuan</option>
-                    <option value="9">9 Pertemuan</option>
-                    <option value="10">10 Pertemuan</option>
-                    <option value="11">11 Pertemuan</option>
-                    <option value="12">12 Pertemuan</option>
-                    <option value="13">13 Pertemuan</option>
-                    <option value="14">14 Pertemuan</option>
-                    <option value="15">15 Pertemuan</option>
-                    <option value="16">16 Pertemuan</option>
+                    {Array.from(
+                      { length: Math.max(16, Math.min(MAX_MEETINGS_PER_BAB, parseInt(String(form.jumlahPertemuan || "16"), 10) || 16)) },
+                      (_, i) => i + 1
+                    ).map((n) => (
+                      <option key={n} value={String(n)}>
+                        {n} Pertemuan
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
+              {(() => {
+                const parsedJp = parseTotalJpFromWaktu(form.waktu);
+                const mCount = Math.max(1, parseInt(String(form.jumlahPertemuan || "1"), 10) || 1);
+                const validPola =
+                  Array.isArray(form.polaJpPerPertemuan) &&
+                  form.polaJpPerPertemuan.length === mCount &&
+                  (!parsedJp || form.polaJpPerPertemuan.reduce((a, b) => a + b, 0) === parsedJp)
+                    ? form.polaJpPerPertemuan
+                    : undefined;
+                const displayJp = parsedJp || (validPola ? validPola.reduce((a, b) => a + b, 0) : (form.jpPerPertemuan || 2) * mCount);
+                const effectivePola = validPola || distributeJpAcrossMeetings(displayJp, mCount);
+                const isUniformPola = effectivePola.every((v) => v === effectivePola[0]);
+                const polaDetail = isUniformPola
+                  ? `${effectivePola[0]} JP/Pertemuan`
+                  : `Pola ${effectivePola.length <= 8 ? effectivePola.join("+") : `${effectivePola.slice(0, 4).join("+")}+…`} JP`;
+                return (
+                  <div className="px-2.5 py-1.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/50 text-[10.5px] text-emerald-800 dark:text-emerald-300 font-medium flex items-center justify-between gap-2">
+                    <span>
+                      Selaras: <strong>{displayJp} JP</strong> = <strong>{mCount} Pertemuan</strong> ({polaDetail})
+                    </span>
+                    <span className="text-[9.5px] font-mono opacity-80">Auto-Sync</span>
+                  </div>
+                );
+              })()}
               {form.rosterRingkasan && (
                 <div className="px-2.5 py-1.5 rounded-lg bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/80 dark:border-teal-800/50 text-[10.5px] text-[#0d7480] dark:text-teal-300 font-medium">
                   Roster Aktif: <strong>{form.rosterRingkasan}</strong> &mdash; durasi tiap pertemuan otomatis mengikuti pola sesi tersebut.
@@ -1440,7 +1612,9 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-slate-200 dark:border-white/5">
                   <span className="text-slate-500 font-mono text-[10px]">FASE / ALOKASI</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-200 text-right">{form.fase} / {form.waktu} ({form.jumlahPertemuan} Pertemuan)</span>
+                  <span className="font-bold text-slate-800 dark:text-slate-200 text-right">
+                    {form.fase} / {/pertemuan/i.test(form.waktu || "") ? form.waktu : `${form.waktu} (${form.jumlahPertemuan} Pertemuan)`}
+                  </span>
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-slate-200 dark:border-white/5">
                   <span className="text-slate-500 font-mono text-[10px]">MODEL / PROGRAM KHAS</span>

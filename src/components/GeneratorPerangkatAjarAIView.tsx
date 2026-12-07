@@ -21,11 +21,18 @@ import {
   Trash2,
   Clock,
   ArrowRightLeft,
-  Wand2
+  Wand2,
+  AlertTriangle
 } from "lucide-react";
 import { Pengaturan, RmeMonthItem, AgendaSekolahItem, Siswa, Mapel, Jadwal, RosterSlot } from "../types";
 import { notifySimpanSuccess, notifySimpanError, notifyUnduhSuccess } from "../lib/swal";
 import { buildKurikulumMerdekaDocument } from "../utils/kurikulumMerdekaBuilder";
+import {
+  evaluatePerangkatCacheStaleness,
+  extractUpstreamReference,
+  parseCpElemen,
+  type PerangkatDocGenerationMeta
+} from "../utils/perangkatCurriculumHelper";
 import { savePerangkatSyncData, extractSyncDataFromPerangkat } from "../utils/perangkatSyncHelper";
 import { HARI_SEKOLAH, buildRosterSummaryFromSlots, deriveRosterFromJadwal } from "../utils/rosterHelper";
 import { getActiveUserId } from "../lib/firebase";
@@ -75,6 +82,77 @@ const DEFAULT_AGENDA_SEKOLAH: AgendaSekolahItem[] = [
 
 const DEFAULT_CATATAN_KALENDER = "Kalender Pendidikan berpedoman pada Keputusan Kepala Dinas Pendidikan Provinsi/Kab/Kota & Kebijakan Kurikulum Sekolah. Seluruh pekan efektif dialokasikan penuh (100%) untuk pembelajaran intrakurikuler, asesmen autentik, dan penguatan Program Khas sekolah.";
 
+const DEFAULT_MATEMATIKA_CP_RASIONAL =
+  "Pada akhir Fase D, peserta didik mampu memahami, menyelesaikan masalah, dan bernalar menggunakan pola, relasi, bentuk aljabar, geometri, serta analisis data dan peluang dalam kehidupan sehari-hari.";
+
+const DEFAULT_MATEMATIKA_CP_ELEMEN = `Elemen 1 — Bilangan:
+Peserta didik mampu membaca, menulis, membandingkan bilangan bulat, rasional, dan irasional, serta menggunakannya dalam menyelesaikan masalah kontekstual.
+
+Elemen 2 — Aljabar:
+Peserta didik mampu menyatakan situasi ke dalam bentuk aljabar, menggunakan sifat-sifat operasi untuk menghasilkan bentuk aljabar yang ekuivalen, serta menyelesaikan sistem persamaan linier.
+
+Elemen 3 — Pengukuran & Geometri:
+Peserta didik mampu menghitung luas lingkaran, volume bangun ruang sisi datar, menggunakan teorema Pythagoras, dan transformasi geometri.
+
+Elemen 4 — Analisis Data dan Peluang:
+Peserta didik mampu merumuskan pertanyaan, mengumpulkan, menyajikan, dan menganalisis data untuk menjawab pertanyaan serta menentukan peluang empiris dan teoretis.`;
+
+const DOC_DEPENDENCY_ORDER = ["analisis_cp", "tp", "atp", "prota", "prosem", "kktp"] as const;
+
+interface SavedRmeConfigState {
+  rmeGanjil?: RmeMonthItem[];
+  rmeGenap?: RmeMonthItem[];
+  agendaSekolah?: AgendaSekolahItem[];
+  catatanKalender?: string;
+  jpPerMinggu?: string;
+}
+
+interface SavedFormConfigState {
+  subject?: string;
+  singkatanMapel?: string;
+  level?: string;
+  year?: string;
+  cpRasional?: string;
+  cpElemen?: string;
+  customInstructions?: string;
+  isSubjectConfirmed?: boolean;
+  isLevelConfirmed?: boolean;
+}
+
+function readSavedRmeConfig(cacheKey: string): SavedRmeConfigState | null {
+  try {
+    const raw = localStorage.getItem(`${cacheKey}_rme_state`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") return parsed as SavedRmeConfigState;
+  } catch {}
+  return null;
+}
+
+function readSavedFormConfig(cacheKey: string): SavedFormConfigState | null {
+  try {
+    const raw = localStorage.getItem(`${cacheKey}_form_state`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") return parsed as SavedFormConfigState;
+  } catch {}
+  return null;
+}
+
+function isValidRmeMonthList(val: unknown): val is RmeMonthItem[] {
+  return (
+    Array.isArray(val) &&
+    val.length > 0 &&
+    val.every(
+      (item: any) =>
+        item &&
+        typeof item === "object" &&
+        typeof item.month === "string" &&
+        Number.isFinite(Number(item.totalWeeks))
+    )
+  );
+}
+
 export const GeneratorPerangkatAjarAIView: React.FC<GeneratorPerangkatAjarAIViewProps> = ({
   config,
   siswaList = [],
@@ -87,6 +165,31 @@ export const GeneratorPerangkatAjarAIView: React.FC<GeneratorPerangkatAjarAIView
   const availableMapels = Array.from(new Set(mapelList.map((m) => m.namaMapel || m.nama).filter(Boolean))).sort();
   const activeUid = getActiveUserId();
   const perangkatCacheKey = `edufutura_cache_perangkat_v1_${activeUid || (config.Nama_Guru || "default").replace(/\s+/g, "_")}`;
+  const initialSavedRmeConfig = React.useMemo(() => readSavedRmeConfig(perangkatCacheKey), [perangkatCacheKey]);
+  const initialSavedFormConfig = React.useMemo(() => readSavedFormConfig(perangkatCacheKey), [perangkatCacheKey]);
+  const initialLegacySubject = React.useMemo(() => {
+    try {
+      const savedSubj = (localStorage.getItem(`${perangkatCacheKey}_subject`) || "").trim();
+      if (!savedSubj) return "";
+      const matched = availableMapels.find((m) => m.trim().toLowerCase() === savedSubj.toLowerCase());
+      return matched || savedSubj;
+    } catch {
+      return "";
+    }
+  }, [perangkatCacheKey]);
+  const userSelectedSubjectRef = React.useRef<boolean>(
+    Boolean(
+      initialSavedFormConfig?.isSubjectConfirmed ||
+        (initialSavedFormConfig?.subject && availableMapels.length > 0) ||
+        initialLegacySubject
+    )
+  );
+  const userSelectedLevelRef = React.useRef<boolean>(
+    Boolean(
+      initialSavedFormConfig?.isLevelConfirmed ||
+        (initialSavedFormConfig?.level && availableKelas.length > 0)
+    )
+  );
 
   const [activeDoc, setActiveDoc] = useState<"rme" | "analisis_cp" | "tp" | "atp" | "prota" | "prosem" | "kktp">(() => {
     try {
@@ -123,6 +226,18 @@ export const GeneratorPerangkatAjarAIView: React.FC<GeneratorPerangkatAjarAIView
     return emptyDocs;
   });
 
+  // Metadata RME/Roster saat masing-masing dokumen di-generate (untuk deteksi dokumen cache usang)
+  const [docGenerationMeta, setDocGenerationMeta] = useState<Record<string, PerangkatDocGenerationMeta>>(() => {
+    try {
+      const saved = localStorage.getItem(`${perangkatCacheKey}_doc_meta`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === "object") return parsed;
+      }
+    } catch {}
+    return {};
+  });
+
   useEffect(() => {
     try {
       localStorage.setItem(`${perangkatCacheKey}_tab`, activeDoc);
@@ -133,64 +248,194 @@ export const GeneratorPerangkatAjarAIView: React.FC<GeneratorPerangkatAjarAIView
     try {
       if (Object.values(generatedDocs).some((v) => Boolean(v))) {
         localStorage.setItem(perangkatCacheKey, JSON.stringify(generatedDocs));
+      } else {
+        localStorage.removeItem(perangkatCacheKey);
       }
     } catch {}
   }, [generatedDocs, perangkatCacheKey]);
 
-  const [formData, setFormData] = useState({
-    school: config.Nama_Sekolah || "SMP Islam Athirah Baruga Antang",
-    subject: availableMapels[0] || "Matematika",
-    singkatanMapel: (availableMapels[0] || "Matematika").slice(0, 3).toUpperCase(),
-    level: availableKelas[0] ? `Fase D / Kelas ${availableKelas[0]}` : "Fase D / Kelas VIII",
-    year: "2026/2027",
-    totalJp: "114 JP / Tahun",
-    jpPerMinggu: "3 JP/Minggu",
-    teacher: config.Nama_Guru || "Ahmad Rifky Ridha, M.Pd.",
-    nipTeacher: config.NIP_Guru || "-",
-    cityDate: `${config.Tempat_Tanda_Tangan || "Makassar"}, 14 Juli 2026`,
-    principal: config.Nama_Kepsek || "Dr. Suriana, S.Pd., M.Pd.",
-    nipPrincipal: config.NIP_Kepsek || "-",
-    cpRasional: "Pada akhir Fase D, peserta didik mampu memahami, menyelesaikan masalah, dan bernalar menggunakan pola, relasi, bentuk aljabar, geometri, serta analisis data dan peluang dalam kehidupan sehari-hari.",
-    cpElemen: `Elemen 1 — Bilangan:
-Peserta didik mampu membaca, menulis, membandingkan bilangan bulat, rasional, dan irasional, serta menggunakannya dalam menyelesaikan masalah kontekstual.
+  useEffect(() => {
+    try {
+      if (Object.keys(docGenerationMeta).length > 0) {
+        localStorage.setItem(`${perangkatCacheKey}_doc_meta`, JSON.stringify(docGenerationMeta));
+      } else {
+        localStorage.removeItem(`${perangkatCacheKey}_doc_meta`);
+      }
+    } catch {}
+  }, [docGenerationMeta, perangkatCacheKey]);
 
-Elemen 2 — Aljabar:
-Peserta didik mampu menyatakan situasi ke dalam bentuk aljabar, menggunakan sifat-sifat operasi untuk menghasilkan bentuk aljabar yang ekuivalen, serta menyelesaikan sistem persamaan linier.
-
-Elemen 3 — Pengukuran & Geometri:
-Peserta didik mampu menghitung luas lingkaran, volume bangun ruang sisi datar, menggunakan teorema Pythagoras, dan transformasi geometri.
-
-Elemen 4 — Analisis Data dan Peluang:
-Peserta didik mampu merumuskan pertanyaan, mengumpulkan, menyajikan, dan menganalisis data untuk menjawab pertanyaan serta menentukan peluang empiris dan teoretis.`,
-    customInstructions: ""
+  const [formData, setFormData] = useState(() => {
+    const initSubject =
+      initialSavedFormConfig?.subject || initialLegacySubject || availableMapels[0] || "Matematika";
+    const initLevel =
+      initialSavedFormConfig?.level ||
+      (availableKelas[0] ? `Fase D / Kelas ${availableKelas[0]}` : "Fase D / Kelas VIII");
+    const isInitMtk = /matematika|mtk/i.test(initSubject);
+    return {
+      school: config.Nama_Sekolah || "SMP Islam Athirah Baruga Antang",
+      subject: initSubject,
+      singkatanMapel:
+        initialSavedFormConfig?.singkatanMapel || initSubject.slice(0, 3).toUpperCase(),
+      level: initLevel,
+      year: initialSavedFormConfig?.year || "2026/2027",
+      totalJp: "114 JP / Tahun",
+      jpPerMinggu: initialSavedRmeConfig?.jpPerMinggu || "3 JP/Minggu",
+      teacher: config.Nama_Guru || "Ahmad Rifky Ridha, M.Pd.",
+      nipTeacher: config.NIP_Guru || "-",
+      cityDate: `${config.Tempat_Tanda_Tangan || "Makassar"}, 14 Juli 2026`,
+      principal: config.Nama_Kepsek || "Dr. Suriana, S.Pd., M.Pd.",
+      nipPrincipal: config.NIP_Kepsek || "-",
+      cpRasional:
+        initialSavedFormConfig?.cpRasional !== undefined
+          ? initialSavedFormConfig.cpRasional
+          : isInitMtk
+          ? DEFAULT_MATEMATIKA_CP_RASIONAL
+          : `Pada akhir ${initLevel}, peserta didik memiliki pemahaman mendalam, keterampilan bernalar kritis, dan kemampuan komunikasi (Public Speaking) pada mata pelajaran ${initSubject}.`,
+      cpElemen:
+        initialSavedFormConfig?.cpElemen !== undefined
+          ? initialSavedFormConfig.cpElemen
+          : isInitMtk
+          ? DEFAULT_MATEMATIKA_CP_ELEMEN
+          : "",
+      customInstructions: initialSavedFormConfig?.customInstructions || ""
+    };
   });
+
+  const hasGeneratedDownstreamDocs = DOC_DEPENDENCY_ORDER.some((id) => Boolean(generatedDocs[id]));
+
+  // Persistensi field form inti lintas perpindahan tab agar subjek/CP/instruksi tidak hilang dan tidak menghapus cache dokumen
+  useEffect(() => {
+    try {
+      const formPayload: SavedFormConfigState = {
+        subject: formData.subject,
+        singkatanMapel: formData.singkatanMapel,
+        level: formData.level,
+        year: formData.year,
+        cpRasional: formData.cpRasional,
+        cpElemen: formData.cpElemen,
+        customInstructions: formData.customInstructions,
+        isSubjectConfirmed:
+          userSelectedSubjectRef.current || hasGeneratedDownstreamDocs || availableMapels.length > 0,
+        isLevelConfirmed:
+          userSelectedLevelRef.current || hasGeneratedDownstreamDocs || availableKelas.length > 0
+      };
+      localStorage.setItem(`${perangkatCacheKey}_form_state`, JSON.stringify(formPayload));
+    } catch {}
+  }, [
+    formData.subject,
+    formData.singkatanMapel,
+    formData.level,
+    formData.year,
+    formData.cpRasional,
+    formData.cpElemen,
+    formData.customInstructions,
+    hasGeneratedDownstreamDocs,
+    availableMapels.length,
+    availableKelas.length,
+    perangkatCacheKey
+  ]);
+
+  const resetDownstreamDocsForSubjectChange = (nextSubject: string) => {
+    try {
+      localStorage.setItem(`${perangkatCacheKey}_subject`, nextSubject.trim().toLowerCase());
+      localStorage.removeItem(`${perangkatCacheKey}_doc_meta`);
+    } catch {}
+    setDocGenerationMeta({});
+    setGeneratedDocs((prev) => ({
+      rme: prev.rme,
+      analisis_cp: "",
+      tp: "",
+      atp: "",
+      prota: "",
+      prosem: "",
+      kktp: ""
+    }));
+  };
 
   useEffect(() => {
     setFormData((prev) => {
       const nextSubject =
-        (!prev.subject || prev.subject === "Matematika") && availableMapels.length > 0
+        !userSelectedSubjectRef.current &&
+        (!prev.subject || prev.subject === "Matematika") &&
+        availableMapels.length > 0
           ? availableMapels[0]
           : prev.subject;
       const nextLevel =
-        (!prev.level || prev.level === "Fase D / Kelas VIII") && availableKelas.length > 0
+        !userSelectedLevelRef.current &&
+        (!prev.level || prev.level === "Fase D / Kelas VIII") &&
+        availableKelas.length > 0
           ? `Fase D / Kelas ${availableKelas[0]}`
           : prev.level;
+      if (nextSubject === prev.subject && nextLevel === prev.level) {
+        return prev;
+      }
+      const switchedAwayFromDefaultMtk =
+        nextSubject !== prev.subject && !/matematika|mtk/i.test(nextSubject);
       return {
         ...prev,
         subject: nextSubject,
-        singkatanMapel: nextSubject.slice(0, 3).toUpperCase(),
+        singkatanMapel:
+          nextSubject !== prev.subject ? nextSubject.slice(0, 3).toUpperCase() : prev.singkatanMapel,
         level: nextLevel,
+        cpRasional:
+          switchedAwayFromDefaultMtk && prev.cpRasional === DEFAULT_MATEMATIKA_CP_RASIONAL
+            ? `Pada akhir ${nextLevel}, peserta didik memiliki pemahaman mendalam, keterampilan bernalar kritis, dan kemampuan komunikasi (Public Speaking) pada mata pelajaran ${nextSubject}.`
+            : prev.cpRasional,
+        cpElemen:
+          switchedAwayFromDefaultMtk && prev.cpElemen === DEFAULT_MATEMATIKA_CP_ELEMEN
+            ? ""
+            : prev.cpElemen,
       };
     });
   }, [availableMapels.join(","), availableKelas.join(",")]);
 
-  // State untuk Rencana Minggu Efektif (RME / RPE) & Kalender Pendidikan
-  const [rmeGanjil, setRmeGanjil] = useState<RmeMonthItem[]>(DEFAULT_RME_GANJIL);
-  const [rmeGenap, setRmeGenap] = useState<RmeMonthItem[]>(DEFAULT_RME_GENAP);
-  const [agendaSekolah, setAgendaSekolah] = useState<AgendaSekolahItem[]>(DEFAULT_AGENDA_SEKOLAH);
-  const [catatanKalender, setCatatanKalender] = useState<string>(DEFAULT_CATATAN_KALENDER);
+  // Hindari cache dokumen lama milik mapel berbeda mencemari rantai hulu/sinkronisasi
+  useEffect(() => {
+    try {
+      const cachedSubj = (localStorage.getItem(`${perangkatCacheKey}_subject`) || "").trim().toLowerCase();
+      const currSubj = (formData.subject || "").trim().toLowerCase();
+      if (cachedSubj && currSubj && cachedSubj !== currSubj) {
+        resetDownstreamDocsForSubjectChange(formData.subject);
+      } else if (!cachedSubj && currSubj) {
+        localStorage.setItem(`${perangkatCacheKey}_subject`, currSubj);
+      }
+    } catch {}
+  }, [formData.subject, perangkatCacheKey]);
+
+  // State untuk Rencana Minggu Efektif (RME / RPE) & Kalender Pendidikan (dipersistenkan lintas perpindahan tab)
+  const [rmeGanjil, setRmeGanjil] = useState<RmeMonthItem[]>(() =>
+    isValidRmeMonthList(initialSavedRmeConfig?.rmeGanjil)
+      ? initialSavedRmeConfig!.rmeGanjil!
+      : DEFAULT_RME_GANJIL
+  );
+  const [rmeGenap, setRmeGenap] = useState<RmeMonthItem[]>(() =>
+    isValidRmeMonthList(initialSavedRmeConfig?.rmeGenap)
+      ? initialSavedRmeConfig!.rmeGenap!
+      : DEFAULT_RME_GENAP
+  );
+  const [agendaSekolah, setAgendaSekolah] = useState<AgendaSekolahItem[]>(() =>
+    Array.isArray(initialSavedRmeConfig?.agendaSekolah) && initialSavedRmeConfig!.agendaSekolah!.length > 0
+      ? initialSavedRmeConfig!.agendaSekolah!
+      : DEFAULT_AGENDA_SEKOLAH
+  );
+  const [catatanKalender, setCatatanKalender] = useState<string>(
+    () => initialSavedRmeConfig?.catatanKalender || DEFAULT_CATATAN_KALENDER
+  );
   const [isRmeExpanded, setIsRmeExpanded] = useState<boolean>(true);
   const [activeRmeTab, setActiveRmeTab] = useState<"ganjil" | "genap" | "agenda">("ganjil");
+
+  useEffect(() => {
+    try {
+      const payloadToSave: SavedRmeConfigState = {
+        rmeGanjil,
+        rmeGenap,
+        agendaSekolah,
+        catatanKalender,
+        jpPerMinggu: formData.jpPerMinggu
+      };
+      localStorage.setItem(`${perangkatCacheKey}_rme_state`, JSON.stringify(payloadToSave));
+    } catch {}
+  }, [rmeGanjil, rmeGenap, agendaSekolah, catatanKalender, formData.jpPerMinggu, perangkatCacheKey]);
 
   // State Opsional Roster Pelajaran Mingguan (tidak wajib diisi; otomatis aktif jika jadwal cocok atau guru membuat pola cepat)
   const [useRosterMode, setUseRosterMode] = useState<"auto" | "custom" | "off">(() => {
@@ -400,13 +645,53 @@ Bab 5: Persamaan Garis Lurus
 Bab 6: Statistika dan Analisis Peluang
 Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unjuk kerja Public Speaking.`
     };
+    userSelectedSubjectRef.current = true;
+    userSelectedLevelRef.current = true;
+    try {
+      localStorage.setItem(`${perangkatCacheKey}_subject`, "matematika");
+    } catch {}
     setFormData(newSampleData);
     setRmeGanjil(DEFAULT_RME_GANJIL);
     setRmeGenap(DEFAULT_RME_GENAP);
     setAgendaSekolah(DEFAULT_AGENDA_SEKOLAH);
     setCatatanKalender(DEFAULT_CATATAN_KALENDER);
-    // Sinkronkan ke Modul Ajar AI
-    savePerangkatSyncData(extractSyncDataFromPerangkat(newSampleData));
+    setDocGenerationMeta({});
+    setGeneratedDocs((prev) => ({
+      rme: prev.rme || buildInstantRmeHtml(),
+      analisis_cp: "",
+      tp: "",
+      atp: "",
+      prota: "",
+      prosem: "",
+      kktp: ""
+    }));
+    // Sinkronkan ke Modul Ajar AI bersama ringkasan RME standar
+    const samplePekanGanjil = DEFAULT_RME_GANJIL.reduce((a, m) => a + m.effective, 0);
+    const samplePekanGenap = DEFAULT_RME_GENAP.reduce((a, m) => a + m.effective, 0);
+    const sampleJpMinggu = activeRoster.isActive ? activeRoster.totalJpPerMinggu : 3;
+    savePerangkatSyncData(
+      extractSyncDataFromPerangkat({
+        ...newSampleData,
+        rme: {
+          ganjil: DEFAULT_RME_GANJIL,
+          genap: DEFAULT_RME_GENAP,
+          summary: {
+            pekanGanjil: samplePekanGanjil,
+            pekanGenap: samplePekanGenap,
+            totalPekan: samplePekanGanjil + samplePekanGenap,
+            jpGanjil: samplePekanGanjil * sampleJpMinggu,
+            jpGenap: samplePekanGenap * sampleJpMinggu,
+            totalJp: (samplePekanGanjil + samplePekanGenap) * sampleJpMinggu,
+            jpIntrakurikuler: (samplePekanGanjil + samplePekanGenap) * sampleJpMinggu,
+            jpPerMinggu: sampleJpMinggu,
+            pertemuanPerMinggu: activeRoster.isActive ? activeRoster.pertemuanPerMinggu : undefined,
+            polaJpPerPertemuan: activeRoster.isActive ? activeRoster.polaJpPerPertemuan : undefined,
+            hariPertemuanList: activeRoster.isActive ? activeRoster.hariPertemuanList : undefined,
+            rosterRingkasan: activeRoster.isActive ? activeRoster.ringkasanSingkat : undefined
+          }
+        }
+      })
+    );
     notifySimpanSuccess("Contoh data Matematika Kelas VIII & RME Kalender Sekolah berhasil dimuat & disinkronkan ke Modul Ajar!");
   };
 
@@ -705,22 +990,42 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
     `;
   };
 
-  // Auto-generate clean initial RME preview on mount & auto-sync to Modul Ajar AI
-  React.useEffect(() => {
-    if (!generatedDocs.rme) {
-      setGeneratedDocs((prev) => ({
-        ...prev,
-        rme: buildInstantRmeHtml()
-      }));
-    }
-    // Sinkronkan data perangkat ajar ke Modul Ajar AI secara otomatis
-    try {
-      const syncData = extractSyncDataFromPerangkat(formData);
-      savePerangkatSyncData(syncData);
-    } catch (syncErr) {
-      console.warn("Gagal inisialisasi sinkronisasi perangkat:", syncErr);
-    }
-  }, []);
+  const currentRmeSignature = React.useMemo(
+    () =>
+      JSON.stringify({
+        jpPerMinggu: parsedJpPerMinggu,
+        pekanGanjil: totGanjilEff,
+        pekanGenap: totGenapEff,
+        jpGanjil,
+        jpGenap,
+        totalJp: totalJpCalculated,
+        polaRoster: activeRoster.isActive ? activeRoster.polaJpPerPertemuan : [],
+        hariRoster: activeRoster.isActive ? activeRoster.hariPertemuanList : []
+      }),
+    [
+      parsedJpPerMinggu,
+      totGanjilEff,
+      totGenapEff,
+      jpGanjil,
+      jpGenap,
+      totalJpCalculated,
+      activeRoster.isActive,
+      activeRoster.polaJpPerPertemuan.join(","),
+      activeRoster.hariPertemuanList.join(",")
+    ]
+  );
+
+  const buildCurrentDocMetaEntry = (): PerangkatDocGenerationMeta => ({
+    rmeSig: currentRmeSignature,
+    totalJp: totalJpCalculated,
+    jpPerMinggu: parsedJpPerMinggu,
+    jpGanjil,
+    jpGenap,
+    pekanGanjil: totGanjilEff,
+    pekanGenap: totGenapEff,
+    rosterRingkasan: activeRoster.isActive ? activeRoster.ringkasanSingkat : undefined,
+    generatedAt: new Date().toISOString()
+  });
 
   const getPayloadFormData = () => {
     const isAthirah = /athirah/i.test(formData.school || "");
@@ -773,17 +1078,75 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
     };
   };
 
-  // Real-time preview & synchronization whenever formData or RME/Kalender changes
+  // Deteksi gabungan (isi total JP HTML + sidik jari RME/Roster) untuk dokumen hilir yang tertinggal dari RME aktif
+  const staleDocReasons = React.useMemo(
+    () =>
+      evaluatePerangkatCacheStaleness({
+        generatedDocs,
+        formData: getPayloadFormData(),
+        docGenerationMeta,
+        currentRmeSignature,
+        activeSummary: {
+          totalJp: totalJpCalculated,
+          jpPerMinggu: parsedJpPerMinggu,
+          jpGanjil,
+          jpGenap,
+          rosterRingkasan: activeRoster.isActive ? activeRoster.ringkasanSingkat : undefined
+        }
+      }),
+    [
+      generatedDocs.tp,
+      generatedDocs.atp,
+      generatedDocs.prota,
+      generatedDocs.prosem,
+      generatedDocs.kktp,
+      docGenerationMeta,
+      currentRmeSignature,
+      totalJpCalculated,
+      parsedJpPerMinggu,
+      jpGanjil,
+      jpGenap,
+      activeRoster.isActive,
+      activeRoster.ringkasanSingkat,
+      formData.customInstructions
+    ]
+  );
+
+  const staleDocIds = React.useMemo(() => Object.keys(staleDocReasons), [staleDocReasons]);
+
+  const handleClearStaleDocs = () => {
+    if (staleDocIds.length === 0) return;
+    const nextDocs = { ...generatedDocs };
+    const nextMeta = { ...docGenerationMeta };
+    for (const docId of staleDocIds) {
+      nextDocs[docId] = "";
+      delete nextMeta[docId];
+    }
+    setGeneratedDocs(nextDocs);
+    setDocGenerationMeta(nextMeta);
+    try {
+      const payload = getPayloadFormData();
+      savePerangkatSyncData(extractSyncDataFromPerangkat(payload, nextDocs));
+    } catch (err) {
+      console.warn("Gagal sinkron pasca pembersihan cache dokumen usang:", err);
+    }
+    notifySimpanSuccess("Cache dokumen usang dibersihkan. Silakan generate ulang sesuai RME & Roster terbaru.");
+  };
+
+  // Real-time preview & synchronization on mount and whenever formData or RME/Kalender/Roster changes
   React.useEffect(() => {
     const freshRmeHtml = sanitizeHtmlForOutput(buildInstantRmeHtml());
-    setGeneratedDocs((prev) => ({
-      ...prev,
-      rme: freshRmeHtml
-    }));
+    setGeneratedDocs((prev) => (prev.rme === freshRmeHtml ? prev : { ...prev, rme: freshRmeHtml }));
 
     try {
       const payload = getPayloadFormData();
-      savePerangkatSyncData(extractSyncDataFromPerangkat(payload, { ...generatedDocs, rme: freshRmeHtml }));
+      savePerangkatSyncData(
+        extractSyncDataFromPerangkat(
+          payload,
+          { ...generatedDocs, rme: freshRmeHtml },
+          { staleDocTypes: staleDocIds }
+        )
+      );
     } catch (err) {
       console.warn("Auto-sync update notice:", err);
     }
@@ -804,20 +1167,26 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
     formData.jpPerMinggu,
     formData.totalJp,
     useRosterMode,
+    activeRoster.isActive,
     activeRoster.ringkasanSingkat,
     activeRoster.totalJpPerMinggu,
+    activeRoster.polaJpPerPertemuan.join(","),
+    activeRoster.hariPertemuanList.join(","),
     rmeGanjil,
     rmeGenap,
     agendaSekolah,
     catatanKalender,
     totGanjilEff,
-    totGenapEff
+    totGenapEff,
+    staleDocIds.join(",")
   ]);
 
   const handleJumpToModulAjar = () => {
     try {
       const payload = getPayloadFormData();
-      savePerangkatSyncData(extractSyncDataFromPerangkat(payload, generatedDocs));
+      savePerangkatSyncData(
+        extractSyncDataFromPerangkat(payload, generatedDocs, { staleDocTypes: staleDocIds })
+      );
       notifySimpanSuccess("Data Perangkat Ajar & Daftar Bab berhasil disinkronkan ke Modul Ajar AI!");
     } catch (e) {
       console.warn("Sync jump notice:", e);
@@ -833,7 +1202,16 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
     setGeneratingProgress(`Menyusun ${docMeta?.fullTitle || targetType}...`);
 
     try {
-      const payloadFormData = getPayloadFormData();
+      const basePayloadFormData = getPayloadFormData();
+      const upstreamReference = extractUpstreamReference(
+        targetType,
+        generatedDocs,
+        basePayloadFormData,
+        { staleDocTypes: staleDocIds }
+      );
+      const payloadFormData = upstreamReference
+        ? { ...basePayloadFormData, upstreamReference }
+        : basePayloadFormData;
       let cleanedHtml = "";
       let isFallbackUsed = false;
 
@@ -873,15 +1251,39 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
       }
 
       if (cleanedHtml) {
-        const nextDocs = {
+        // Bila dokumen hulu (mis. Analisis CP / TP / ATP / PROTA) dibuat ulang, bersihkan dokumen hilir yang kini usang
+        // agar PROTA/PROSEM/KKTP dan sinkronisasi Modul Ajar tidak menarik data dari versi lama.
+        const nextDocs: Record<string, string> = {
           ...generatedDocs,
           [targetType]: cleanedHtml
         };
+        const nextMeta: Record<string, PerangkatDocGenerationMeta> = {
+          ...docGenerationMeta,
+          [targetType]: buildCurrentDocMetaEntry()
+        };
+        const depIdx = DOC_DEPENDENCY_ORDER.indexOf(targetType as (typeof DOC_DEPENDENCY_ORDER)[number]);
+        if (depIdx >= 0) {
+          for (let d = depIdx + 1; d < DOC_DEPENDENCY_ORDER.length; d++) {
+            const downstreamId = DOC_DEPENDENCY_ORDER[d];
+            nextDocs[downstreamId] = "";
+            delete nextMeta[downstreamId];
+          }
+        }
+        try {
+          localStorage.setItem(`${perangkatCacheKey}_subject`, (formData.subject || "").trim().toLowerCase());
+        } catch {}
         setGeneratedDocs(nextDocs);
+        setDocGenerationMeta(nextMeta);
+
+        const remainingStale = staleDocIds.filter(
+          (id) => id !== targetType && Boolean(nextDocs[id])
+        );
 
         // Sinkronkan data perangkat, alokasi waktu & bab ke Modul Ajar AI
         try {
-          savePerangkatSyncData(extractSyncDataFromPerangkat(payloadFormData, nextDocs));
+          savePerangkatSyncData(
+            extractSyncDataFromPerangkat(payloadFormData, nextDocs, { staleDocTypes: remainingStale })
+          );
         } catch (e) {
           console.warn("Gagal sinkron perangkat pasca generasi:", e);
         }
@@ -903,9 +1305,25 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
   const handleGenerateAllDocs = async () => {
     setIsGenerating(true);
     const types = ["rme", "analisis_cp", "tp", "atp", "prota", "prosem", "kktp"];
-    const payloadFormData = getPayloadFormData();
+    const basePayloadFormData = getPayloadFormData();
 
-    const updatedDocs: Record<string, string> = { ...generatedDocs };
+    // Mulai dari objek bersih agar dokumen lama dari mapel/konfigurasi sebelumnya tidak mencemari rantai
+    const updatedDocs: Record<string, string> = {
+      rme: "",
+      analisis_cp: "",
+      tp: "",
+      atp: "",
+      prota: "",
+      prosem: "",
+      kktp: ""
+    };
+    const updatedMeta: Record<string, PerangkatDocGenerationMeta> = {};
+    const currentMetaSnapshot = buildCurrentDocMetaEntry();
+    try {
+      localStorage.setItem(`${perangkatCacheKey}_subject`, (formData.subject || "").trim().toLowerCase());
+    } catch {}
+    setGeneratedDocs({ ...updatedDocs });
+    setDocGenerationMeta({});
 
     for (let i = 0; i < types.length; i++) {
       const t = types[i];
@@ -918,13 +1336,19 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
         if (t === "rme") {
           cleanedHtml = sanitizeHtmlForOutput(buildInstantRmeHtml());
         } else {
+          // Teruskan referensi terstruktur dari dokumen sebelumnya (Analisis CP -> TP -> ATP -> Prota -> Prosem -> KKTP)
+          const upstreamReference = extractUpstreamReference(t, updatedDocs, basePayloadFormData);
+          const stepPayload = upstreamReference
+            ? { ...basePayloadFormData, upstreamReference }
+            : basePayloadFormData;
+
           try {
             const res = await fetch("/api/ai/generate-perangkat-ajar", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 docType: t,
-                formData: payloadFormData
+                formData: stepPayload
               })
             });
 
@@ -941,15 +1365,20 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
 
           // Fallback if API didn't produce html
           if (!cleanedHtml) {
-            cleanedHtml = sanitizeHtmlForOutput(buildKurikulumMerdekaDocument(t, payloadFormData));
+            cleanedHtml = sanitizeHtmlForOutput(buildKurikulumMerdekaDocument(t, stepPayload));
           }
         }
 
         if (cleanedHtml) {
           updatedDocs[t] = cleanedHtml;
+          updatedMeta[t] = currentMetaSnapshot;
           setGeneratedDocs((prev) => ({
             ...prev,
             [t]: cleanedHtml
+          }));
+          setDocGenerationMeta((prev) => ({
+            ...prev,
+            [t]: currentMetaSnapshot
           }));
         }
       } catch (err) {
@@ -959,7 +1388,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
 
     // Sinkronkan seluruh data perangkat, alokasi waktu & bab ke Modul Ajar AI
     try {
-      savePerangkatSyncData(extractSyncDataFromPerangkat(payloadFormData, updatedDocs));
+      savePerangkatSyncData(extractSyncDataFromPerangkat(basePayloadFormData, updatedDocs));
     } catch (e) {
       console.warn("Gagal sinkron perangkat pasca generasi all docs:", e);
     }
@@ -1420,7 +1849,10 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             <input
               type="text"
               value={formData.subject}
-              onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+              onChange={(e) => {
+                userSelectedSubjectRef.current = true;
+                setFormData({ ...formData, subject: e.target.value });
+              }}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500"
             />
             {availableMapels.length > 0 && (
@@ -1429,7 +1861,23 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
                   <button
                     key={m}
                     type="button"
-                    onClick={() => setFormData({ ...formData, subject: m, singkatanMapel: m.slice(0, 3).toUpperCase() })}
+                    onClick={() => {
+                      userSelectedSubjectRef.current = true;
+                      setFormData((prev) => {
+                        const isNonMtk = !/matematika|mtk/i.test(m);
+                        return {
+                          ...prev,
+                          subject: m,
+                          singkatanMapel: m.slice(0, 3).toUpperCase(),
+                          cpElemen:
+                            isNonMtk && prev.cpElemen === DEFAULT_MATEMATIKA_CP_ELEMEN ? "" : prev.cpElemen,
+                          cpRasional:
+                            isNonMtk && prev.cpRasional === DEFAULT_MATEMATIKA_CP_RASIONAL
+                              ? `Pada akhir ${prev.level}, peserta didik memiliki pemahaman mendalam, keterampilan bernalar kritis, dan kemampuan komunikasi (Public Speaking) pada mata pelajaran ${m}.`
+                              : prev.cpRasional
+                        };
+                      });
+                    }}
                     className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors cursor-pointer ${
                       formData.subject === m
                         ? "bg-[#0d7480] dark:bg-teal-600 text-white"
@@ -1458,7 +1906,10 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             <input
               type="text"
               value={formData.level}
-              onChange={(e) => setFormData({ ...formData, level: e.target.value })}
+              onChange={(e) => {
+                userSelectedLevelRef.current = true;
+                setFormData({ ...formData, level: e.target.value });
+              }}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500"
             />
             {availableKelas.length > 0 && (
@@ -1469,7 +1920,10 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
                     <button
                       key={k}
                       type="button"
-                      onClick={() => setFormData({ ...formData, level: labelVal })}
+                      onClick={() => {
+                        userSelectedLevelRef.current = true;
+                        setFormData({ ...formData, level: labelVal });
+                      }}
                       className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors cursor-pointer ${
                         formData.level.includes(k)
                           ? "bg-[#0d7480] dark:bg-teal-600 text-white"
@@ -1731,6 +2185,26 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
               onChange={(e) => setFormData({ ...formData, cpElemen: e.target.value })}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-medium leading-relaxed outline-none focus:border-cyan-500"
             />
+            {(() => {
+              const parsedPreview = parseCpElemen(formData.cpElemen, formData.subject);
+              return (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[10px] text-slate-600 dark:text-slate-400">
+                  <span className="font-bold text-[#0d7480] dark:text-teal-400">
+                    {parsedPreview.elemenList.length} Elemen CP utuh:
+                  </span>
+                  {parsedPreview.elemenList.map((el) => (
+                    <span
+                      key={`${el.index}-${el.kodeElemen}`}
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 border border-teal-200/80 dark:border-teal-800/60 text-[#0d7480] dark:text-teal-300 font-medium"
+                      title={el.desc}
+                    >
+                      <span className="font-mono font-bold">{el.kodeElemen}</span>
+                      <span className="truncate max-w-[140px]">{el.name}</span>
+                    </span>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         </div>
 
@@ -2509,29 +2983,109 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
           </div>
         </div>
 
+        {/* Peringatan Dokumen Hilir Usang saat RME / JP per Minggu / Roster berubah */}
+        {staleDocIds.length > 0 && (
+          <div className="rounded-xl border border-amber-300 dark:border-amber-700/70 bg-amber-50/90 dark:bg-amber-950/30 p-3.5 text-xs space-y-2.5">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="space-y-1 flex-1 min-w-0">
+                <p className="font-bold text-amber-900 dark:text-amber-200">
+                  Perubahan RME / JP per Minggu / Roster terdeteksi ({totalJpCalculated} JP/Tahun &bull; {parsedJpPerMinggu} JP/Minggu{activeRoster.isActive ? ` • ${activeRoster.ringkasanSingkat}` : ""})
+                </p>
+                <p className="text-[11px] text-amber-800 dark:text-amber-300/90 leading-relaxed">
+                  {staleDocIds.length} dokumen tersimpan (
+                  <strong>
+                    {staleDocIds
+                      .map((id) => docTypeList.find((d) => d.id === id)?.label || id.toUpperCase())
+                      .join(", ")}
+                  </strong>
+                  ) masih memakai konfigurasi RME/JP lama. Sinkronisasi alokasi bab ke Modul Ajar sudah otomatis menyesuaikan ke RME terbaru ({totalJpCalculated} JP), namun dokumen di atas perlu di-generate ulang agar hasil cetak/Word ikut selaras.
+                </p>
+                {staleDocReasons[activeDoc] && (
+                  <p className="text-[11px] font-medium text-amber-900 dark:text-amber-200">
+                    Tab aktif: {staleDocReasons[activeDoc]}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pl-6">
+              <button
+                type="button"
+                onClick={handleGenerateAllDocs}
+                disabled={isGenerating}
+                className="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-3 py-1.5 rounded-lg text-[11px] transition-colors flex items-center space-x-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Generate Ulang Semua (7 Dokumen)</span>
+              </button>
+              {staleDocReasons[activeDoc] && (
+                <button
+                  type="button"
+                  onClick={() => handleGenerateDoc(activeDoc)}
+                  disabled={isGenerating}
+                  className="bg-white hover:bg-amber-100/80 dark:bg-slate-900 dark:hover:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 font-semibold px-3 py-1.5 rounded-lg text-[11px] transition-colors flex items-center space-x-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Perbarui {docTypeList.find((d) => d.id === activeDoc)?.label}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleClearStaleDocs}
+                disabled={isGenerating}
+                className="bg-white hover:bg-rose-50 dark:bg-slate-900 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 hover:text-rose-700 dark:hover:text-rose-300 border border-slate-300 dark:border-white/10 font-semibold px-3 py-1.5 rounded-lg text-[11px] transition-colors flex items-center space-x-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Bersihkan Cache Lama</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Tab Buttons */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2">
           {docTypeList.map((doc) => {
             const Icon = doc.icon;
             const isTabActive = activeDoc === doc.id;
             const isDone = Boolean(generatedDocs[doc.id]);
+            const isStale = Boolean(staleDocReasons[doc.id]);
 
             return (
               <button
                 type="button"
                 key={doc.id}
                 onClick={() => setActiveDoc(doc.id as any)}
+                title={isStale ? staleDocReasons[doc.id] : doc.fullTitle}
                 className={`flex flex-col items-center text-center p-3 rounded-xl border text-xs font-semibold transition-colors relative cursor-pointer ${
                   isTabActive
                     ? "bg-[#0d7480] dark:bg-teal-600 text-white border-[#0d7480] dark:border-teal-500 shadow-xs"
+                    : isStale
+                    ? "bg-amber-50/80 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700/70 hover:bg-amber-100/70 dark:hover:bg-amber-950/50"
                     : isDone
                     ? "bg-emerald-50/70 dark:bg-emerald-950/25 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/40"
                     : "bg-[#f7f9fa] dark:bg-white/5 text-[#1f3038] dark:text-slate-300 border-[#d8e1e6] dark:border-white/10 hover:bg-[#ecf0f2] dark:hover:bg-white/10"
                 }`}
               >
-                <Icon className={`w-5 h-5 mb-1.5 ${isTabActive ? "text-white" : isDone ? "text-emerald-600 dark:text-emerald-400" : "text-[#51636c] dark:text-slate-400"}`} />
+                <Icon
+                  className={`w-5 h-5 mb-1.5 ${
+                    isTabActive
+                      ? "text-white"
+                      : isStale
+                      ? "text-amber-600 dark:text-amber-400"
+                      : isDone
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-[#51636c] dark:text-slate-400"
+                  }`}
+                />
                 <span className="truncate w-full">{doc.label}</span>
-                {isDone && !isTabActive && (
+                {isStale && (
+                  <AlertTriangle
+                    className={`w-3.5 h-3.5 absolute top-1.5 right-1.5 ${
+                      isTabActive ? "text-amber-200" : "text-amber-600 dark:text-amber-400"
+                    }`}
+                  />
+                )}
+                {isDone && !isStale && !isTabActive && (
                   <CheckCircle2 className="w-3.5 h-3.5 absolute top-1.5 right-1.5 text-emerald-600 dark:text-emerald-400" />
                 )}
               </button>

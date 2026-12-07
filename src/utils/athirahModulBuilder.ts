@@ -1,4 +1,9 @@
 import { ATHIRAH_LOGO_BASE64 } from "./athirahLogo";
+import {
+  distributeJpAcrossMeetings,
+  MAX_MEETINGS_PER_BAB,
+  parseTotalJpFromWaktu
+} from "./rosterHelper";
 
 export interface AthirahModulInput {
   namaGuru?: string;
@@ -145,7 +150,7 @@ interface MeetingTiming {
 }
 
 function parseMeetingTiming(
-  waktu: string = "4 x 45 JP",
+  waktu: string = "4 JP (2 Pertemuan × 2 JP @ 40 Menit)",
   jumlahPertemuan: number = 2,
   jenjang?: string,
   jpPerPertemuanInput?: number,
@@ -166,6 +171,8 @@ function parseMeetingTiming(
     ? 40
     : 45;
 
+  const parsedTotalJp = parseTotalJpFromWaktu(w);
+
   let jpPerPertemuan = 0;
   if (
     Array.isArray(polaJpPerPertemuan) &&
@@ -173,25 +180,36 @@ function parseMeetingTiming(
     typeof meetingNumber === "number" &&
     meetingNumber >= 1
   ) {
-    const slotJp = Number(polaJpPerPertemuan[(meetingNumber - 1) % polaJpPerPertemuan.length]);
-    if (Number.isFinite(slotJp) && slotJp > 0) {
-      jpPerPertemuan = Math.min(8, Math.round(slotJp));
+    const cleanPola = polaJpPerPertemuan
+      .map((v) => Math.round(Number(v)))
+      .filter((v) => Number.isFinite(v) && v > 0)
+      .map((v) => Math.min(8, Math.max(1, v)));
+
+    if (cleanPola.length > 0 && cleanPola.length <= safeMeetings) {
+      const projected = Array.from(
+        { length: safeMeetings },
+        (_, i) => cleanPola[i % cleanPola.length]
+      );
+      const projectedSum = projected.reduce((a, b) => a + b, 0);
+      // Hanya pakai polaJpPerPertemuan jika konsisten dengan total JP eksplisit pada `waktu`
+      if (!parsedTotalJp || projectedSum === parsedTotalJp) {
+        jpPerPertemuan = projected[(meetingNumber - 1) % projected.length];
+      }
     }
   }
 
   if (!jpPerPertemuan) {
-    jpPerPertemuan = Number(jpPerPertemuanInput) || 0;
-  }
-  if (!jpPerPertemuan) {
-    // Pola seperti "12 JP (4 Pertemuan × 3 JP @ 40 Menit)"
-    const perMeetMatch = w.match(/[×x]\s*(\d+)\s*JP/i);
-    if (perMeetMatch) {
-      jpPerPertemuan = parseInt(perMeetMatch[1], 10);
-    } else {
-      const totalJpMatch = w.match(/(\d+)\s*(?:x\s*\d+\s*)?JP/i) || w.match(/^(\d+)/);
-      const totalJp = totalJpMatch ? parseInt(totalJpMatch[1], 10) : safeMeetings * 2;
-      jpPerPertemuan = Math.max(1, Math.min(6, Math.round(totalJp / safeMeetings)));
+    if (parsedTotalJp && parsedTotalJp >= safeMeetings) {
+      const dist = distributeJpAcrossMeetings(parsedTotalJp, safeMeetings);
+      const idx = typeof meetingNumber === "number" && meetingNumber >= 1 ? (meetingNumber - 1) % dist.length : 0;
+      jpPerPertemuan = Math.min(8, Math.max(1, dist[idx]));
+    } else if (parsedTotalJp && parsedTotalJp > 0) {
+      jpPerPertemuan = 1;
     }
+  }
+
+  if (!jpPerPertemuan) {
+    jpPerPertemuan = Number(jpPerPertemuanInput) || 2;
   }
 
   const totalMenit = jpPerPertemuan * menitPerJp;
@@ -213,6 +231,36 @@ function parseMeetingTiming(
     menitMerefleksi,
     menitPenutup,
   };
+}
+
+/**
+ * Menghasilkan label alokasi waktu & jumlah pertemuan yang 100% selaras dengan rincian
+ * Pertemuan 1..N dan tidak pernah menduplikasi teks "(N Pertemuan)".
+ */
+export function formatModulAlokasiDisplay(formData: AthirahModulInput, jumlahPertemuan: number): string {
+  const waktu = formData.waktu || "4 JP (2 Pertemuan × 2 JP @ 40 Menit)";
+  const timings = Array.from({ length: jumlahPertemuan }, (_, idx) =>
+    parseMeetingTiming(
+      waktu,
+      jumlahPertemuan,
+      formData.jenjang,
+      formData.jpPerPertemuan,
+      formData.polaJpPerPertemuan,
+      idx + 1
+    )
+  );
+  const perMeetingJps = timings.map((t) => t.jpPerPertemuan);
+  const totalJp = perMeetingJps.reduce((a, b) => a + b, 0);
+  const menitPerJp = timings[0]?.menitPerJp || 40;
+  const isUniform = perMeetingJps.every((v) => v === perMeetingJps[0]);
+  if (isUniform) {
+    return `${totalJp} JP (${jumlahPertemuan} Pertemuan × ${perMeetingJps[0]} JP @ ${menitPerJp} Menit)`;
+  }
+  const polaLabel =
+    perMeetingJps.length <= 8
+      ? perMeetingJps.join("+")
+      : `${perMeetingJps.slice(0, 4).join("+")}+…`;
+  return `${totalJp} JP (${jumlahPertemuan} Pertemuan: ${polaLabel} JP @ ${menitPerJp} Menit)`;
 }
 
 /**
@@ -436,8 +484,8 @@ export function buildPerMeetingLkpdHtml(
     .split(/\n+/)
     .map((line) => line.replace(/^\d+[\.\)]\s*/, "").trim())
     .filter((line) => line.length >= 10);
-  const waktu = formData.waktu || "4 x 45 JP";
-  const totalPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const waktu = formData.waktu || "4 JP (2 Pertemuan × 2 JP @ 40 Menit)";
+  const totalPertemuan = Math.min(MAX_MEETINGS_PER_BAB, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
   const isAthirah =
     formData.formatOutput === "sekolah_format1_iso" ||
     formData.formatOutput === "sekolah_format2_iso" ||
@@ -641,8 +689,9 @@ export function buildExactAthirahModulHtml(formData: AthirahModulInput): string 
   const fase = formData.fase || "Fase D";
   const mapel = formData.mataPelajaran || "Matematika";
   const topik = formData.topik || "Materi Pokok Pembelajaran";
-  const waktu = formData.waktu || "4 x 45 JP";
-  const jumlahPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const waktu = formData.waktu || "4 JP (2 Pertemuan × 2 JP @ 40 Menit)";
+  const jumlahPertemuan = Math.min(MAX_MEETINGS_PER_BAB, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const alokasiDisplay = formatModulAlokasiDisplay(formData, jumlahPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const karakteristik =
     formData.karakteristik ||
@@ -1058,7 +1107,7 @@ export function buildExactAthirahModulHtml(formData: AthirahModulInput): string 
           </tr>
           <tr>
             <td style="${tdBase} font-weight: bold;">Durasi / Jumlah Pertemuan</td>
-            <td style="${tdBase}">${waktu} (${jumlahPertemuan} Pertemuan)</td>
+            <td style="${tdBase}">${alokasiDisplay}</td>
             <td style="${tdBase} font-weight: bold;">Program Khas Sekolah</td>
             <td style="${tdBase}"><strong>${programKhas}</strong></td>
           </tr>
@@ -1296,11 +1345,12 @@ export function buildExactAthirahFormat2Html(formData: AthirahModulInput): strin
   const tahunAjaran = formData.tahunAjaran || "2025/2026";
   const semester = formData.semester || "Ganjil";
   const topik = formData.topik || "Materi Pokok Pembelajaran";
-  const waktu = formData.waktu || "4 x 45 JP";
+  const waktu = formData.waktu || "4 JP (2 Pertemuan × 2 JP @ 40 Menit)";
   const jumlahPertemuan = Math.min(
-    16,
+    MAX_MEETINGS_PER_BAB,
     Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2)
   );
+  const alokasiDisplay = formatModulAlokasiDisplay(formData, jumlahPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const karakteristik =
     formData.karakteristik ||
@@ -1457,7 +1507,7 @@ export function buildExactAthirahFormat2Html(formData: AthirahModulInput): strin
             <td style="${tdBase} font-weight: bold;">Tahun Pelajaran / Semester</td>
             <td style="${tdBase}">${tahunAjaran} / ${semester}</td>
             <td style="${tdBase} font-weight: bold;">Materi Pokok &amp; Alokasi</td>
-            <td style="${tdBase}"><strong>${topik}</strong> (${waktu} / ${jumlahPertemuan} Pertemuan)</td>
+            <td style="${tdBase}"><strong>${topik}</strong> (${alokasiDisplay})</td>
           </tr>
         </tbody>
       </table>
@@ -1564,8 +1614,9 @@ export function buildCompleteModulAjarHtml(formData: AthirahModulInput): string 
   const kelas = formData.kelas || "VIII";
   const fase = formData.fase || "Fase D";
   const topik = formData.topik || "Materi Pokok";
-  const waktu = formData.waktu || "4 x 45 JP";
-  const jumlahPertemuan = Math.min(16, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const waktu = formData.waktu || "4 JP (2 Pertemuan × 2 JP @ 40 Menit)";
+  const jumlahPertemuan = Math.min(MAX_MEETINGS_PER_BAB, Math.max(1, parseInt(String(formData.jumlahPertemuan || "2"), 10) || 2));
+  const alokasiDisplay = formatModulAlokasiDisplay(formData, jumlahPertemuan);
   const model = formData.model || "Problem Based Learning (PBL)";
   const programKhas = formData.programKhas?.trim() || "Public Speaking";
   const karakteristik =
@@ -1661,7 +1712,7 @@ export function buildCompleteModulAjarHtml(formData: AthirahModulInput): string 
             <td style="${tdStyle} width: 25%; font-weight: bold;">Nama Penyusun</td>
             <td style="${tdStyle} width: 25%;">${namaGuru}</td>
             <td style="${tdStyle} width: 25%; font-weight: bold;">Alokasi Waktu</td>
-            <td style="${tdStyle} width: 25%;">${waktu} (${jumlahPertemuan} Pertemuan)</td>
+            <td style="${tdStyle} width: 25%;">${alokasiDisplay}</td>
           </tr>
           <tr>
             <td style="${tdStyle} font-weight: bold;">Topik / Materi Pokok</td>

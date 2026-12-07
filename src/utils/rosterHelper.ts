@@ -276,9 +276,125 @@ export function groupJadwalIntoRosterSummaries(
     });
 }
 
+export const MAX_MEETINGS_PER_BAB = 24;
+
+/**
+ * Mengembalikan pola JP per pertemuan mingguan standar berdasarkan total JP per minggu
+ * (digunakan ketika Roster tidak diaktifkan secara eksplisit).
+ */
+export function getDefaultWeeklyPattern(jpPerMinggu: number): number[] {
+  const safeJp = Math.max(1, Math.round(Number(jpPerMinggu) || 3));
+  if (safeJp <= 3) return [safeJp];
+  if (safeJp === 4) return [2, 2];
+  if (safeJp === 5) return [3, 2];
+  if (safeJp === 6) return [3, 3];
+  const pattern: number[] = [];
+  let remaining = safeJp;
+  while (remaining > 0) {
+    if (remaining === 4) {
+      pattern.push(2, 2);
+      break;
+    }
+    if (remaining === 2 || remaining === 1) {
+      pattern.push(remaining);
+      break;
+    }
+    pattern.push(3);
+    remaining -= 3;
+  }
+  return pattern;
+}
+
+/**
+ * Membagi total JP secara merata ke sejumlah pertemuan sehingga jumlah elemen selalu tepat = totalJp.
+ */
+export function distributeJpAcrossMeetings(totalJp: number, meetings: number): number[] {
+  const safeMeetings = Math.max(1, Math.round(meetings));
+  const safeTotal = Math.max(safeMeetings, Math.round(totalJp));
+  const base = Math.floor(safeTotal / safeMeetings);
+  const remainder = safeTotal - base * safeMeetings;
+  return Array.from({ length: safeMeetings }, (_, idx) => base + (idx < remainder ? 1 : 0));
+}
+
+/**
+ * Mengekstrak total JP dari teks alokasi waktu (misal:
+ * - "12 JP (4 Pertemuan × 3 JP @ 40 Menit)" -> 12
+ * - "4 x 45 JP" -> 4 (45 adalah menit per JP)
+ * - "3 Pertemuan × 2 JP" -> 6
+ * - "8 JP" -> 8
+ * )
+ */
+export function parseTotalJpFromWaktu(waktu?: string): number | null {
+  const raw = String(waktu || "").trim();
+  if (!raw) return null;
+
+  // Format: "12 JP (...)" atau "12 JP" di awal
+  const leadingJp = raw.match(/^\s*(\d{1,3})\s*(?:JP|Jam\s+Pelajaran)\b/i);
+  if (leadingJp) {
+    const v = parseInt(leadingJp[1], 10);
+    if (v >= 1 && v <= 200) return v;
+  }
+
+  // Format: "3 Pertemuan × 2 JP" -> 3 * 2 = 6 JP
+  const meetTimesJp = raw.match(/(\d{1,2})\s*Pertemuan\s*[×x]\s*(\d{1,2})\s*JP\b/i);
+  if (meetTimesJp) {
+    const m = parseInt(meetTimesJp[1], 10);
+    const j = parseInt(meetTimesJp[2], 10);
+    if (m >= 1 && j >= 1) return m * j;
+  }
+
+  // Format: "4 x 45 JP" atau "4 × 40 Menit" (angka kedua >= 25 adalah menit per JP)
+  const timesFormat = raw.match(/(\d{1,2})\s*[×x]\s*(\d{1,3})\s*(?:JP|Menit|Mnt)/i);
+  if (timesFormat) {
+    const a = parseInt(timesFormat[1], 10);
+    const b = parseInt(timesFormat[2], 10);
+    if (b >= 25) return a;
+    if (a >= 1 && b >= 1 && b <= 8) return a * b;
+  }
+
+  // Fallback: cari angka diikuti "JP" di mana saja (bukan "/Minggu" atau "/Tahun")
+  const anyJp = raw.match(/\b(\d{1,3})\s*JP\b(?!\s*\/)/i);
+  if (anyJp) {
+    const v = parseInt(anyJp[1], 10);
+    if (v >= 1 && v <= 200) return v;
+  }
+
+  return null;
+}
+
+function formatAlokasiWaktuLabel(
+  totalJp: number,
+  polaBab: number[],
+  menitPerJp: number,
+  cyclePattern?: number[]
+): string {
+  const jumlahPertemuan = polaBab.length;
+  const isUniform = polaBab.length > 0 && polaBab.every((v) => v === polaBab[0]);
+  if (isUniform) {
+    return `${totalJp} JP (${jumlahPertemuan} Pertemuan × ${polaBab[0]} JP @ ${menitPerJp} Menit)`;
+  }
+
+  // Cek apakah polaBab mengikuti siklus cyclePattern secara utuh tanpa penyesuaian
+  if (cyclePattern && cyclePattern.length > 1) {
+    const isExactCycle = cyclePattern.some((_, offset) =>
+      polaBab.every((val, k) => val === cyclePattern[(offset + k) % cyclePattern.length])
+    );
+    if (isExactCycle) {
+      return `${totalJp} JP (${jumlahPertemuan} Pertemuan — Pola ${cyclePattern.join("+")} JP @ ${menitPerJp} Menit)`;
+    }
+  }
+
+  const patternDisplay =
+    polaBab.length <= 8
+      ? polaBab.join("+")
+      : `${polaBab.slice(0, 4).join("+")}+…`;
+  return `${totalJp} JP (${jumlahPertemuan} Pertemuan: ${patternDisplay} JP @ ${menitPerJp} Menit)`;
+}
+
 /**
  * Menghitung jumlah pertemuan & pola JP per pertemuan suatu Bab berdasarkan total JP Bab
  * dan pola Roster mingguan (misal [3, 2] untuk 3 JP + 2 JP per pekan).
+ * Menjamin invarian matematis: sum(polaBab) === totalJpBab.
  */
 export function calculateMeetingsFromPattern(
   totalJpBab: number,
@@ -291,15 +407,31 @@ export function calculateMeetingsFromPattern(
   const safeTotalJp = Math.max(1, Math.round(totalJpBab));
 
   if (!polaJp || polaJp.length === 0) {
-    const jpEach = Math.max(1, Math.round(fallbackJpPerPertemuan));
-    const jumlahPertemuan = Math.min(16, Math.max(1, Math.round(safeTotalJp / jpEach)));
-    const polaBab = Array.from({ length: jumlahPertemuan }, () => jpEach);
+    let jpEach = Math.max(1, Math.round(fallbackJpPerPertemuan));
+    // Jika total JP tidak habis dibagi jpEach default, pilih pembagi alami 2 atau 3 JP bila habis dibagi
+    if (safeTotalJp % jpEach !== 0) {
+      if (jpEach === 3 && safeTotalJp >= 4 && safeTotalJp % 2 === 0 && safeTotalJp / 2 <= 10) {
+        jpEach = 2;
+      } else if (jpEach === 2 && safeTotalJp >= 3 && safeTotalJp % 3 === 0 && safeTotalJp / 3 <= 10) {
+        jpEach = 3;
+      }
+    }
+
+    const rawMeetings = safeTotalJp % jpEach === 0
+      ? safeTotalJp / jpEach
+      : Math.max(1, Math.round(safeTotalJp / jpEach));
+    const jumlahPertemuan = Math.min(MAX_MEETINGS_PER_BAB, Math.min(safeTotalJp, Math.max(1, rawMeetings)));
+    const polaBab =
+      jumlahPertemuan * jpEach === safeTotalJp
+        ? Array.from({ length: jumlahPertemuan }, () => jpEach)
+        : distributeJpAcrossMeetings(safeTotalJp, jumlahPertemuan);
+
     return {
       jumlahPertemuan,
       polaBab,
       hariBab: [],
-      alokasiWaktu: `${safeTotalJp} JP (${jumlahPertemuan} Pertemuan × ${jpEach} JP @ ${menitPerJp} Menit)`,
-      jpPertemuanUtama: jpEach,
+      alokasiWaktu: formatAlokasiWaktuLabel(safeTotalJp, polaBab, menitPerJp),
+      jpPertemuanUtama: polaBab[0] || jpEach,
       nextSlotIndex: 0
     };
   }
@@ -309,8 +441,14 @@ export function calculateMeetingsFromPattern(
 
   if (isUniform) {
     const jpEach = cleanPattern[0];
-    const jumlahPertemuan = Math.min(16, Math.max(1, Math.round(safeTotalJp / jpEach)));
-    const polaBab = Array.from({ length: jumlahPertemuan }, () => jpEach);
+    const rawMeetings = safeTotalJp % jpEach === 0
+      ? safeTotalJp / jpEach
+      : Math.max(1, Math.round(safeTotalJp / jpEach));
+    const jumlahPertemuan = Math.min(MAX_MEETINGS_PER_BAB, Math.min(safeTotalJp, Math.max(1, rawMeetings)));
+    const polaBab =
+      jumlahPertemuan * jpEach === safeTotalJp
+        ? Array.from({ length: jumlahPertemuan }, () => jpEach)
+        : distributeJpAcrossMeetings(safeTotalJp, jumlahPertemuan);
     const hariBab =
       hariList && hariList.length > 0
         ? Array.from({ length: jumlahPertemuan }, (_, i) => hariList[(startSlotIndex + i) % hariList.length])
@@ -319,19 +457,20 @@ export function calculateMeetingsFromPattern(
       jumlahPertemuan,
       polaBab,
       hariBab,
-      alokasiWaktu: `${safeTotalJp} JP (${jumlahPertemuan} Pertemuan × ${jpEach} JP @ ${menitPerJp} Menit)`,
-      jpPertemuanUtama: jpEach,
+      alokasiWaktu: formatAlokasiWaktuLabel(safeTotalJp, polaBab, menitPerJp),
+      jpPertemuanUtama: polaBab[0] || jpEach,
       nextSlotIndex: hariList && hariList.length > 0 ? (startSlotIndex + jumlahPertemuan) % hariList.length : 0
     };
   }
 
-  // Pola bervariasi (mis. [3, 2]): cari jumlah pertemuan m ∈ [1..16] dengan selisih total JP terkecil
+  // Pola bervariasi (mis. [3, 2]): cari jumlah pertemuan m ∈ [1..MAX_MEETINGS_PER_BAB] dengan selisih total JP terkecil
   let bestM = 1;
   let bestDiff = Infinity;
   let bestSum = cleanPattern[0];
 
   let runningSum = 0;
-  for (let m = 1; m <= 16; m++) {
+  const maxTry = Math.min(MAX_MEETINGS_PER_BAB, safeTotalJp);
+  for (let m = 1; m <= maxTry; m++) {
     runningSum += cleanPattern[(startSlotIndex + m - 1) % cleanPattern.length];
     const diff = Math.abs(runningSum - safeTotalJp);
     if (diff < bestDiff || (diff === bestDiff && runningSum >= safeTotalJp && bestSum < safeTotalJp)) {
@@ -348,6 +487,30 @@ export function calculateMeetingsFromPattern(
     { length: bestM },
     (_, i) => cleanPattern[(startSlotIndex + i) % cleanPattern.length]
   );
+
+  // Jamin sum(polaBab) === safeTotalJp agar total JP dan rincian pertemuan tidak pernah bertentangan
+  let delta = safeTotalJp - polaBab.reduce((acc, v) => acc + v, 0);
+  if (delta !== 0) {
+    let safety = 0;
+    while (delta > 0 && safety < 64) {
+      const idx = (bestM - 1 - (safety % bestM) + bestM) % bestM;
+      if (polaBab[idx] < 8) {
+        polaBab[idx] += 1;
+        delta -= 1;
+      }
+      safety += 1;
+    }
+    safety = 0;
+    while (delta < 0 && safety < 64) {
+      const idx = (bestM - 1 - (safety % bestM) + bestM) % bestM;
+      if (polaBab[idx] > 1) {
+        polaBab[idx] -= 1;
+        delta += 1;
+      }
+      safety += 1;
+    }
+  }
+
   const hariBab =
     hariList && hariList.length > 0
       ? Array.from({ length: bestM }, (_, i) => hariList[(startSlotIndex + i) % hariList.length])
@@ -357,8 +520,60 @@ export function calculateMeetingsFromPattern(
     jumlahPertemuan: bestM,
     polaBab,
     hariBab,
-    alokasiWaktu: `${safeTotalJp} JP (${bestM} Pertemuan — Pola ${cleanPattern.join("+")} JP @ ${menitPerJp} Menit)`,
+    alokasiWaktu: formatAlokasiWaktuLabel(safeTotalJp, polaBab, menitPerJp, cleanPattern),
     jpPertemuanUtama: polaBab[0] || cleanPattern[0],
     nextSlotIndex: (startSlotIndex + bestM) % cleanPattern.length
+  };
+}
+
+/**
+ * Menghitung ulang Total JP, pola pertemuan, dan teks alokasi waktu saat guru mengubah Jumlah Pertemuan secara manual.
+ */
+export function recalculateAllocationForMeetings(
+  targetMeetings: number,
+  options: {
+    polaRoster?: number[];
+    hariRoster?: string[];
+    fallbackJpPerPertemuan?: number;
+    menitPerJp?: number;
+    startSlotIndex?: number;
+  } = {}
+): PatternMeetingAllocation & { totalJp: number } {
+  const safeMeetings = Math.min(MAX_MEETINGS_PER_BAB, Math.max(1, Math.round(targetMeetings || 1)));
+  const menitPerJp = options.menitPerJp || 40;
+  const startSlotIndex = options.startSlotIndex || 0;
+  const cleanPattern =
+    Array.isArray(options.polaRoster) && options.polaRoster.length > 0
+      ? options.polaRoster.map((v) => Math.max(1, Math.round(Number(v) || 2)))
+      : undefined;
+
+  let polaBab: number[];
+  if (cleanPattern && cleanPattern.length > 0) {
+    polaBab = Array.from(
+      { length: safeMeetings },
+      (_, i) => cleanPattern[(startSlotIndex + i) % cleanPattern.length]
+    );
+  } else {
+    const jpEach = Math.max(1, Math.min(6, Math.round(options.fallbackJpPerPertemuan || 2)));
+    polaBab = Array.from({ length: safeMeetings }, () => jpEach);
+  }
+
+  const totalJp = polaBab.reduce((acc, v) => acc + v, 0);
+  const hariBab =
+    Array.isArray(options.hariRoster) && options.hariRoster.length > 0
+      ? Array.from(
+          { length: safeMeetings },
+          (_, i) => options.hariRoster![(startSlotIndex + i) % options.hariRoster!.length]
+        )
+      : [];
+
+  return {
+    totalJp,
+    jumlahPertemuan: safeMeetings,
+    polaBab,
+    hariBab,
+    alokasiWaktu: formatAlokasiWaktuLabel(totalJp, polaBab, menitPerJp, cleanPattern),
+    jpPertemuanUtama: polaBab[0] || 2,
+    nextSlotIndex: cleanPattern ? (startSlotIndex + safeMeetings) % cleanPattern.length : 0
   };
 }

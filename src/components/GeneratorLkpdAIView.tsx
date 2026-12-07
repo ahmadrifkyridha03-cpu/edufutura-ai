@@ -20,7 +20,12 @@ import {
   PerangkatAjarSyncData,
   PerangkatBabItem
 } from "../utils/perangkatSyncHelper";
-import { deriveRosterFromJadwal } from "../utils/rosterHelper";
+import {
+  deriveRosterFromJadwal,
+  inferMenitPerJp,
+  MAX_MEETINGS_PER_BAB,
+  recalculateAllocationForMeetings
+} from "../utils/rosterHelper";
 import { buildPerMeetingLkpdHtml } from "../utils/athirahModulBuilder";
 import { sanitizeHtml } from "../utils/sanitizeHtml";
 import {
@@ -68,7 +73,7 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     mataPelajaran: availableMapels[0] || "Informatika",
     topik: "Bab 1: Berpikir Komputasional dan Algoritma Dasar",
     tujuan: "",
-    waktu: "2 x 45 Menit",
+    waktu: "4 JP (2 Pertemuan × 2 JP @ 40 Menit)",
     jumlahPertemuan: "2",
     jpPerPertemuan: 2,
     polaJpPerPertemuan: undefined as number[] | undefined,
@@ -144,16 +149,33 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
       const nextMapel = data.mataPelajaran || prev.mataPelajaran;
       const nextKelas = data.kelas || prev.kelas;
       const derivedJadwalRoster = deriveRosterFromJadwal(jadwalList, nextMapel, nextKelas || data.fase || prev.fase);
+      const resolvedJumlahPertemuan =
+        useManual && data.activeJumlahPertemuan
+          ? data.activeJumlahPertemuan
+          : useActiveRefinements && data.activeJumlahPertemuan
+          ? data.activeJumlahPertemuan
+          : activeBab?.jumlahPertemuan || prev.jumlahPertemuan;
+      const resolvedMeetingCount = Math.max(1, parseInt(String(resolvedJumlahPertemuan || "2"), 10) || 2);
+      const rawCandidatePola =
+        useManual
+          ? data.polaJpPerPertemuan
+          : useActiveRefinements && data.activeWaktu
+          ? data.polaJpPerPertemuan
+          : activeBab?.polaJpPerPertemuan;
       const nextPola =
-        (useActiveRefinements && data.polaJpPerPertemuan) ||
-        activeBab?.polaJpPerPertemuan ||
-        data.polaJpPerPertemuan ||
-        (derivedJadwalRoster.isActive ? derivedJadwalRoster.polaJpPerPertemuan : undefined);
+        Array.isArray(rawCandidatePola) && rawCandidatePola.length === resolvedMeetingCount
+          ? rawCandidatePola
+          : undefined;
+      const rawCandidateHari =
+        useManual
+          ? data.hariPertemuanList
+          : useActiveRefinements && data.activeWaktu
+          ? data.hariPertemuanList
+          : activeBab?.hariPertemuanList;
       const nextHari =
-        (useActiveRefinements && data.hariPertemuanList) ||
-        activeBab?.hariPertemuanList ||
-        data.hariPertemuanList ||
-        (derivedJadwalRoster.isActive ? derivedJadwalRoster.hariPertemuanList : undefined);
+        Array.isArray(rawCandidateHari) && rawCandidateHari.length === resolvedMeetingCount
+          ? rawCandidateHari
+          : undefined;
       const nextRosterRingkasan =
         data.rosterRingkasan ||
         (derivedJadwalRoster.isActive ? derivedJadwalRoster.ringkasanSingkat : undefined);
@@ -263,7 +285,24 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
       return;
     }
     if (daftarBab.length === 0 && !form.topik) return;
-    syncModulStateToPerangkat(form, daftarBab, selectedBabId, isManualBab, "lkpd_ai");
+    const synced = syncModulStateToPerangkat(form, daftarBab, selectedBabId, isManualBab, "lkpd_ai");
+    if (!isManualBab && synced?.daftarBab?.length > 0) {
+      setDaftarBab((prev) => {
+        const prevBab = prev.find((b) => b.id === selectedBabId);
+        const nextBab = synced.daftarBab.find((b) => b.id === selectedBabId);
+        if (
+          prevBab &&
+          nextBab &&
+          prevBab.alokasiWaktu === nextBab.alokasiWaktu &&
+          prevBab.jumlahPertemuan === nextBab.jumlahPertemuan &&
+          prevBab.judulBab === nextBab.judulBab &&
+          (prevBab.polaJpPerPertemuan || []).join(",") === (nextBab.polaJpPerPertemuan || []).join(",")
+        ) {
+          return prev;
+        }
+        return synced.daftarBab;
+      });
+    }
   }, [
     form.topik,
     form.tujuan,
@@ -271,6 +310,8 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     form.mataPelajaran,
     form.jumlahPertemuan,
     form.jpPerPertemuan,
+    form.waktu,
+    form.polaJpPerPertemuan?.join(","),
     form.model,
     form.programKhas,
     form.formatOutput,
@@ -292,6 +333,15 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
       setIsManualBab(false);
       setSelectedMeetingFilter(0);
       const derivedJadwalRoster = deriveRosterFromJadwal(jadwalList, form.mataPelajaran, form.kelas || form.fase);
+      const babMeetings = Math.max(1, parseInt(String(bab.jumlahPertemuan || form.jumlahPertemuan || "2"), 10) || 2);
+      const babPolaValid =
+        Array.isArray(bab.polaJpPerPertemuan) && bab.polaJpPerPertemuan.length === babMeetings
+          ? bab.polaJpPerPertemuan
+          : undefined;
+      const babHariValid =
+        Array.isArray(bab.hariPertemuanList) && bab.hariPertemuanList.length === babMeetings
+          ? bab.hariPertemuanList
+          : undefined;
       const nextForm = {
         ...form,
         semester: bab.semester === "2" || bab.semester === "Genap" ? "Genap" : "Ganjil",
@@ -300,8 +350,8 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
         waktu: bab.alokasiWaktu || form.waktu,
         jumlahPertemuan: bab.jumlahPertemuan || form.jumlahPertemuan,
         jpPerPertemuan: bab.jpPerPertemuan || form.jpPerPertemuan,
-        polaJpPerPertemuan: bab.polaJpPerPertemuan || (derivedJadwalRoster.isActive ? derivedJadwalRoster.polaJpPerPertemuan : form.polaJpPerPertemuan),
-        hariPertemuanList: bab.hariPertemuanList || (derivedJadwalRoster.isActive ? derivedJadwalRoster.hariPertemuanList : form.hariPertemuanList),
+        polaJpPerPertemuan: babPolaValid,
+        hariPertemuanList: babHariValid,
         rosterRingkasan: form.rosterRingkasan || (derivedJadwalRoster.isActive ? derivedJadwalRoster.ringkasanSingkat : undefined)
       };
       setForm(nextForm);
@@ -398,7 +448,7 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     }, 500);
   };
 
-  const totalPertemuanCount = Math.min(16, Math.max(1, parseInt(String(form.jumlahPertemuan || "2"), 10) || 2));
+  const totalPertemuanCount = Math.min(MAX_MEETINGS_PER_BAB, Math.max(1, parseInt(String(form.jumlahPertemuan || "2"), 10) || 2));
 
   return (
     <div className="space-y-6">
@@ -501,7 +551,9 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
                 >
                   {daftarBab.map((bab) => (
                     <option key={bab.id} value={bab.id}>
-                      {bab.judulBab} ({bab.jumlahPertemuan} Pertemuan)
+                      {/pertemuan/i.test(bab.alokasiWaktu || "")
+                        ? `${bab.judulBab} — ${bab.alokasiWaktu}`
+                        : `${bab.judulBab} (${bab.jumlahPertemuan} Pertemuan)`}
                     </option>
                   ))}
                   <option value="custom">✏️ Ketik Judul Bab / Materi Manual...</option>
@@ -583,27 +635,58 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
                 <select
                   value={form.jumlahPertemuan}
                   onChange={(e) => {
+                    const targetN = Math.min(MAX_MEETINGS_PER_BAB, Math.max(1, parseInt(e.target.value, 10) || 1));
                     setSelectedMeetingFilter(0);
-                    setForm((prev) => ({ ...prev, jumlahPertemuan: e.target.value }));
+                    setForm((prev) => {
+                      const derived = deriveRosterFromJadwal(jadwalList, prev.mataPelajaran, prev.kelas || prev.fase);
+                      const latestSync = getPerangkatSyncData();
+                      const cycleLen =
+                        latestSync?.pertemuanPerMinggu && latestSync.pertemuanPerMinggu > 0
+                          ? latestSync.pertemuanPerMinggu
+                          : undefined;
+                      const pola = derived.isActive
+                        ? derived.polaJpPerPertemuan
+                        : Array.isArray(latestSync?.weeklyPolaRoster) && latestSync.weeklyPolaRoster.length > 0
+                        ? latestSync.weeklyPolaRoster
+                        : prev.rosterRingkasan && Array.isArray(prev.polaJpPerPertemuan) && prev.polaJpPerPertemuan.length > 0
+                        ? cycleLen
+                          ? prev.polaJpPerPertemuan.slice(0, Math.min(cycleLen, prev.polaJpPerPertemuan.length))
+                          : prev.polaJpPerPertemuan
+                        : undefined;
+                      const hari = derived.isActive
+                        ? derived.hariPertemuanList
+                        : Array.isArray(latestSync?.weeklyHariRoster) && latestSync.weeklyHariRoster.length > 0
+                        ? latestSync.weeklyHariRoster
+                        : prev.rosterRingkasan && Array.isArray(prev.hariPertemuanList) && prev.hariPertemuanList.length > 0
+                        ? cycleLen
+                          ? prev.hariPertemuanList.slice(0, Math.min(cycleLen, prev.hariPertemuanList.length))
+                          : prev.hariPertemuanList
+                        : undefined;
+                      const menitPerJp = inferMenitPerJp(`${prev.jenjang} ${prev.fase}`);
+                      const alloc = recalculateAllocationForMeetings(targetN, {
+                        polaRoster: pola,
+                        hariRoster: hari,
+                        fallbackJpPerPertemuan: prev.jpPerPertemuan || 2,
+                        menitPerJp
+                      });
+                      const isNonUniform = alloc.polaBab.some((v) => v !== alloc.polaBab[0]);
+                      return {
+                        ...prev,
+                        jumlahPertemuan: String(alloc.jumlahPertemuan),
+                        waktu: alloc.alokasiWaktu,
+                        jpPerPertemuan: alloc.jpPertemuanUtama,
+                        polaJpPerPertemuan: pola || isNonUniform ? alloc.polaBab : undefined,
+                        hariPertemuanList: alloc.hariBab.length > 0 ? alloc.hariBab : undefined
+                      };
+                    });
                   }}
                   className="w-full px-2.5 py-1.5 text-xs font-bold border rounded-lg bg-white dark:bg-slate-950 border-slate-300 dark:border-white/10 outline-none"
                 >
-                  <option value="1">1 Pertemuan</option>
-                  <option value="2">2 Pertemuan</option>
-                  <option value="3">3 Pertemuan</option>
-                  <option value="4">4 Pertemuan</option>
-                  <option value="5">5 Pertemuan</option>
-                  <option value="6">6 Pertemuan</option>
-                  <option value="7">7 Pertemuan</option>
-                  <option value="8">8 Pertemuan</option>
-                  <option value="9">9 Pertemuan</option>
-                  <option value="10">10 Pertemuan</option>
-                  <option value="11">11 Pertemuan</option>
-                  <option value="12">12 Pertemuan</option>
-                  <option value="13">13 Pertemuan</option>
-                  <option value="14">14 Pertemuan</option>
-                  <option value="15">15 Pertemuan</option>
-                  <option value="16">16 Pertemuan</option>
+                  {Array.from({ length: Math.max(16, totalPertemuanCount) }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={String(n)}>
+                      {n} Pertemuan
+                    </option>
+                  ))}
                 </select>
               </div>
 
