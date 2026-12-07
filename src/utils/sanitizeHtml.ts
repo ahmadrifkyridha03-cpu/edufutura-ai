@@ -25,6 +25,7 @@ export function sanitizeHtml(rawHtml: string): string {
   if (typeof window === "undefined") return scopedHtml;
 
   return DOMPurify.sanitize(scopedHtml, {
+    USE_PROFILES: { html: true, svg: true },
     ADD_TAGS: ["style", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "colgroup", "col", "font"],
     ADD_ATTR: [
       "style",
@@ -39,7 +40,11 @@ export function sanitizeHtml(rawHtml: string): string {
       "align",
       "valign",
       "bgcolor",
-      "color"
+      "color",
+      "data-lkpd-theme",
+      "viewBox",
+      "xmlns",
+      "preserveAspectRatio"
     ],
     FORCE_BODY: true
   });

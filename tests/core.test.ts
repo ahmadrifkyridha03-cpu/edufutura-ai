@@ -2068,3 +2068,90 @@ Peserta didik mampu menyajikan dan menganalisis data serta menentukan peluang em
   assert.equal(protaHeaderReject.valid, false, "PROTA dengan header 114 JP / Tahun pada RME 190 JP wajib ditolak");
   assert.ok(protaHeaderReject.reason?.includes("114 JP"));
 });
+
+test("LKPD profesional: corak 4 tema, ilustrasi SVG kontekstual 6 bab Matematika & variasi antar pertemuan", () => {
+  const expectedByTopic: Array<[string, RegExp]> = [
+    ["Bab 1: Bilangan", /BILANGAN BULAT/i],
+    ["Bab 2: Aljabar", /UBIN ALJABAR/i],
+    ["Bab 3: PLSV dan PtLSV", /NERACA KESETIMBANGAN PLSV/i],
+    ["Bab 4: Perbandingan Senilai dan Berbalik Nilai", /PERBANDINGAN SENILAI/i],
+    ["Bab 5: Penyajian Data", /DIAGRAM BATANG/i],
+    ["Bab 6: Garis dan Sudut", /GARIS SEJAJAR/i]
+  ];
+
+  for (const [topik, topicRegex] of expectedByTopic) {
+    const htmlP1 = buildPerMeetingLkpdHtml(
+      {
+        namaSekolah: "Sekolah Islam Athirah",
+        namaGuru: "Guru Matematika",
+        mataPelajaran: "Matematika",
+        topik,
+        kelas: "VII A",
+        fase: "Fase D",
+        jenjang: "SMP",
+        waktu: "5 JP (2 Pertemuan)",
+        jumlahPertemuan: "2",
+        programKhas: "Public Speaking",
+        formatOutput: "sekolah_format1_iso",
+        lkpdTheme: "athirah_emerald",
+        sertakanGambarLkpd: true
+      },
+      { selectedMeeting: 1, standalone: true }
+    );
+    assert.ok(htmlP1.includes("015-LKPD-1/F/KUR/00/IX/2025"), `${topik} wajib menjaga KOP ISO 015-LKPD-1`);
+    assert.ok(htmlP1.includes("lkpd-pertemuan-container"), `${topik} wajib memakai container LKPD`);
+    assert.ok(htmlP1.includes("Public Speaking"), `${topik} wajib memuat Program Khas Public Speaking`);
+    assert.ok(/<svg\b[^>]*role="img"/i.test(htmlP1), `${topik} wajib memuat ilustrasi diagram SVG`);
+    assert.ok(topicRegex.test(htmlP1), `${topik} wajib menghasilkan ilustrasi spesifik topiknya`);
+    assert.ok(htmlP1.includes("lkpd-pro-grid-workspace"), `${topik} wajib menyediakan area kerja dot-grid`);
+  }
+
+  // Variasi diagram antara Pertemuan 1 vs Pertemuan 2 untuk topik yang sama (mis. PLSV Neraca vs PtLSV Garis Bilangan)
+  const plsvP2 = buildPerMeetingLkpdHtml(
+    {
+      mataPelajaran: "Matematika",
+      topik: "Bab 3: PLSV dan PtLSV",
+      jumlahPertemuan: "2",
+      formatOutput: "sekolah_format1_iso"
+    },
+    { selectedMeeting: 2, standalone: true }
+  );
+  assert.ok(/GARIS BILANGAN HIMPUNAN PENYELESAIAN/i.test(plsvP2));
+
+  // Opsi sertakanGambarLkpd: false menonaktifkan blok gambar sambil tetap menjaga kerangka A-E & Public Speaking
+  const noImgLkpd = buildPerMeetingLkpdHtml(
+    {
+      mataPelajaran: "Matematika",
+      topik: "Bab 1: Bilangan",
+      jumlahPertemuan: "1",
+      programKhas: "Public Speaking",
+      formatOutput: "sekolah_format1_iso",
+      sertakanGambarLkpd: false
+    },
+    { selectedMeeting: 1, standalone: true }
+  );
+  assert.equal(noImgLkpd.includes('<div class="lkpd-pro-figure"'), false);
+  assert.ok(noImgLkpd.includes("Public Speaking") && noImgLkpd.includes("UJI PEMAHAMAN MANDIRI"));
+
+  // Verifikasi 4 tema corak LKPD menghasilkan palet dan atribut tema masing-masing
+  const themePalettes: Array<["athirah_emerald" | "editorial_ocean" | "botanical_fresh" | "minimalist_monochrome", string]> = [
+    ["athirah_emerald", "#0d5c63"],
+    ["editorial_ocean", "#1e3a5f"],
+    ["botanical_fresh", "#166534"],
+    ["minimalist_monochrome", "#1e293b"]
+  ];
+  for (const [themeId, hex] of themePalettes) {
+    const themed = buildPerMeetingLkpdHtml(
+      {
+        mataPelajaran: "Matematika",
+        topik: "Bab 5: Penyajian Data",
+        jumlahPertemuan: "1",
+        lkpdTheme: themeId,
+        formatOutput: "sekolah_format1_iso"
+      },
+      { selectedMeeting: 1, standalone: true }
+    );
+    assert.ok(themed.includes(`data-lkpd-theme="${themeId}"`));
+    assert.ok(themed.includes(hex));
+  }
+});

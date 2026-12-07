@@ -42,6 +42,7 @@ import {
 } from "../utils/rosterHelper";
 import { getActiveUserId } from "../lib/firebase";
 import { buildCompleteModulAjarHtml } from "../utils/athirahModulBuilder";
+import { convertInlineSvgsToPngDataUris, getLkpdProPrintCss } from "../utils/lkpdVisualBuilder";
 import { sanitizeHtml } from "../utils/sanitizeHtml";
 import { AiProgressStepper } from "./AiProgressStepper";
 
@@ -602,10 +603,11 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
   };
 
   // Export Word .doc
-  const handleExportWord = () => {
+  const handleExportWord = async () => {
     if (!generatedHtml) return;
 
     try {
+      const wordReadyHtml = await convertInlineSvgsToPngDataUris(generatedHtml);
       const header = `
         <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
         <head>
@@ -631,10 +633,10 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
             table { width: 100%; border-collapse: collapse; margin-bottom: 12pt; page-break-inside: auto; }
             thead { display: table-header-group; }
             tr { page-break-inside: avoid !important; break-inside: avoid !important; }
-            th { border: 1pt solid #000000; padding: 5pt 6pt; vertical-align: middle; text-align: center; font-size: 11pt; font-weight: bold; background-color: #9CC2E5 !important; color: #000000 !important; font-family: 'Times New Roman', Times, serif !important; }
-            td { border: 1pt solid #000000; padding: 4pt 6pt; vertical-align: top; text-align: left; font-size: 11pt; color: #000000 !important; background-color: #ffffff !important; font-family: 'Times New Roman', Times, serif !important; }
+            th { border: 1pt solid #000000; padding: 5pt 6pt; vertical-align: middle; text-align: center; font-size: 11pt; font-weight: bold; background-color: #9CC2E5; color: #000000; font-family: 'Times New Roman', Times, serif; }
+            td { border: 1pt solid #000000; padding: 4pt 6pt; vertical-align: top; text-align: left; font-size: 11pt; color: #000000; background-color: #ffffff; font-family: 'Times New Roman', Times, serif; }
             .iso-kop-table { width: 100% !important; border-collapse: collapse !important; border: 1pt solid #000000 !important; margin-bottom: 10pt !important; font-family: Arial, Helvetica, sans-serif !important; }
-            .iso-kop-table td { border: 1pt solid #000000 !important; padding: 2pt 4pt !important; font-family: Arial, Helvetica, sans-serif !important; font-size: 8pt !important; vertical-align: middle !important; }
+            .iso-kop-table td { border: 1pt solid #000000 !important; padding: 2pt 4pt !important; font-family: Arial, Helvetica, sans-serif !important; font-size: 8pt !important; vertical-align: middle !important; background-color: #ffffff !important; color: #000000 !important; }
             .iso-kop-table img.logo-athirah-kop { width: 65px !important; height: auto !important; display: block !important; margin: 0 auto !important; }
             .table-format1-athirah { width: 100% !important; border-collapse: collapse !important; border: 1pt solid #000000 !important; margin-bottom: 12pt !important; font-family: 'Times New Roman', Times, serif !important; font-size: 11pt !important; table-layout: fixed !important; }
             .table-format1-athirah th { border: 1pt solid #000000 !important; padding: 5pt 6pt !important; background-color: #9CC2E5 !important; color: #000000 !important; font-family: 'Times New Roman', Times, serif !important; font-weight: bold !important; text-align: center !important; font-size: 11pt !important; }
@@ -642,6 +644,7 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
             .table-asesmen-017 { width: 100% !important; border-collapse: collapse !important; border: 1pt solid #000000 !important; margin-bottom: 12pt !important; font-family: 'Times New Roman', Times, serif !important; font-size: 11pt !important; table-layout: fixed !important; }
             .table-asesmen-017 th { border: 1pt solid #000000 !important; padding: 5pt 6pt !important; background-color: #9CC2E5 !important; color: #000000 !important; font-family: 'Times New Roman', Times, serif !important; font-weight: bold !important; text-align: center !important; font-size: 11pt !important; }
             .table-asesmen-017 td { border: 1pt solid #000000 !important; padding: 4pt 6pt !important; vertical-align: top !important; font-family: 'Times New Roman', Times, serif !important; font-size: 11pt !important; }
+            ${getLkpdProPrintCss()}
             ul, ol { margin-bottom: 4pt; padding-left: 18pt; }
             li { margin-bottom: 2pt; color: #000000; }
           </style>
@@ -649,7 +652,7 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
         <body>
       `;
       const footer = "</body></html>";
-      const fullSource = header + generatedHtml + footer;
+      const fullSource = header + wordReadyHtml + footer;
 
       const blob = new Blob(["\ufeff", fullSource], { type: "application/msword" });
       const url = URL.createObjectURL(blob);
@@ -693,10 +696,10 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
             table { width: 100%; border-collapse: collapse; margin-bottom: 14px; page-break-inside: auto; }
             thead { display: table-header-group !important; }
             tr { page-break-inside: avoid !important; break-inside: avoid !important; }
-            th { border: 1pt solid #000000 !important; padding: 5pt 6pt; vertical-align: middle; text-align: center; font-size: 11pt; font-weight: bold; background-color: #9CC2E5 !important; color: #000000 !important; font-family: 'Times New Roman', Times, serif !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            td { border: 1pt solid #000000 !important; padding: 4pt 6pt; vertical-align: top; text-align: left; font-size: 11pt; color: #000000 !important; background-color: #ffffff !important; font-family: 'Times New Roman', Times, serif !important; }
+            th { border: 1pt solid #000000; padding: 5pt 6pt; vertical-align: middle; text-align: center; font-size: 11pt; font-weight: bold; background-color: #9CC2E5; color: #000000; font-family: 'Times New Roman', Times, serif; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            td { border: 1pt solid #000000; padding: 4pt 6pt; vertical-align: top; text-align: left; font-size: 11pt; color: #000000; background-color: #ffffff; font-family: 'Times New Roman', Times, serif; }
             .iso-kop-table { width: 100% !important; border-collapse: collapse !important; border: 1pt solid #000000 !important; margin-bottom: 10pt !important; font-family: Arial, Helvetica, sans-serif !important; }
-            .iso-kop-table td { border: 1pt solid #000000 !important; padding: 2pt 4pt !important; font-family: Arial, Helvetica, sans-serif !important; font-size: 8pt !important; vertical-align: middle !important; }
+            .iso-kop-table td { border: 1pt solid #000000 !important; padding: 2pt 4pt !important; font-family: Arial, Helvetica, sans-serif !important; font-size: 8pt !important; vertical-align: middle !important; background-color: #ffffff !important; color: #000000 !important; }
             .iso-kop-table img.logo-athirah-kop { display: inline-block !important; width: 68px !important; height: auto !important; margin: 0 auto !important; }
             .table-format1-athirah { width: 100% !important; border-collapse: collapse !important; border: 1pt solid #000000 !important; margin-bottom: 14pt !important; font-family: 'Times New Roman', Times, serif !important; font-size: 11pt !important; table-layout: fixed !important; }
             .table-format1-athirah th { border: 1pt solid #000000 !important; padding: 5pt 6pt !important; background-color: #9CC2E5 !important; color: #000000 !important; font-family: 'Times New Roman', Times, serif !important; font-weight: 700 !important; text-align: center !important; font-size: 11pt !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -704,6 +707,7 @@ export const ModulAjarAIView: React.FC<ModulAjarAIViewProps> = ({ config, siswaL
             .table-asesmen-017 { width: 100% !important; border-collapse: collapse !important; border: 1pt solid #000000 !important; margin-bottom: 14pt !important; font-family: 'Times New Roman', Times, serif !important; font-size: 11pt !important; table-layout: fixed !important; }
             .table-asesmen-017 th { border: 1pt solid #000000 !important; padding: 5pt 6pt !important; background-color: #9CC2E5 !important; color: #000000 !important; font-family: 'Times New Roman', Times, serif !important; font-weight: 700 !important; text-align: center !important; font-size: 11pt !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             .table-asesmen-017 td { border: 1pt solid #000000 !important; padding: 4pt 6pt !important; vertical-align: top !important; font-family: 'Times New Roman', Times, serif !important; font-size: 11pt !important; }
+            ${getLkpdProPrintCss()}
             ul, ol { margin-bottom: 4px; padding-left: 18px; }
             li { margin-bottom: 2px; color: #000000; }
             @media print {

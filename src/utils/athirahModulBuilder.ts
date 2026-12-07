@@ -1,4 +1,5 @@
 import { ATHIRAH_LOGO_BASE64 } from "./athirahLogo";
+import { LkpdVisualThemeId, renderProLkpdMeetingPage } from "./lkpdVisualBuilder";
 import {
   distributeJpAcrossMeetings,
   MAX_MEETINGS_PER_BAB,
@@ -44,6 +45,8 @@ export interface AthirahModulInput {
   polaJpPerPertemuan?: number[];
   hariPertemuanList?: string[];
   rosterRingkasan?: string;
+  lkpdTheme?: LkpdVisualThemeId;
+  sertakanGambarLkpd?: boolean;
 }
 
 /**
@@ -491,11 +494,6 @@ export function buildPerMeetingLkpdHtml(
     formData.formatOutput === "sekolah_format2_iso" ||
     formData.templateCategory === "sekolah";
 
-  const cellStyle =
-    "border: 1px solid #000000; padding: 6px 8px; font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000000; vertical-align: top; line-height: 1.35;";
-  const headerCellStyle =
-    "border: 1px solid #000000; padding: 6px 8px; background-color: #9CC2E5; font-family: 'Times New Roman', Times, serif; font-size: 11pt; font-weight: bold; color: #000000; text-align: center; vertical-align: middle;";
-
   const lkpdPages: string[] = [];
   const startP = options?.selectedMeeting && options.selectedMeeting >= 1 ? options.selectedMeeting : 1;
   const endP = options?.selectedMeeting && options.selectedMeeting >= 1 ? Math.min(totalPertemuan, options.selectedMeeting) : totalPertemuan;
@@ -526,142 +524,34 @@ export function buildPerMeetingLkpdHtml(
 
     const needPageBreak = !(options?.standalone && p === startP);
     const alokasiPertemuanLabel = `${timing.jpPerPertemuan} JP (${timing.totalMenit} Menit)${hariP ? ` • ${hariP}` : ""}`;
+    const tujuanPertemuanHtml =
+      tujuanItems.length > 0
+        ? `${tujuanItems[(p - 1) % tujuanItems.length]}<br/><span style="font-size: 9.5pt; font-style: italic; color: #334155;">Fokus Pertemuan Ke-${p} (Model ${model}): ${subFokus} &amp; unjuk kerja ${programKhas}.</span>`
+        : `Melalui model <strong>${model}</strong>, kegiatan eksplorasi visual, diskusi kolaboratif, dan unjuk kerja <strong>${programKhas}</strong>, peserta didik mampu menguasai <em>${subFokus.toLowerCase()}</em> pada topik <strong>${topik}</strong> secara bernalar kritis dan bertanggung jawab.`;
 
-    lkpdPages.push(`
-      ${needPageBreak ? '<div class="page-break" style="page-break-before: always; margin-top: 24px;"></div>' : ""}
-      <div class="lkpd-pertemuan-container" style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000000; line-height: 1.35;">
-        ${kopHtml}
-
-        <div style="text-align: center; font-family: 'Times New Roman', Times, serif; font-size: 12pt; font-weight: bold; margin: 8px 0 10px 0; line-height: 1.35;">
-          <div>LEMBAR KERJA PESERTA DIDIK (LKPD) — PERTEMUAN KE-${p}</div>
-          <div>${namaSekolah}</div>
-        </div>
-
-        <table style="width: 100%; border-collapse: collapse; border: 1px solid #000000; margin-bottom: 10px;">
-          <tbody>
-            <tr>
-              <td style="${cellStyle} width: 22%; background-color: #f8fafc;"><strong>Satuan Pendidikan</strong></td>
-              <td style="${cellStyle} width: 28%;">${namaSekolah}</td>
-              <td style="${cellStyle} width: 22%; background-color: #f8fafc;"><strong>Nama Siswa / Kelompok</strong></td>
-              <td style="${cellStyle} width: 28%;">....................................................</td>
-            </tr>
-            <tr>
-              <td style="${cellStyle} background-color: #f8fafc;"><strong>Mata Pelajaran</strong></td>
-              <td style="${cellStyle}">${mapel}</td>
-              <td style="${cellStyle} background-color: #f8fafc;"><strong>Kelas / Fase / Semester</strong></td>
-              <td style="${cellStyle}">${kelas} / ${fase} / ${formData.semester || "Ganjil"}</td>
-            </tr>
-            <tr>
-              <td style="${cellStyle} background-color: #f8fafc;"><strong>Materi Pokok (Bab)</strong></td>
-              <td style="${cellStyle}"><strong>${topik}</strong></td>
-              <td style="${cellStyle} background-color: #f8fafc;"><strong>Pertemuan / Alokasi</strong></td>
-              <td style="${cellStyle}"><strong>Pertemuan Ke-${p} dari ${totalPertemuan}</strong> (${alokasiPertemuanLabel})</td>
-            </tr>
-            <tr>
-              <td style="${cellStyle} background-color: #f8fafc;"><strong>Sub-Fokus Pertemuan ${p}</strong></td>
-              <td style="${cellStyle}">${subFokus}</td>
-              <td style="${cellStyle} background-color: #f8fafc;"><strong>Model &amp; Program Khas</strong></td>
-              <td style="${cellStyle}"><strong>${programKhas}</strong><br/><span style="font-size: 9.5pt;">Model: ${model}</span></td>
-            </tr>
-          </tbody>
-        </table>
-
-        <table style="width: 100%; border-collapse: collapse; border: 1px solid #000000; margin-bottom: 10px;">
-          <thead>
-            <tr>
-              <th style="${headerCellStyle} width: 24%;">Komponen LKPD</th>
-              <th style="${headerCellStyle} width: 76%;">Uraian Aktivitas &amp; Lembar Kerja Pertemuan Ke-${p}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style="${cellStyle} font-weight: bold; text-align: center;">A. Tujuan Pembelajaran &amp; Petunjuk Kerja</td>
-              <td style="${cellStyle}">
-                <strong>Tujuan Pembelajaran Pertemuan Ke-${p}:</strong><br/>
-                ${
-                  tujuanItems.length > 0
-                    ? `${tujuanItems[(p - 1) % tujuanItems.length]}<br/><span style="font-size: 10pt; font-style: italic;">Fokus Pertemuan Ke-${p} (Model ${model}): ${subFokus} &amp; unjuk kerja ${programKhas}.</span>`
-                    : `Melalui model <strong>${model}</strong>, kegiatan eksplorasi, diskusi kolaboratif, dan unjuk kerja <strong>${programKhas}</strong>, peserta didik mampu menguasai <em>${subFokus.toLowerCase()}</em> pada topik <strong>${topik}</strong> secara bernalar kritis dan bertanggung jawab.`
-                }<br/><br/>
-                <strong>Petunjuk Pengerjaan:</strong>
-                <ol style="margin: 4px 0 0 18px; padding: 0;">
-                  <li>Awali kegiatan dengan berdoa dan membaca pengantar fenomena secara saksama (<span style="color: #0070C0; font-weight: bold;">Berkesadaran / Mindful</span>).</li>
-                  <li>Diskusikan permasalahan bersama kelompok dan tuliskan analisis pada kolom yang tersedia (<span style="color: #00B050; font-weight: bold;">Bermakna / Meaningful</span>).</li>
-                  <li>Siapkan poin bicara dan tampilkan hasil karya kelompok melalui sesi <strong>${programKhas}</strong> di depan kelas dengan percaya diri (<span style="color: #ED7D31; font-weight: bold;">Menggembirakan / Joyful</span>).</li>
-                </ol>
-              </td>
-            </tr>
-            <tr>
-              <td style="${cellStyle} font-weight: bold; text-align: center;">
-                B. Aktivitas 1:<br/>
-                <span style="color: #0070C0;">Memahami &amp; Eksplorasi Konsep</span>
-              </td>
-              <td style="${cellStyle}">
-                <strong>Stimulus Kontekstual Pertemuan Ke-${p}:</strong><br/>
-                Amatilah fenomena/kasus nyata di lingkungan sekitar yang berkaitan dengan <strong>${topik}</strong> (fokus: <em>${subFokus}</em>).<br/>
-                <strong>1. Identifikasi konsep penting yang kalian temukan dari pengamatan tersebut:</strong>
-                <div style="border: 1px dashed #64748b; padding: 14px; margin: 6px 0; min-height: 44px; background-color: #ffffff;">
-                  <em>Jawaban / Hasil Pengamatan Kelompok:</em><br/><br/>
-                </div>
-                <strong>2. Rumuskan 1 pertanyaan kritis yang ingin kelompok kalian pecahkan pada pertemuan ke-${p} ini:</strong>
-                <div style="border: 1px dashed #64748b; padding: 12px; margin: 6px 0 2px 0; min-height: 36px; background-color: #ffffff;">
-                  <em>Rumusan Pertanyaan Investigasi:</em><br/><br/>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td style="${cellStyle} font-weight: bold; text-align: center;">
-                C. Aktivitas 2:<br/>
-                <span style="color: #00B050;">Mengaplikasi &amp; Investigasi Masalah</span>
-              </td>
-              <td style="${cellStyle}">
-                <strong>Langkah Pemecahan Masalah / Analisis Data Pertemuan Ke-${p}:</strong><br/>
-                Kerjakan soal tantangan dan pemodelan kasus <strong>${topik}</strong> berikut secara sistematis bersama kelompokmu:
-                <div style="border: 1px solid #94a3b8; padding: 16px; margin: 6px 0; min-height: 75px; background-color: #ffffff;">
-                  <strong>Analisis Langkah demi Langkah &amp; Bukti Pendukung:</strong><br/><br/><br/>
-                </div>
-                <strong>Simpulan Solusi Kelompok pada Pertemuan Ke-${p}:</strong>
-                <div style="border: 1px dashed #64748b; padding: 12px; margin: 6px 0 2px 0; min-height: 38px; background-color: #ffffff;">
-                  <em>Simpulan:</em><br/><br/>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td style="${cellStyle} font-weight: bold; text-align: center;">
-                D. Aktivitas 3:<br/>
-                <span style="color: #ED7D31;">Program Khas: ${programKhas}</span>
-              </td>
-              <td style="${cellStyle}">
-                <strong>Panggung ${programKhas} (Presentasi Lisan &amp; Argumentasi Ilmiah):</strong><br/>
-                Susun kerangka bicara (<em>speech outline</em>) berdurasi 2–3 menit untuk mempresentasikan temuan kelompokmu di depan kelas:
-                <ul style="margin: 4px 0 6px 18px; padding: 0;">
-                  <li><strong>Pembuka (Hook &amp; Salam):</strong> ............................................................................................................</li>
-                  <li><strong>Inti Argumen / Temuan Utama:</strong> ................................................................................................</li>
-                  <li><strong>Penutup &amp; Pesan Spiritualisasi / Nilai Hikmah:</strong> ....................................................................</li>
-                </ul>
-                <div style="font-size: 10pt; background-color: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 8px;">
-                  <strong>Indikator Penilaian ${programKhas}:</strong> (1) Kejelasan artikulasi &amp; intonasi suara, (2) Keruntutan logika materi <em>${topik}</em>, (3) Kontak mata &amp; bahasa tubuh percaya diri, (4) Kesantunan menanggapi pertanyaan audiens.
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td style="${cellStyle} font-weight: bold; text-align: center;">E. Latihan Mandiri &amp; Refleksi Diri</td>
-              <td style="${cellStyle}">
-                <strong>Uji Pemahaman Individu Pertemuan Ke-${p}:</strong>
-                <ol style="margin: 4px 0 6px 18px; padding: 0;">
-                  <li>Jelaskan dengan bahasamu sendiri konsep inti dari <em>${subFokus}</em> pada materi <strong>${topik}</strong>!</li>
-                  <li>Bagaimana penerapan konsep pertemuan ke-${p} ini dalam menyelesaikan persoalan nyata sehari-hari?</li>
-                </ol>
-                <strong>Refleksi Peserta Didik (<span style="color: #0070C0;">Mindful</span>, <span style="color: #00B050;">Meaningful</span>, <span style="color: #ED7D31;">Joyful</span>):</strong><br/>
-                &bull; Hal baru paling bermakna yang saya pahami hari ini: ....................................................................................<br/>
-                &bull; Perasaan &amp; keberanian saya saat tampil <strong>${programKhas}</strong> hari ini: [ &nbsp; ] Sangat Percaya Diri &nbsp; [ &nbsp; ] Baik &nbsp; [ &nbsp; ] Perlu Latihan<br/>
-                &bull; Nilai Paraf Guru (${namaGuru}): ......................... &nbsp; | &nbsp; Skor LKPD Pertemuan ${p}: ............ / 100
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    `);
+    lkpdPages.push(
+      renderProLkpdMeetingPage({
+        p,
+        totalPertemuan,
+        kopHtml,
+        needPageBreak,
+        namaSekolah,
+        namaGuru,
+        mapel,
+        kelas,
+        fase,
+        semester: formData.semester || "Ganjil",
+        topik,
+        subFokus,
+        alokasiPertemuanLabel,
+        model,
+        programKhas,
+        tujuanPertemuanHtml,
+        themeId: formData.lkpdTheme || "athirah_emerald",
+        sertakanGambarLkpd: formData.sertakanGambarLkpd !== false,
+        isStandalone: Boolean(options?.standalone)
+      })
+    );
   }
 
   return lkpdPages.join("\n");

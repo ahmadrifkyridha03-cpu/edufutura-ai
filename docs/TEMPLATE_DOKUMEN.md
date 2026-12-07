@@ -49,11 +49,12 @@ Implementasi: [`src/utils/athirahModulBuilder.ts`](../src/utils/athirahModulBuil
 - Font tabel `.table-asesmen-017`: **Times New Roman 11pt** (sesuai `w:sz=22` di docx).
 - Seksi: Asesmen Formatif Awal, Jurnal Observasi Sikap, Kisi-kisi & Soal (PG + Uraian HOTS), Kunci & Pedoman Penskoran, **Rubrik Unjuk Kerja Public Speaking**, Daftar Nilai, Remedial & Pengayaan.
 
-## 5. LKPD per Pertemuan (`buildPerMeetingLkpdHtml`)
+## 5. LKPD per Pertemuan (`buildPerMeetingLkpdHtml` & `lkpdVisualBuilder.ts`)
 
-- Satu halaman per pertemuan (pemisah `page-break-before: always`), mendukung hingga 12 pertemuan sesuai alokasi waktu dari Perangkat Ajar.
-- Kop ISO LKPD (khusus template Athirah; template nasional menggunakan header bersih), tabel identitas (sekolah, nama siswa/kelompok, mapel, kelas/fase/semester, materi, pertemuan & alokasi menit dinamis, sub-fokus, Program Khas).
-- Komponen: A. Tujuan & Petunjuk, B. Aktivitas 1 (Memahami), C. Aktivitas 2 (Mengaplikasi), D. Aktivitas 3 (Public Speaking), E. Latihan Mandiri & Refleksi.
+- Satu halaman per pertemuan (pemisah `page-break-before: always`), mendukung hingga 16 pertemuan sesuai alokasi waktu dari Perangkat Ajar.
+- Kop ISO LKPD `015-LKPD-{p}/F/KUR/00/IX/2025` tetap dipertahankan utuh di bagian paling atas pada template Athirah; template nasional menggunakan header hero langsung.
+- Dilengkapi hero banner bercorak motif SVG sudut, 4 pilihan palet cetak (*Athirah Geometris*, *Akademik Blueprint*, *Eksplorasi Organik*, *Hemat Tinta Cetak*), kartu identitas + kotak skor, alur 3 pilar Deep Learning (`Mindful`, `Meaningful`, `Joyful`), gambar/diagram SVG kontekstual adaptif per topik & pertemuan (`sertakanGambarLkpd`), ruang tulis bergaris (`.lkpd-pro-lines`), area coretan *dot-grid* (`.lkpd-pro-grid-workspace`), tabel investigasi terstruktur, kerangka + rubrik `Public Speaking`, soal latihan mandiri, serta refleksi diri.
+- Saat ekspor `.doc` (Microsoft Word), seluruh SVG otomatis dirender ke gambar PNG `data:image/png;base64` (`convertInlineSvgsToPngDataUris`).
 - Sub-fokus pertemuan berurutan dan progresif sesuai jumlah pertemuan bab.
 
 ## 6. Skenario Kegiatan Pembelajaran Detail (Format 1, Format 2 & Template Nasional)

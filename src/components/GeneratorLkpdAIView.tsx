@@ -27,6 +27,12 @@ import {
   recalculateAllocationForMeetings
 } from "../utils/rosterHelper";
 import { buildPerMeetingLkpdHtml } from "../utils/athirahModulBuilder";
+import {
+  LKPD_VISUAL_THEMES,
+  LkpdVisualThemeId,
+  getLkpdProPrintCss,
+  convertInlineSvgsToPngDataUris
+} from "../utils/lkpdVisualBuilder";
 import { sanitizeHtml } from "../utils/sanitizeHtml";
 import {
   notifySimpanSuccess,
@@ -83,7 +89,9 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     programKhas: "Public Speaking",
     formatOutput: "sekolah_format1_iso" as NonNullable<ModulFormState["formatOutput"]>,
     templateCategory: "sekolah" as "bawaan" | "sekolah",
-    sertakanKop: true
+    sertakanKop: true,
+    lkpdTheme: "athirah_emerald" as LkpdVisualThemeId,
+    sertakanGambarLkpd: true
   });
 
   const [daftarBab, setDaftarBab] = useState<PerangkatBabItem[]>([]);
@@ -369,9 +377,10 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
     });
   };
 
-  const handleExportWord = () => {
+  const handleExportWord = async () => {
     if (!generatedHtml) return;
     try {
+      const wordReadyHtml = await convertInlineSvgsToPngDataUris(generatedHtml);
       const header = `
         <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
         <head>
@@ -381,17 +390,18 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
             @page { size: A4 portrait; margin: 1.5cm; }
             body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.35; color: #000000; }
             table { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
-            th { border: 1pt solid #000000; padding: 5pt 6pt; background-color: #9CC2E5 !important; color: #000000 !important; font-family: 'Times New Roman', Times, serif !important; font-weight: bold; text-align: center; }
-            td { border: 1pt solid #000000; padding: 4pt 6pt; vertical-align: top; color: #000000 !important; font-family: 'Times New Roman', Times, serif !important; }
+            th { border: 1pt solid #334155; padding: 5pt 6pt; font-family: 'Times New Roman', Times, serif; font-weight: bold; text-align: center; }
+            td { border: 1pt solid #64748b; padding: 4pt 6pt; vertical-align: top; color: #000000; font-family: 'Times New Roman', Times, serif; }
             .iso-kop-table { width: 100% !important; border-collapse: collapse !important; border: 1pt solid #000000 !important; margin-bottom: 10pt !important; font-family: Arial, Helvetica, sans-serif !important; }
-            .iso-kop-table td { border: 1pt solid #000000 !important; padding: 2pt 4pt !important; font-family: Arial, Helvetica, sans-serif !important; font-size: 8pt !important; vertical-align: middle !important; }
+            .iso-kop-table td { border: 1pt solid #000000 !important; padding: 2pt 4pt !important; font-family: Arial, Helvetica, sans-serif !important; font-size: 8pt !important; vertical-align: middle !important; background-color: #ffffff !important; color: #000000 !important; }
             .iso-kop-table img.logo-athirah-kop { width: 65px !important; height: auto !important; display: block !important; margin: 0 auto !important; }
+            ${getLkpdProPrintCss()}
           </style>
         </head>
         <body>
       `;
       const footer = "</body></html>";
-      const blob = new Blob(["\ufeff", header + generatedHtml + footer], { type: "application/msword" });
+      const blob = new Blob(["\ufeff", header + wordReadyHtml + footer], { type: "application/msword" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       const cleanTopic = form.topik ? form.topik.replace(/\s+/g, "_") : "LKPD";
@@ -402,7 +412,7 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      notifyUnduhSuccess("Dokumen LKPD (.DOC) berhasil diunduh dan siap diedit di Microsoft Word!");
+      notifyUnduhSuccess("Dokumen LKPD (.DOC) dengan gambar siap dibuka & diedit di Microsoft Word!");
     } catch (_err) {
       notifyUnduhError("Gagal mengunduh dokumen LKPD Word.");
     }
@@ -422,15 +432,16 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
         <head>
           <title>Cetak LKPD - ${form.topik}</title>
           <style>
-            @page { size: A4 portrait; margin: 1.5cm; }
+            @page { size: A4 portrait; margin: 1.4cm; }
             body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.35; color: #000000; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             table { width: 100%; border-collapse: collapse; margin-bottom: 10pt; page-break-inside: auto; }
             tr { page-break-inside: avoid !important; break-inside: avoid !important; }
-            th { border: 1pt solid #000000 !important; padding: 5pt 6pt; background-color: #9CC2E5 !important; color: #000000 !important; font-family: 'Times New Roman', Times, serif !important; font-weight: bold; text-align: center; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            td { border: 1pt solid #000000 !important; padding: 4pt 6pt; vertical-align: top; color: #000000 !important; font-family: 'Times New Roman', Times, serif !important; }
+            th { border: 1pt solid #334155; padding: 5pt 6pt; font-family: 'Times New Roman', Times, serif; font-weight: bold; text-align: center; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            td { border: 1pt solid #64748b; padding: 4pt 6pt; vertical-align: top; color: #000000; font-family: 'Times New Roman', Times, serif; }
             .iso-kop-table { width: 100% !important; border-collapse: collapse !important; border: 1pt solid #000000 !important; margin-bottom: 10pt !important; font-family: Arial, Helvetica, sans-serif !important; }
-            .iso-kop-table td { border: 1pt solid #000000 !important; padding: 2pt 4pt !important; font-family: Arial, Helvetica, sans-serif !important; font-size: 8pt !important; vertical-align: middle !important; }
+            .iso-kop-table td { border: 1pt solid #000000 !important; padding: 2pt 4pt !important; font-family: Arial, Helvetica, sans-serif !important; font-size: 8pt !important; vertical-align: middle !important; background-color: #ffffff !important; color: #000000 !important; }
             .iso-kop-table img.logo-athirah-kop { display: inline-block !important; width: 68px !important; height: auto !important; margin: 0 auto !important; }
+            ${getLkpdProPrintCss()}
           </style>
         </head>
         <body>
@@ -739,6 +750,52 @@ export const GeneratorLkpdAIView: React.FC<GeneratorLkpdAIViewProps> = ({
                   <option value="sekolah">Standar ISO Sekolah Athirah</option>
                   <option value="bawaan">Standar Nasional Merdeka</option>
                 </select>
+              </div>
+            </div>
+
+            {/* Corak Visual & Ilustrasi Gambar LKPD */}
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">
+                  Corak Visual LKPD
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({ ...prev, sertakanGambarLkpd: !prev.sertakanGambarLkpd }))
+                  }
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors cursor-pointer ${
+                    form.sertakanGambarLkpd
+                      ? "bg-[#0d7480] text-white border-[#0d7480]"
+                      : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600"
+                  }`}
+                >
+                  {form.sertakanGambarLkpd ? "Ilustrasi Visual: Aktif" : "Ilustrasi Visual: Nonaktif"}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {LKPD_VISUAL_THEMES.map((themeItem) => {
+                  const isActive = form.lkpdTheme === themeItem.id;
+                  return (
+                    <button
+                      key={themeItem.id}
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, lkpdTheme: themeItem.id }))}
+                      title={themeItem.subtitle}
+                      className={`px-2 py-1.5 rounded-lg text-[10.5px] font-bold flex items-center gap-1.5 border text-left transition-all cursor-pointer ${
+                        isActive
+                          ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white border-[#0d7480] ring-1 ring-[#0d7480]"
+                          : "bg-white/70 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300"
+                      }`}
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full shrink-0 border border-black/15"
+                        style={{ backgroundColor: themeItem.primary }}
+                      />
+                      <span className="truncate">{themeItem.name}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

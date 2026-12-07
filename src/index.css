@@ -650,6 +650,152 @@
   background-color: #ffffff !important;
 }
 
+/* ==============================================================================
+   LKPD PROFESIONAL BERCIRIKAN CORAK, KARTU TERSTRUKTUR, & ILUSTRASI SVG
+   ============================================================================== */
+.document-preview-sheet .lkpd-pertemuan-container {
+  font-family: 'Times New Roman', Times, serif !important;
+  color: #0f172a !important;
+  line-height: 1.42 !important;
+}
+
+.document-preview-sheet .lkpd-pro-hero {
+  position: relative;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin: 8px 0 12px 0;
+  overflow: hidden;
+  page-break-inside: avoid;
+  break-inside: avoid;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+.document-preview-sheet .lkpd-pro-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 8.5pt !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em;
+  margin: 0 5px 4px 0;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+.document-preview-sheet .lkpd-pro-layout-table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  border: none !important;
+  margin: 0 0 10px 0 !important;
+}
+
+.document-preview-sheet .lkpd-pro-layout-table td {
+  border: none !important;
+  background-color: transparent !important;
+  padding: 0 !important;
+  vertical-align: top !important;
+}
+
+.document-preview-sheet .lkpd-pro-card {
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background-color: #ffffff;
+  page-break-inside: avoid;
+  break-inside: avoid;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+.document-preview-sheet .lkpd-pro-section-head {
+  padding: 6px 11px;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 10pt !important;
+  font-weight: 700 !important;
+  border-radius: 6px 6px 0 0;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+.document-preview-sheet .lkpd-pertemuan-container .lkpd-pro-table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  margin: 6px 0 8px 0 !important;
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 10pt !important;
+}
+
+.document-preview-sheet .lkpd-pertemuan-container .lkpd-pro-table th {
+  padding: 6px 8px !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 9.2pt !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+  border: 1px solid #334155 !important;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+.document-preview-sheet .lkpd-pertemuan-container .lkpd-pro-table td {
+  padding: 6px 8px !important;
+  border: 1px solid #64748b !important;
+  vertical-align: top !important;
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 10pt !important;
+  color: #0f172a !important;
+  background-color: #ffffff !important;
+}
+
+.document-preview-sheet .lkpd-pro-figure {
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 8px 0;
+  text-align: center;
+  background-color: #ffffff;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.document-preview-sheet .lkpd-pro-svg-wrap svg {
+  width: 100%;
+  max-width: 620px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.document-preview-sheet .lkpd-pro-lines {
+  min-height: 54px;
+  margin: 5px 0 8px 0;
+  padding: 6px 10px;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  background-color: #ffffff;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 21px,
+    #cbd5e1 22px
+  );
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+.document-preview-sheet .lkpd-pro-grid-workspace {
+  min-height: 76px;
+  margin: 6px 0 8px 0;
+  padding: 8px 10px;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  background-color: #ffffff;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 14px 14px;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
 /* Touch & Motion Polish (Emil Design Eng & Impeccable) */
 button, [role="button"], select, input[type="checkbox"], input[type="radio"] {
   touch-action: manipulation;
