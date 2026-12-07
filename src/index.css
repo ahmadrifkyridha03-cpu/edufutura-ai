@@ -687,15 +687,18 @@
 .document-preview-sheet .lkpd-pro-layout-table {
   width: 100% !important;
   border-collapse: collapse !important;
-  border: none !important;
+  border-style: hidden !important;
+  border-width: 0 !important;
   margin: 0 0 10px 0 !important;
 }
 
 .document-preview-sheet .lkpd-pro-layout-table td {
-  border: none !important;
+  border-style: hidden !important;
+  border-width: 0 !important;
   background-color: transparent !important;
   padding: 0 !important;
   vertical-align: top !important;
+  text-align: left !important;
 }
 
 .document-preview-sheet .lkpd-pro-card {
@@ -742,6 +745,7 @@
   padding: 6px 8px !important;
   border: 1px solid #64748b !important;
   vertical-align: top !important;
+  text-align: left !important;
   font-family: 'Times New Roman', Times, serif !important;
   font-size: 10pt !important;
   color: #0f172a !important;

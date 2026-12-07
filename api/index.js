@@ -4415,15 +4415,18 @@ function getLkpdProPrintCss() {
     .document-preview-sheet .lkpd-pro-layout-table {
       width: 100% !important;
       border-collapse: collapse !important;
-      border: none !important;
+      border-style: hidden !important;
+      border-width: 0 !important;
       margin: 0 0 10px 0 !important;
     }
     .lkpd-pro-layout-table td,
     .document-preview-sheet .lkpd-pro-layout-table td {
-      border: none !important;
+      border-style: hidden !important;
+      border-width: 0 !important;
       background-color: transparent !important;
       padding: 0 !important;
       vertical-align: top !important;
+      text-align: left !important;
     }
     .lkpd-pro-card {
       border-radius: 8px;
@@ -4468,6 +4471,7 @@ function getLkpdProPrintCss() {
       padding: 6px 8px !important;
       border: 1px solid #64748b !important;
       vertical-align: top !important;
+      text-align: left !important;
       font-family: 'Times New Roman', Times, serif !important;
       font-size: 10pt !important;
       color: #0f172a !important;
@@ -4576,9 +4580,9 @@ function renderProLkpdMeetingPage(opts) {
 
       <!-- Hero Banner Bercorak -->
       <div class="lkpd-pro-hero" style="background: linear-gradient(135deg, ${theme.primary} 0%, ${theme.dark} 100%); background-color: ${theme.primary}; color: #ffffff; border: 1.5px solid ${theme.dark};">
-        <table class="lkpd-pro-layout-table" style="width: 100%; border: none; margin: 0;">
+        <table class="lkpd-pro-layout-table" border="0" style="width: 100%; margin: 0;">
           <tr>
-            <td style="width: 82%; border: none; padding: 0; vertical-align: middle;">
+            <td style="width: 82%; padding: 0; vertical-align: middle; text-align: left;">
               <div style="margin-bottom: 6px;">
                 <span class="lkpd-pro-pill" style="background-color: #ffffff; color: ${theme.dark};">PERTEMUAN KE-${p} DARI ${totalPertemuan}</span>
                 <span class="lkpd-pro-pill" style="background-color: ${theme.accent}; color: #ffffff;">${escapeHtml(alokasiPertemuanLabel)}</span>
@@ -4591,7 +4595,7 @@ function renderProLkpdMeetingPage(opts) {
                 Sub-Fokus Pertemuan ${p}: <strong style="color: #ffffff;">${escapeHtml(subFokus)}</strong> &bull; Model: ${escapeHtml(model)}
               </div>
             </td>
-            <td style="width: 18%; border: none; padding: 0; text-align: right; vertical-align: middle;">
+            <td style="width: 18%; padding: 0; text-align: right; vertical-align: middle;">
               ${buildCornerMotifSvg(theme)}
             </td>
           </tr>
@@ -4599,27 +4603,27 @@ function renderProLkpdMeetingPage(opts) {
       </div>
 
       <!-- Identitas Peserta Didik & Kotak Skor -->
-      <table class="lkpd-pro-layout-table" style="width: 100%; border: none; margin-bottom: 10px;">
+      <table class="lkpd-pro-layout-table" border="0" style="width: 100%; margin-bottom: 10px;">
         <tr>
-          <td style="width: 78%; padding-right: 10px; border: none;">
+          <td style="width: 78%; padding-right: 10px; text-align: left;">
             <table class="lkpd-pro-table" style="margin: 0 !important; width: 100%;">
               <tbody>
                 <tr>
-                  <td style="width: 24%; background-color: ${theme.softTint}; font-weight: bold; font-family: Arial, sans-serif; font-size: 9pt;">Satuan Pendidikan</td>
-                  <td style="width: 28%;">${escapeHtml(namaSekolah)}</td>
-                  <td style="width: 24%; background-color: ${theme.softTint}; font-weight: bold; font-family: Arial, sans-serif; font-size: 9pt;">Nama / Kelompok</td>
-                  <td style="width: 24%;">............................................</td>
+                  <td style="width: 24%; background-color: ${theme.softTint}; font-weight: bold; font-family: Arial, sans-serif; font-size: 9pt; text-align: left;">Satuan Pendidikan</td>
+                  <td style="width: 28%; text-align: left;">${escapeHtml(namaSekolah)}</td>
+                  <td style="width: 24%; background-color: ${theme.softTint}; font-weight: bold; font-family: Arial, sans-serif; font-size: 9pt; text-align: left;">Nama / Kelompok</td>
+                  <td style="width: 24%; text-align: left;">............................................</td>
                 </tr>
                 <tr>
-                  <td style="background-color: ${theme.softTint}; font-weight: bold; font-family: Arial, sans-serif; font-size: 9pt;">Mata Pelajaran</td>
-                  <td><strong>${escapeHtml(mapel)}</strong></td>
-                  <td style="background-color: ${theme.softTint}; font-weight: bold; font-family: Arial, sans-serif; font-size: 9pt;">Kelas / Semester</td>
-                  <td>${escapeHtml(kelas)} / ${escapeHtml(fase)} (${escapeHtml(semester)})</td>
+                  <td style="background-color: ${theme.softTint}; font-weight: bold; font-family: Arial, sans-serif; font-size: 9pt; text-align: left;">Mata Pelajaran</td>
+                  <td style="text-align: left;"><strong>${escapeHtml(mapel)}</strong></td>
+                  <td style="background-color: ${theme.softTint}; font-weight: bold; font-family: Arial, sans-serif; font-size: 9pt; text-align: left;">Kelas / Semester</td>
+                  <td style="text-align: left;">${escapeHtml(kelas)} / ${escapeHtml(fase)} (${escapeHtml(semester)})</td>
                 </tr>
               </tbody>
             </table>
           </td>
-          <td style="width: 22%; border: none; vertical-align: stretch;">
+          <td style="width: 22%; vertical-align: stretch;">
             <div style="border: 2px solid ${theme.primary}; border-radius: 8px; padding: 5px 8px; text-align: center; background-color: ${theme.softTint};">
               <div style="font-family: Arial, sans-serif; font-size: 8pt; font-weight: bold; color: ${theme.primary}; letter-spacing: 0.04em;">SKOR LKPD P-${p}</div>
               <div style="font-family: Arial, sans-serif; font-size: 14pt; font-weight: bold; color: #0f172a; margin: 4px 0;">____ / 100</div>
@@ -4637,14 +4641,14 @@ function renderProLkpdMeetingPage(opts) {
         <div style="font-size: 10.5pt; margin-bottom: 8px; text-align: justify;">
           ${tujuanPertemuanHtml}
         </div>
-        <table class="lkpd-pro-layout-table" style="width: 100%; border: none; margin: 0 !important;">
+        <table class="lkpd-pro-layout-table" border="0" style="width: 100%; margin: 0 !important;">
           <tr>
-            <td style="width: 33.3%; padding-right: 6px !important;">
+            <td style="width: 33.3%; padding-right: 6px !important; text-align: left;">
               <div style="border: 1px solid ${theme.border}; border-left: 3.5px solid #0070C0; border-radius: 6px; padding: 6px 8px; background-color: #ffffff;">
-                <table class="lkpd-pro-layout-table" style="margin: 0 !important;">
+                <table class="lkpd-pro-layout-table" border="0" style="margin: 0 !important;">
                   <tr>
                     <td style="width: 24px; vertical-align: middle !important;">${buildStepIconSvg(1, "#0070C0")}</td>
-                    <td style="padding-left: 4px !important;">
+                    <td style="padding-left: 6px !important; text-align: left;">
                       <div style="font-family: Arial, sans-serif; font-size: 8.5pt; font-weight: bold; color: #0070C0;">1. MINDFUL (MEMAHAMI)</div>
                       <div style="font-size: 8.5pt; color: #475569;">Amati visual &amp; rumuskan tanya</div>
                     </td>
@@ -4652,12 +4656,12 @@ function renderProLkpdMeetingPage(opts) {
                 </table>
               </div>
             </td>
-            <td style="width: 33.3%; padding: 0 3px !important;">
+            <td style="width: 33.3%; padding: 0 3px !important; text-align: left;">
               <div style="border: 1px solid ${theme.border}; border-left: 3.5px solid #00B050; border-radius: 6px; padding: 6px 8px; background-color: #ffffff;">
-                <table class="lkpd-pro-layout-table" style="margin: 0 !important;">
+                <table class="lkpd-pro-layout-table" border="0" style="margin: 0 !important;">
                   <tr>
                     <td style="width: 24px; vertical-align: middle !important;">${buildStepIconSvg(2, "#00B050")}</td>
-                    <td style="padding-left: 4px !important;">
+                    <td style="padding-left: 6px !important; text-align: left;">
                       <div style="font-family: Arial, sans-serif; font-size: 8.5pt; font-weight: bold; color: #00B050;">2. MEANINGFUL (MENGAPLIKASI)</div>
                       <div style="font-size: 8.5pt; color: #475569;">Investigasi kasus terstruktur</div>
                     </td>
@@ -4665,12 +4669,12 @@ function renderProLkpdMeetingPage(opts) {
                 </table>
               </div>
             </td>
-            <td style="width: 33.3%; padding-left: 6px !important;">
+            <td style="width: 33.3%; padding-left: 6px !important; text-align: left;">
               <div style="border: 1px solid ${theme.border}; border-left: 3.5px solid #ED7D31; border-radius: 6px; padding: 6px 8px; background-color: #ffffff;">
-                <table class="lkpd-pro-layout-table" style="margin: 0 !important;">
+                <table class="lkpd-pro-layout-table" border="0" style="margin: 0 !important;">
                   <tr>
                     <td style="width: 24px; vertical-align: middle !important;">${buildStepIconSvg(3, "#ED7D31")}</td>
-                    <td style="padding-left: 4px !important;">
+                    <td style="padding-left: 6px !important; text-align: left;">
                       <div style="font-family: Arial, sans-serif; font-size: 8.5pt; font-weight: bold; color: #ED7D31;">3. JOYFUL (${escapeHtml(programKhas.toUpperCase())})</div>
                       <div style="font-size: 8.5pt; color: #475569;">Paparan argumen &amp; refleksi</div>
                     </td>
@@ -4735,21 +4739,21 @@ function renderProLkpdMeetingPage(opts) {
           <div style="font-size: 10pt; margin-bottom: 6px;">
             Susun kerangka bicara (<em>speech outline</em>) kelompok sebelum mempresentasikan hasil kerja di depan kelas:
           </div>
-          <table class="lkpd-pro-layout-table" style="width: 100%; border: none; margin: 0 0 8px 0 !important;">
+          <table class="lkpd-pro-layout-table" border="0" style="width: 100%; margin: 0 0 8px 0 !important;">
             <tr>
-              <td style="width: 33.3%; padding-right: 6px !important;">
+              <td style="width: 33.3%; padding-right: 6px !important; text-align: left;">
                 <div style="background-color: #ffffff; border: 1px solid ${theme.border}; border-radius: 6px; padding: 7px 8px; min-height: 54px;">
                   <div style="font-family: Arial, sans-serif; font-size: 8.5pt; font-weight: bold; color: ${theme.primary};">1. Pembuka &amp; Hook</div>
                   <div style="font-size: 9pt; color: #64748b; margin-top: 4px;">Salam + pertanyaan pemantik...</div>
                 </div>
               </td>
-              <td style="width: 33.3%; padding: 0 3px !important;">
+              <td style="width: 33.3%; padding: 0 3px !important; text-align: left;">
                 <div style="background-color: #ffffff; border: 1px solid ${theme.border}; border-radius: 6px; padding: 7px 8px; min-height: 54px;">
                   <div style="font-family: Arial, sans-serif; font-size: 8.5pt; font-weight: bold; color: ${theme.primary};">2. Inti Argumen &amp; Bukti</div>
                   <div style="font-size: 9pt; color: #64748b; margin-top: 4px;">Pemaparan konsep &amp; solusi...</div>
                 </div>
               </td>
-              <td style="width: 33.3%; padding-left: 6px !important;">
+              <td style="width: 33.3%; padding-left: 6px !important; text-align: left;">
                 <div style="background-color: #ffffff; border: 1px solid ${theme.border}; border-radius: 6px; padding: 7px 8px; min-height: 54px;">
                   <div style="font-family: Arial, sans-serif; font-size: 8.5pt; font-weight: bold; color: ${theme.primary};">3. Penutup &amp; Nilai Hikmah</div>
                   <div style="font-size: 9pt; color: #64748b; margin-top: 4px;">Simpulan &amp; refleksi nilai...</div>
