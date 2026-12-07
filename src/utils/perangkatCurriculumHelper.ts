@@ -2072,6 +2072,183 @@ function allocateSemesterUnitJps(
   return result;
 }
 
+const ELEMEN_GENERIC_DESC_WORDS = new Set([
+  "peserta",
+  "didik",
+  "mampu",
+  "dalam",
+  "untuk",
+  "dengan",
+  "serta",
+  "secara",
+  "masalah",
+  "kontekstual",
+  "menyelesaikan",
+  "menggunakan",
+  "menentukan",
+  "memahami",
+  "menerapkan",
+  "menganalisis",
+  "melalui",
+  "berbagai",
+  "situasi",
+  "bentuk",
+  "konsep"
+]);
+
+function matchTopicToElemen(
+  topicTitle: string,
+  elemenList: ParsedCpElemen[],
+  fallbackIdx: number
+): ParsedCpElemen {
+  if (elemenList.length === 0) {
+    return { index: 1, kodeElemen: "01", name: "Materi Utama", desc: "" };
+  }
+  const topicLower = (topicTitle || "").toLowerCase();
+  if (!topicLower.trim()) {
+    return elemenList[fallbackIdx % elemenList.length];
+  }
+
+  // Frasa multi-kata spesifik agar tidak salah masuk antar-elemen (mis. "persamaan garis lurus" -> Aljabar, "garis dan sudut" -> Geometri)
+  if (/persamaan\s+garis|gradien|plsv|ptlsv|spldv|spltv/.test(topicLower)) {
+    const aljElem = elemenList.find((e) => /aljabar/i.test(e.name));
+    if (aljElem) return aljElem;
+  }
+  if (/garis\s+dan\s+sudut|segitiga|segiempat|lingkaran|pythagoras|pitagoras|kesebangunan|kekongruenan|transformasi|bangun\s+(datar|ruang)/.test(topicLower)) {
+    const geoElem = elemenList.find((e) => /geometri|pengukuran/i.test(e.name));
+    if (geoElem) return geoElem;
+  }
+
+  const domainBuckets: Array<{ elemenRe: RegExp; keywords: string[] }> = [
+    {
+      elemenRe: /bilangan/i,
+      keywords: [
+        "bilangan",
+        "perbandingan",
+        "rasio",
+        "skala",
+        "senilai",
+        "berbalik",
+        "aritmetika",
+        "bulat",
+        "pecahan",
+        "desimal",
+        "persen",
+        "pangkat",
+        "akar",
+        "himpunan",
+        "notasi ilmiah"
+      ]
+    },
+    {
+      elemenRe: /aljabar/i,
+      keywords: [
+        "aljabar",
+        "plsv",
+        "ptlsv",
+        "spldv",
+        "spltv",
+        "persamaan",
+        "pertidaksamaan",
+        "variabel",
+        "fungsi",
+        "relasi",
+        "gradien",
+        "pola bilangan",
+        "barisan",
+        "deret",
+        "polinomial",
+        "matriks",
+        "eksponen",
+        "logaritma",
+        "linear",
+        "linier"
+      ]
+    },
+    {
+      elemenRe: /geometri|pengukuran/i,
+      keywords: [
+        "geometri",
+        "pengukuran",
+        "garis",
+        "sudut",
+        "segitiga",
+        "segiempat",
+        "lingkaran",
+        "bangun",
+        "pythagoras",
+        "pitagoras",
+        "transformasi",
+        "kesebangunan",
+        "kekongruenan",
+        "luas",
+        "volume",
+        "keliling",
+        "trigonometri",
+        "koordinat",
+        "vektor"
+      ]
+    },
+    {
+      elemenRe: /analisis\s*data|peluang|statistika/i,
+      keywords: [
+        "analisis data",
+        "statistika",
+        "penyajian",
+        "data",
+        "diagram",
+        "grafik",
+        "mean",
+        "median",
+        "modus",
+        "kuartil",
+        "peluang",
+        "probabilitas",
+        "kombinatorik",
+        "frekuensi",
+        "sampel",
+        "populasi"
+      ]
+    }
+  ];
+
+  let bestElem: ParsedCpElemen | null = null;
+  let bestScore = 0;
+
+  for (const elem of elemenList) {
+    let score = 0;
+    const elemNameLower = (elem.name || "").toLowerCase();
+    const elemWords = elemNameLower.split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+    for (const w of elemWords) {
+      if (topicLower.includes(w)) score += 5;
+    }
+
+    for (const bucket of domainBuckets) {
+      if (bucket.elemenRe.test(elemNameLower)) {
+        for (const kw of bucket.keywords) {
+          if (topicLower.includes(kw)) score += 4;
+        }
+      }
+    }
+
+    const descWords = (elem.desc || "")
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 5 && !ELEMEN_GENERIC_DESC_WORDS.has(w));
+    const uniqueDescWords = Array.from(new Set(descWords));
+    for (const dw of uniqueDescWords) {
+      if (topicLower.includes(dw)) score += 1;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestElem = elem;
+    }
+  }
+
+  return bestElem && bestScore > 0 ? bestElem : elemenList[fallbackIdx % elemenList.length];
+}
+
 /**
  * Menyusun Rencana Kurikulum Kanonik tunggal yang dipakai serempak oleh
  * Analisis CP, TP, ATP, PROTA, PROSEM, KKTP, dan sinkronisasi ke Modul Ajar & LKPD.
@@ -2150,12 +2327,7 @@ export function buildCanonicalCurriculumPlan(formData: any = {}): CanonicalCurri
   else if (customBabs.length > 0) {
     const half = Math.ceil(customBabs.length / 2);
     customBabs.forEach((bab, idx) => {
-      const babLower = bab.title.toLowerCase();
-      const matchedElem =
-        elemenList.find((e) => {
-          const words = e.name.toLowerCase().split(/\s+/).filter((w) => w.length >= 4);
-          return words.some((w) => babLower.includes(w));
-        }) || elemenList[idx % elemenList.length];
+      const matchedElem = matchTopicToElemen(bab.title, elemenList, idx);
       const sem: "1" | "2" = bab.semester || (idx < half ? "1" : "2");
       drafts.push({
         elemenIndex: matchedElem.index,
@@ -2495,13 +2667,111 @@ export function validateGeneratedPerangkatHtml(
     }
   }
 
-  // 2. PROSEM wajib memuat Semester 1 (Ganjil) dan Semester 2 (Genap)
+function validateProsemWeeklyMatrixSums(html: string): { valid: boolean; reason?: string } {
+  const tableMatches = html.match(/<table[\s\S]*?<\/table>/gi) || [];
+  const monthNamesRe = /\b(Juli|Agustus|September|Oktober|November|Desember|Januari|Februari|Maret|April|Mei|Juni)\b/gi;
+  const nonMaterialPrefixRe =
+    /^\s*(total|jumlah|subtotal|sts|pts|sas|sat|pas|pat|libur|keterangan|ujian|asesmen|pekan|semester)\b/i;
+
+  for (const tableHtml of tableMatches) {
+    const trMatches = tableHtml.match(/<tr[\s\S]*?<\/tr>/gi) || [];
+    if (trMatches.length < 2) continue;
+
+    // Identifikasi header tabel PROSEM mingguan (minimal 2 nama bulan di baris header)
+    const headerRows = trMatches.slice(0, 3);
+    const headerText = headerRows.map((r) => stripHtmlTags(r)).join(" ");
+    const distinctMonths = new Set((headerText.match(monthNamesRe) || []).map((m) => m.toLowerCase()));
+    if (distinctMonths.size < 2) continue;
+
+    // Cari indeks kolom JP di baris header pertama
+    let jpColIdx = 3;
+    const firstHeaderCells = headerRows[0].match(/<(?:th|td)[^>]*>([\s\S]*?)<\/(?:th|td)>/gi) || [];
+    for (let cIdx = 0; cIdx < firstHeaderCells.length; cIdx++) {
+      const cellTxt = stripHtmlTags(firstHeaderCells[cIdx]);
+      if (/^(alokasi\s*)?jp$/i.test(cellTxt)) {
+        jpColIdx = cIdx;
+        break;
+      }
+    }
+
+    for (const trHtml of trMatches) {
+      if (/<th\b/i.test(trHtml)) continue;
+      const tdMatches = trHtml.match(/<td[^>]*>([\s\S]*?)<\/td>/gi) || [];
+      if (tdMatches.length < 8) continue;
+
+      const cells = tdMatches.map((td) => stripHtmlTags(td));
+      const materiCellText = cells.slice(1, jpColIdx).join(" ").trim();
+      if (!materiCellText || nonMaterialPrefixRe.test(cells[0]) || nonMaterialPrefixRe.test(materiCellText)) {
+        continue;
+      }
+      if (!/[a-z]{3,}/i.test(materiCellText)) continue;
+
+      const declaredRaw = (cells[jpColIdx] || "").trim();
+      const declaredMatch = declaredRaw.match(/^(\d{1,3})(?:\s*JP)?$/i);
+      if (!declaredMatch) continue;
+      const declaredJp = parseInt(declaredMatch[1], 10);
+      if (!declaredJp || declaredJp <= 0 || declaredJp > 120) continue;
+
+      let weeklySum = 0;
+      for (let w = jpColIdx + 1; w < cells.length; w++) {
+        const valText = cells[w].trim();
+        if (/^\d{1,2}$/.test(valText)) {
+          const val = parseInt(valText, 10);
+          if (val > 0 && val <= 12) weeklySum += val;
+        }
+      }
+
+      if (weeklySum !== declaredJp) {
+        return {
+          valid: false,
+          reason: `Distribusi sel JP mingguan pada baris PROSEM ("${materiCellText.slice(0, 40)}") berjumlah ${weeklySum} JP, tidak sama dengan kolom Alokasi JP (${declaredJp} JP).`
+        };
+      }
+    }
+  }
+
+  return { valid: true };
+}
+
+function validateProtaHeaderTotalJp(
+  html: string,
+  expectedTotalJp: number
+): { valid: boolean; reason?: string } {
+  if (!expectedTotalJp || expectedTotalJp <= 0) return { valid: true };
+  const maxDiff = Math.max(3, Math.round(expectedTotalJp * 0.05));
+  const trMatches = html.match(/<tr[\s\S]*?<\/tr>/gi) || [];
+  for (const trHtml of trMatches) {
+    const rowText = stripHtmlTags(trHtml);
+    if (!/Alokasi\s*(Waktu|Jam)/i.test(rowText)) continue;
+    const jpMatch = rowText.match(/\b(\d{2,3})\s*JP\s*\/\s*Tahun\b/i);
+    if (jpMatch) {
+      const headerTotalJp = parseInt(jpMatch[1], 10);
+      if (headerTotalJp > 0 && Math.abs(headerTotalJp - expectedTotalJp) > maxDiff) {
+        return {
+          valid: false,
+          reason: `Header Alokasi Waktu PROTA (${headerTotalJp} JP / Tahun) tidak selaras dengan RME aktif (${expectedTotalJp} JP).`
+        };
+      }
+    }
+  }
+  return { valid: true };
+}
+
+// 2. PROSEM wajib memuat Semester 1 (Ganjil) dan Semester 2 (Genap)
   if (docType === "prosem") {
     const hasSem1 = /semester\s*1|\bganjil\b/i.test(trimmed);
     const hasSem2 = /semester\s*2|\bgenap\b/i.test(trimmed);
     if (!hasSem1 || !hasSem2) {
       return { valid: false, reason: "PROSEM tidak mencakup kedua semester (Ganjil & Genap)." };
     }
+    const matrixSumCheck = validateProsemWeeklyMatrixSums(trimmed);
+    if (!matrixSumCheck.valid) return matrixSumCheck;
+  }
+
+  // 2b. Header Identitas PROTA tidak boleh menampilkan total JP usang/bertentangan dengan RME aktif
+  if (docType === "prota" && rmeTargets.expectedTotalJp > 0) {
+    const protaHeaderCheck = validateProtaHeaderTotalJp(trimmed, rmeTargets.expectedTotalJp);
+    if (!protaHeaderCheck.valid) return protaHeaderCheck;
   }
 
   // Helper validasi RME (total JP ±5%, keseimbangan semester ±10%, anti-bloat per materi)

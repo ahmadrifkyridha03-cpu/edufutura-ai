@@ -1046,9 +1046,14 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
     const effectiveJpMingguText = activeRoster.isActive
       ? `${activeRoster.totalJpPerMinggu} JP/Minggu (${activeRoster.pertemuanPerMinggu} Pertemuan/Pekan)`
       : formData.jpPerMinggu;
+    const effectiveTotalJpText =
+      totalJpCalculated > 0
+        ? `${totalJpCalculated} JP / Tahun (${jpGanjil} JP Sem 1, ${jpGenap} JP Sem 2)`
+        : formData.totalJp;
 
     return {
       ...formData,
+      totalJp: effectiveTotalJpText,
       jpPerMinggu: effectiveJpMingguText,
       pemerintah,
       schoolAddress,
@@ -1839,7 +1844,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             <input
               type="text"
               value={formData.school}
-              onChange={(e) => setFormData({ ...formData, school: e.target.value })}
+              onChange={(e) => setFormData((prev) => ({ ...prev, school: e.target.value }))}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500"
             />
           </div>
@@ -1851,7 +1856,8 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
               value={formData.subject}
               onChange={(e) => {
                 userSelectedSubjectRef.current = true;
-                setFormData({ ...formData, subject: e.target.value });
+                const val = e.target.value;
+                setFormData((prev) => ({ ...prev, subject: val }));
               }}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500"
             />
@@ -1896,7 +1902,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             <input
               type="text"
               value={formData.singkatanMapel}
-              onChange={(e) => setFormData({ ...formData, singkatanMapel: e.target.value })}
+              onChange={(e) => setFormData((prev) => ({ ...prev, singkatanMapel: e.target.value }))}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500"
             />
           </div>
@@ -1908,7 +1914,8 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
               value={formData.level}
               onChange={(e) => {
                 userSelectedLevelRef.current = true;
-                setFormData({ ...formData, level: e.target.value });
+                const val = e.target.value;
+                setFormData((prev) => ({ ...prev, level: val }));
               }}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500"
             />
@@ -1922,7 +1929,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
                       type="button"
                       onClick={() => {
                         userSelectedLevelRef.current = true;
-                        setFormData({ ...formData, level: labelVal });
+                        setFormData((prev) => ({ ...prev, level: labelVal }));
                       }}
                       className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors cursor-pointer ${
                         formData.level.includes(k)
@@ -1943,7 +1950,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             <input
               type="text"
               value={formData.year}
-              onChange={(e) => setFormData({ ...formData, year: e.target.value })}
+              onChange={(e) => setFormData((prev) => ({ ...prev, year: e.target.value }))}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500"
             />
           </div>
@@ -1953,7 +1960,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             <input
               type="text"
               value={formData.totalJp}
-              onChange={(e) => setFormData({ ...formData, totalJp: e.target.value })}
+              onChange={(e) => setFormData((prev) => ({ ...prev, totalJp: e.target.value }))}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500"
             />
           </div>
@@ -1963,7 +1970,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             <input
               type="text"
               value={formData.teacher}
-              onChange={(e) => setFormData({ ...formData, teacher: e.target.value })}
+              onChange={(e) => setFormData((prev) => ({ ...prev, teacher: e.target.value }))}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500"
             />
           </div>
@@ -1973,7 +1980,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             <input
               type="text"
               value={formData.nipTeacher}
-              onChange={(e) => setFormData({ ...formData, nipTeacher: e.target.value })}
+              onChange={(e) => setFormData((prev) => ({ ...prev, nipTeacher: e.target.value }))}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500"
             />
           </div>
@@ -1983,7 +1990,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             <input
               type="text"
               value={formData.cityDate}
-              onChange={(e) => setFormData({ ...formData, cityDate: e.target.value })}
+              onChange={(e) => setFormData((prev) => ({ ...prev, cityDate: e.target.value }))}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500"
             />
           </div>
@@ -1993,7 +2000,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             <input
               type="text"
               value={formData.principal}
-              onChange={(e) => setFormData({ ...formData, principal: e.target.value })}
+              onChange={(e) => setFormData((prev) => ({ ...prev, principal: e.target.value }))}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500"
             />
           </div>
@@ -2003,7 +2010,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             <input
               type="text"
               value={formData.nipPrincipal}
-              onChange={(e) => setFormData({ ...formData, nipPrincipal: e.target.value })}
+              onChange={(e) => setFormData((prev) => ({ ...prev, nipPrincipal: e.target.value }))}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500"
             />
           </div>
@@ -2016,7 +2023,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
               type="text"
               value={activeRoster.isActive ? `${activeRoster.totalJpPerMinggu} JP/Minggu` : formData.jpPerMinggu}
               disabled={activeRoster.isActive}
-              onChange={(e) => setFormData({ ...formData, jpPerMinggu: e.target.value })}
+              onChange={(e) => setFormData((prev) => ({ ...prev, jpPerMinggu: e.target.value }))}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-semibold outline-none focus:border-cyan-500 disabled:opacity-80"
             />
           </div>
@@ -2170,7 +2177,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             <textarea
               rows={4}
               value={formData.cpRasional}
-              onChange={(e) => setFormData({ ...formData, cpRasional: e.target.value })}
+              onChange={(e) => setFormData((prev) => ({ ...prev, cpRasional: e.target.value }))}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-medium leading-relaxed outline-none focus:border-cyan-500"
             />
           </div>
@@ -2182,7 +2189,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
             <textarea
               rows={4}
               value={formData.cpElemen}
-              onChange={(e) => setFormData({ ...formData, cpElemen: e.target.value })}
+              onChange={(e) => setFormData((prev) => ({ ...prev, cpElemen: e.target.value }))}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-medium leading-relaxed outline-none focus:border-cyan-500"
             />
             {(() => {
@@ -2225,7 +2232,7 @@ Fokuskan seluruh TP dan ATP pada pemecahan masalah kontekstual dan integrasi unj
           <textarea
             rows={4}
             value={formData.customInstructions}
-            onChange={(e) => setFormData({ ...formData, customInstructions: e.target.value })}
+            onChange={(e) => setFormData((prev) => ({ ...prev, customInstructions: e.target.value }))}
             placeholder="Contoh instruksi urutan materi:&#10;Urutan Materi Semester 1:&#10;Bab 1: Bilangan Berpangkat dan Bentuk Akar&#10;Bab 2: Persamaan dan Fungsi Kuadrat&#10;&#10;Urutan Materi Semester 2:&#10;Bab 3: Transformasi Geometri&#10;Bab 4: Kekongruenan dan Kesebangunan&#10;Catatan: Fokuskan indikator asesmen pada pemecahan masalah kontekstual dan unjuk kerja Public Speaking."
             className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 font-mono text-xs leading-relaxed outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all placeholder:text-slate-400 dark:placeholder:text-slate-600"
           />

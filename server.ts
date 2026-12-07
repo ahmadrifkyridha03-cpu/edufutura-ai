@@ -876,7 +876,15 @@ Informasi Sekolah/Guru Pendukung: ${JSON.stringify(context || {})}`;
       const singkatanMapel = formData?.singkatanMapel || "BI";
       const level = formData?.level || "Fase E / Kelas X";
       const year = formData?.year || "2026/2027";
-      const totalJp = formData?.totalJp || "108 JP / Tahun";
+      const rmeSummary = formData?.rme?.summary;
+      const totalJp =
+        Number(rmeSummary?.totalJp) > 0
+          ? `${rmeSummary.totalJp} JP / Tahun${
+              Number(rmeSummary?.jpGanjil) > 0 && Number(rmeSummary?.jpGenap) > 0
+                ? ` (${rmeSummary.jpGanjil} JP Sem 1, ${rmeSummary.jpGenap} JP Sem 2)`
+                : ""
+            }`
+          : formData?.totalJp || "108 JP / Tahun";
       const jpPerMinggu = formData?.jpPerMinggu || "3 JP/Minggu";
       const teacher = formData?.teacher || "Budi Santoso, S.Pd., Gr.";
       const nipTeacher = formData?.nipTeacher || "19900101 201903 1 001";

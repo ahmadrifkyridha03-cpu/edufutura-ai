@@ -1405,6 +1405,165 @@ function allocateSemesterUnitJps(unitCount, explicitJps, totalSemJp, pekanSem, w
   }
   return result;
 }
+var ELEMEN_GENERIC_DESC_WORDS = /* @__PURE__ */ new Set([
+  "peserta",
+  "didik",
+  "mampu",
+  "dalam",
+  "untuk",
+  "dengan",
+  "serta",
+  "secara",
+  "masalah",
+  "kontekstual",
+  "menyelesaikan",
+  "menggunakan",
+  "menentukan",
+  "memahami",
+  "menerapkan",
+  "menganalisis",
+  "melalui",
+  "berbagai",
+  "situasi",
+  "bentuk",
+  "konsep"
+]);
+function matchTopicToElemen(topicTitle, elemenList, fallbackIdx) {
+  if (elemenList.length === 0) {
+    return { index: 1, kodeElemen: "01", name: "Materi Utama", desc: "" };
+  }
+  const topicLower = (topicTitle || "").toLowerCase();
+  if (!topicLower.trim()) {
+    return elemenList[fallbackIdx % elemenList.length];
+  }
+  if (/persamaan\s+garis|gradien|plsv|ptlsv|spldv|spltv/.test(topicLower)) {
+    const aljElem = elemenList.find((e) => /aljabar/i.test(e.name));
+    if (aljElem) return aljElem;
+  }
+  if (/garis\s+dan\s+sudut|segitiga|segiempat|lingkaran|pythagoras|pitagoras|kesebangunan|kekongruenan|transformasi|bangun\s+(datar|ruang)/.test(topicLower)) {
+    const geoElem = elemenList.find((e) => /geometri|pengukuran/i.test(e.name));
+    if (geoElem) return geoElem;
+  }
+  const domainBuckets = [
+    {
+      elemenRe: /bilangan/i,
+      keywords: [
+        "bilangan",
+        "perbandingan",
+        "rasio",
+        "skala",
+        "senilai",
+        "berbalik",
+        "aritmetika",
+        "bulat",
+        "pecahan",
+        "desimal",
+        "persen",
+        "pangkat",
+        "akar",
+        "himpunan",
+        "notasi ilmiah"
+      ]
+    },
+    {
+      elemenRe: /aljabar/i,
+      keywords: [
+        "aljabar",
+        "plsv",
+        "ptlsv",
+        "spldv",
+        "spltv",
+        "persamaan",
+        "pertidaksamaan",
+        "variabel",
+        "fungsi",
+        "relasi",
+        "gradien",
+        "pola bilangan",
+        "barisan",
+        "deret",
+        "polinomial",
+        "matriks",
+        "eksponen",
+        "logaritma",
+        "linear",
+        "linier"
+      ]
+    },
+    {
+      elemenRe: /geometri|pengukuran/i,
+      keywords: [
+        "geometri",
+        "pengukuran",
+        "garis",
+        "sudut",
+        "segitiga",
+        "segiempat",
+        "lingkaran",
+        "bangun",
+        "pythagoras",
+        "pitagoras",
+        "transformasi",
+        "kesebangunan",
+        "kekongruenan",
+        "luas",
+        "volume",
+        "keliling",
+        "trigonometri",
+        "koordinat",
+        "vektor"
+      ]
+    },
+    {
+      elemenRe: /analisis\s*data|peluang|statistika/i,
+      keywords: [
+        "analisis data",
+        "statistika",
+        "penyajian",
+        "data",
+        "diagram",
+        "grafik",
+        "mean",
+        "median",
+        "modus",
+        "kuartil",
+        "peluang",
+        "probabilitas",
+        "kombinatorik",
+        "frekuensi",
+        "sampel",
+        "populasi"
+      ]
+    }
+  ];
+  let bestElem = null;
+  let bestScore = 0;
+  for (const elem of elemenList) {
+    let score = 0;
+    const elemNameLower = (elem.name || "").toLowerCase();
+    const elemWords = elemNameLower.split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+    for (const w of elemWords) {
+      if (topicLower.includes(w)) score += 5;
+    }
+    for (const bucket of domainBuckets) {
+      if (bucket.elemenRe.test(elemNameLower)) {
+        for (const kw of bucket.keywords) {
+          if (topicLower.includes(kw)) score += 4;
+        }
+      }
+    }
+    const descWords = (elem.desc || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && !ELEMEN_GENERIC_DESC_WORDS.has(w));
+    const uniqueDescWords = Array.from(new Set(descWords));
+    for (const dw of uniqueDescWords) {
+      if (topicLower.includes(dw)) score += 1;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestElem = elem;
+    }
+  }
+  return bestElem && bestScore > 0 ? bestElem : elemenList[fallbackIdx % elemenList.length];
+}
 function buildCanonicalCurriculumPlan(formData = {}) {
   const subject = String(formData?.subject || "Bahasa Indonesia").trim();
   const singkatanMapel = String(formData?.singkatanMapel || subject.slice(0, 3) || "MP").trim().toUpperCase();
@@ -1447,11 +1606,7 @@ function buildCanonicalCurriculumPlan(formData = {}) {
   } else if (customBabs.length > 0) {
     const half = Math.ceil(customBabs.length / 2);
     customBabs.forEach((bab, idx) => {
-      const babLower = bab.title.toLowerCase();
-      const matchedElem = elemenList.find((e) => {
-        const words = e.name.toLowerCase().split(/\s+/).filter((w) => w.length >= 4);
-        return words.some((w) => babLower.includes(w));
-      }) || elemenList[idx % elemenList.length];
+      const matchedElem = matchTopicToElemen(bab.title, elemenList, idx);
       const sem = bab.semester || (idx < half ? "1" : "2");
       drafts.push({
         elemenIndex: matchedElem.index,
@@ -1716,12 +1871,91 @@ function validateGeneratedPerangkatHtml(docType, html, formData = {}) {
       };
     }
   }
+  function validateProsemWeeklyMatrixSums(html2) {
+    const tableMatches = html2.match(/<table[\s\S]*?<\/table>/gi) || [];
+    const monthNamesRe = /\b(Juli|Agustus|September|Oktober|November|Desember|Januari|Februari|Maret|April|Mei|Juni)\b/gi;
+    const nonMaterialPrefixRe = /^\s*(total|jumlah|subtotal|sts|pts|sas|sat|pas|pat|libur|keterangan|ujian|asesmen|pekan|semester)\b/i;
+    for (const tableHtml of tableMatches) {
+      const trMatches = tableHtml.match(/<tr[\s\S]*?<\/tr>/gi) || [];
+      if (trMatches.length < 2) continue;
+      const headerRows = trMatches.slice(0, 3);
+      const headerText = headerRows.map((r) => stripHtmlTags(r)).join(" ");
+      const distinctMonths = new Set((headerText.match(monthNamesRe) || []).map((m) => m.toLowerCase()));
+      if (distinctMonths.size < 2) continue;
+      let jpColIdx = 3;
+      const firstHeaderCells = headerRows[0].match(/<(?:th|td)[^>]*>([\s\S]*?)<\/(?:th|td)>/gi) || [];
+      for (let cIdx = 0; cIdx < firstHeaderCells.length; cIdx++) {
+        const cellTxt = stripHtmlTags(firstHeaderCells[cIdx]);
+        if (/^(alokasi\s*)?jp$/i.test(cellTxt)) {
+          jpColIdx = cIdx;
+          break;
+        }
+      }
+      for (const trHtml of trMatches) {
+        if (/<th\b/i.test(trHtml)) continue;
+        const tdMatches = trHtml.match(/<td[^>]*>([\s\S]*?)<\/td>/gi) || [];
+        if (tdMatches.length < 8) continue;
+        const cells = tdMatches.map((td) => stripHtmlTags(td));
+        const materiCellText = cells.slice(1, jpColIdx).join(" ").trim();
+        if (!materiCellText || nonMaterialPrefixRe.test(cells[0]) || nonMaterialPrefixRe.test(materiCellText)) {
+          continue;
+        }
+        if (!/[a-z]{3,}/i.test(materiCellText)) continue;
+        const declaredRaw = (cells[jpColIdx] || "").trim();
+        const declaredMatch = declaredRaw.match(/^(\d{1,3})(?:\s*JP)?$/i);
+        if (!declaredMatch) continue;
+        const declaredJp = parseInt(declaredMatch[1], 10);
+        if (!declaredJp || declaredJp <= 0 || declaredJp > 120) continue;
+        let weeklySum = 0;
+        for (let w = jpColIdx + 1; w < cells.length; w++) {
+          const valText = cells[w].trim();
+          if (/^\d{1,2}$/.test(valText)) {
+            const val = parseInt(valText, 10);
+            if (val > 0 && val <= 12) weeklySum += val;
+          }
+        }
+        if (weeklySum !== declaredJp) {
+          return {
+            valid: false,
+            reason: `Distribusi sel JP mingguan pada baris PROSEM ("${materiCellText.slice(0, 40)}") berjumlah ${weeklySum} JP, tidak sama dengan kolom Alokasi JP (${declaredJp} JP).`
+          };
+        }
+      }
+    }
+    return { valid: true };
+  }
+  function validateProtaHeaderTotalJp(html2, expectedTotalJp) {
+    if (!expectedTotalJp || expectedTotalJp <= 0) return { valid: true };
+    const maxDiff = Math.max(3, Math.round(expectedTotalJp * 0.05));
+    const trMatches = html2.match(/<tr[\s\S]*?<\/tr>/gi) || [];
+    for (const trHtml of trMatches) {
+      const rowText = stripHtmlTags(trHtml);
+      if (!/Alokasi\s*(Waktu|Jam)/i.test(rowText)) continue;
+      const jpMatch = rowText.match(/\b(\d{2,3})\s*JP\s*\/\s*Tahun\b/i);
+      if (jpMatch) {
+        const headerTotalJp = parseInt(jpMatch[1], 10);
+        if (headerTotalJp > 0 && Math.abs(headerTotalJp - expectedTotalJp) > maxDiff) {
+          return {
+            valid: false,
+            reason: `Header Alokasi Waktu PROTA (${headerTotalJp} JP / Tahun) tidak selaras dengan RME aktif (${expectedTotalJp} JP).`
+          };
+        }
+      }
+    }
+    return { valid: true };
+  }
   if (docType === "prosem") {
     const hasSem1 = /semester\s*1|\bganjil\b/i.test(trimmed);
     const hasSem2 = /semester\s*2|\bgenap\b/i.test(trimmed);
     if (!hasSem1 || !hasSem2) {
       return { valid: false, reason: "PROSEM tidak mencakup kedua semester (Ganjil & Genap)." };
     }
+    const matrixSumCheck = validateProsemWeeklyMatrixSums(trimmed);
+    if (!matrixSumCheck.valid) return matrixSumCheck;
+  }
+  if (docType === "prota" && rmeTargets.expectedTotalJp > 0) {
+    const protaHeaderCheck = validateProtaHeaderTotalJp(trimmed, rmeTargets.expectedTotalJp);
+    if (!protaHeaderCheck.valid) return protaHeaderCheck;
   }
   const validateAgainstRmeTargets = (extracted, mode) => {
     const zeroJpUnit = extracted.find((u) => !u.jp || u.jp <= 0);
@@ -5170,7 +5404,8 @@ ${message}`),
       const singkatanMapel = formData?.singkatanMapel || "BI";
       const level = formData?.level || "Fase E / Kelas X";
       const year = formData?.year || "2026/2027";
-      const totalJp = formData?.totalJp || "108 JP / Tahun";
+      const rmeSummary = formData?.rme?.summary;
+      const totalJp = Number(rmeSummary?.totalJp) > 0 ? `${rmeSummary.totalJp} JP / Tahun${Number(rmeSummary?.jpGanjil) > 0 && Number(rmeSummary?.jpGenap) > 0 ? ` (${rmeSummary.jpGanjil} JP Sem 1, ${rmeSummary.jpGenap} JP Sem 2)` : ""}` : formData?.totalJp || "108 JP / Tahun";
       const jpPerMinggu = formData?.jpPerMinggu || "3 JP/Minggu";
       const teacher = formData?.teacher || "Budi Santoso, S.Pd., Gr.";
       const nipTeacher = formData?.nipTeacher || "19900101 201903 1 001";

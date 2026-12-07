@@ -1949,3 +1949,122 @@ test("regresi PROSEM/PROTA: header bertingkat Semester 1/2, baris 0-JP, rebased 
     );
   });
 });
+
+test("mapping semantik Matematika Bab -> Elemen CP, validasi jumlah sel mingguan PROSEM, dan header Alokasi Waktu PROTA", () => {
+  const mathCpElemen = `Elemen 1 — Bilangan:
+Peserta didik mampu membaca, menulis, membandingkan bilangan bulat, rasional, dan irasional.
+Elemen 2 — Aljabar:
+Peserta didik mampu menyatakan situasi ke dalam bentuk aljabar dan menyelesaikan sistem persamaan linier.
+Elemen 3 — Pengukuran & Geometri:
+Peserta didik mampu menghitung luas bangun datar, garis dan sudut, teorema Pythagoras, serta transformasi geometri.
+Elemen 4 — Analisis Data dan Peluang:
+Peserta didik mampu menyajikan dan menganalisis data serta menentukan peluang empiris dan teoretis.`;
+
+  const mathK7Form = {
+    subject: "Matematika",
+    singkatanMapel: "MTK",
+    level: "Fase D / Kelas VII",
+    jpPerMinggu: "5 JP/Minggu",
+    totalJp: "190 JP / Tahun (100 JP Sem 1, 90 JP Sem 2)",
+    cpElemen: mathCpElemen,
+    customInstructions: [
+      "Semester 1:",
+      "Bab 1: Bilangan",
+      "Bab 2: Aljabar",
+      "Bab 3: PLSV dan PtLSV",
+      "Semester 2:",
+      "Bab 4: Perbandingan Senilai dan Berbalik Nilai",
+      "Bab 5: Penyajian Data",
+      "Bab 6: Garis dan Sudut"
+    ].join("\n"),
+    rme: {
+      summary: { pekanGanjil: 20, pekanGenap: 18, jpGanjil: 100, jpGenap: 90, totalJp: 190, jpPerMinggu: 5 }
+    }
+  };
+
+  // 1. Verifikasi mapping semantik 6 bab Matematika Kelas VII + frasa campuran "Persamaan Garis Lurus"
+  const plan = buildCanonicalCurriculumPlan(mathK7Form);
+  assert.deepEqual(
+    plan.units.map((u) => [u.materiPokok, u.elemenName]),
+    [
+      ["Bilangan", "Bilangan"],
+      ["Aljabar", "Aljabar"],
+      ["PLSV dan PtLSV", "Aljabar"],
+      ["Perbandingan Senilai dan Berbalik Nilai", "Bilangan"],
+      ["Penyajian Data", "Analisis Data dan Peluang"],
+      ["Garis dan Sudut", "Pengukuran & Geometri"]
+    ]
+  );
+
+  const pglPlan = buildCanonicalCurriculumPlan({
+    ...mathK7Form,
+    customInstructions: "Semester 1:\nBab 1: Persamaan Garis Lurus\nSemester 2:\nBab 2: Bangun Ruang Sisi Datar"
+  });
+  assert.deepEqual(
+    pglPlan.units.map((u) => [u.materiPokok, u.elemenName]),
+    [
+      ["Persamaan Garis Lurus", "Aljabar"],
+      ["Bangun Ruang Sisi Datar", "Pengukuran & Geometri"]
+    ]
+  );
+
+  // 2. Validator PROSEM menolak matriks mingguan yang jumlah angka minggunya != kolom Alokasi JP (mis. Aljabar 33 JP tapi sel mingguan = 28)
+  const brokenWeeklyProsem = `
+    <div>
+      <div class="section-title">BAGIAN B: PROGRAM SEMESTER 1 (GANJIL)</div>
+      <table>
+        <thead>
+          <tr><th rowspan="2">No</th><th rowspan="2">Kode TP</th><th rowspan="2">Tujuan Pembelajaran &amp; Materi</th><th rowspan="2">JP</th><th colspan="4">Juli</th><th colspan="5">Agustus</th><th colspan="4">September</th></tr>
+          <tr><th>1</th><th>2</th><th>3</th><th>4</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>TP.MTK.01.01</td><td>Bilangan (Bab 1)</td><td>35</td><td></td><td></td><td>5</td><td>5</td><td>5</td><td>5</td><td>5</td><td>5</td><td>5</td><td></td><td></td><td></td><td></td></tr>
+          <tr><td>2</td><td>TP.MTK.02.01</td><td>Aljabar (Bab 2)</td><td>33</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>5</td><td>5</td><td>5</td><td>STS</td></tr>
+        </tbody>
+      </table>
+      <div class="section-title">BAGIAN C: PROGRAM SEMESTER 2 (GENAP)</div>
+      <table>
+        <thead>
+          <tr><th rowspan="2">No</th><th rowspan="2">Kode TP</th><th rowspan="2">Tujuan Pembelajaran &amp; Materi</th><th rowspan="2">JP</th><th colspan="4">Januari</th><th colspan="4">Februari</th></tr>
+          <tr><th>1</th><th>2</th><th>3</th><th>4</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>3</td><td>TP.MTK.01.02</td><td>Perbandingan (Bab 4)</td><td>30</td><td>5</td><td>5</td><td>5</td><td>5</td><td>5</td><td>5</td><td></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+  const prosemReject = validateGeneratedPerangkatHtml("prosem", brokenWeeklyProsem, mathK7Form);
+  assert.equal(prosemReject.valid, false, "PROSEM dengan jumlah sel mingguan 15 != 33 JP wajib ditolak");
+  assert.ok(prosemReject.reason?.includes("15 JP") && prosemReject.reason?.includes("33 JP"));
+
+  const validWeeklyProsem = buildKurikulumMerdekaDocument("prosem", mathK7Form);
+  assert.equal(
+    validateGeneratedPerangkatHtml("prosem", validWeeklyProsem, mathK7Form).valid,
+    true,
+    "PROSEM hasil buildKurikulumMerdekaDocument wajib lulus validasi jumlah sel mingguan"
+  );
+
+  // 3. Validator PROTA menolak header Identitas Alokasi Waktu usang (114 JP / Tahun saat RME aktif 190 JP)
+  const staleHeaderProta = `
+    <div class="doc-title">PROGRAM TAHUNAN (PROTA)</div>
+    <table>
+      <tr><td>Satuan Pendidikan</td><td>:</td><td>Sekolah Islam Athirah</td></tr>
+      <tr><td>Alokasi Waktu</td><td>:</td><td>114 JP / Tahun (5 JP / Minggu)</td></tr>
+    </table>
+    <table>
+      <thead><tr><th>No</th><th>Kode TP</th><th>Elemen CP</th><th>Materi Pokok</th><th>Tujuan Pembelajaran</th><th>Alokasi JP</th><th>Semester</th></tr></thead>
+      <tbody>
+        ${plan.units
+          .map(
+            (u, i) =>
+              `<tr><td>${i + 1}</td><td>${u.kodeTp}</td><td>${u.elemenName}</td><td>${u.materiPokok}</td><td>${u.tujuanPembelajaran}</td><td>${u.jp} JP</td><td>${u.semester}</td></tr>`
+          )
+          .join("")}
+      </tbody>
+    </table>
+  `;
+  const protaHeaderReject = validateGeneratedPerangkatHtml("prota", staleHeaderProta, mathK7Form);
+  assert.equal(protaHeaderReject.valid, false, "PROTA dengan header 114 JP / Tahun pada RME 190 JP wajib ditolak");
+  assert.ok(protaHeaderReject.reason?.includes("114 JP"));
+});
